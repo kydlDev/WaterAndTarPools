@@ -1,10 +1,9 @@
 using BenchmarkDotNet.Running;
 
-namespace WaterAndTarPools.Benchmarks
+namespace WaterAndTarPools.Benchmarks;
+
+/// Entry point. Pass the arguments on (filter, job): without them BenchmarkDotNet ignores the command line.
+public static class Program
 {
-    /// Entry point. Pass the arguments on (filter, job): without them BenchmarkDotNet ignores the command line.
-    public static class Program
-    {
-        public static void Main(string[] args) => BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
-    }
+    public static void Main(string[] args) => BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
 }
