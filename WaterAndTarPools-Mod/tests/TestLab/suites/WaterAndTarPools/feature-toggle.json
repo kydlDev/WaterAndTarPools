@@ -29,9 +29,9 @@
                   {
                       "do":  "setConfig",
                       "values":  {
-                                     "Pools/Enable":  false,
-                                     "Effects/Enable":  false,
-                                     "Visuals/Enable":  false
+                                     "General/Enable Pools":  false,
+                                     "General/Enable Effects":  false,
+                                     "General/Enable Visuals":  false
                                  }
                   },
                   {
@@ -49,7 +49,7 @@
                   {
                       "do":  "setConfig",
                       "values":  {
-                                     "Pools/Enable":  true
+                                     "General/Enable Pools":  true
                                  }
                   },
                   {
@@ -67,14 +67,14 @@
                   {
                       "do":  "setConfig",
                       "values":  {
-                                     "Effects/Enable":  true,
-                                     "Visuals/Enable":  true
+                                     "General/Enable Effects":  true,
+                                     "General/Enable Visuals":  true
                                  }
                   },
                   {
                       "do":  "setConfig",
                       "values":  {
-                                     "General/EnableAll":  false
+                                     "General/Enable mod":  false
                                  }
                   },
                   {
@@ -101,7 +101,7 @@
                   {
                       "do":  "setConfig",
                       "values":  {
-                                     "General/EnableAll":  true
+                                     "General/Enable mod":  true
                                  }
                   },
                   {

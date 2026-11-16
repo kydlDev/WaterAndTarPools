@@ -1,6 +1,6 @@
 # Features
 
-One feature, id `waterandtarpools` (`WaterAndTarPoolsFeature`), `IsEnabled` = `EnableAll`, DrainTarPit on, and at least one of [Pools], [Effects], [Visuals] `Enable`. `Start`/`Stop` only set the static Running flag; the section switches gate inside the working code (read every time, so they work live).
+One feature, id `waterandtarpools` (`WaterAndTarPoolsFeature`), `IsEnabled` = `Enable mod`, DrainTarPit on, and at least one of [Pools], [Effects], [Visuals] `Enable`. `Start`/`Stop` only set the static Running flag; the section switches gate inside the working code (read every time, so they work live).
 
 | Part | What it does | Config sections |
 |---|---|---|

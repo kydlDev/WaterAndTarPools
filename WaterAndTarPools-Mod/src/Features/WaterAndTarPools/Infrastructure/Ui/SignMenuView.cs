@@ -141,8 +141,8 @@ public sealed class SignMenuView
             if (!_style.Letters.TryGetValue(i, out hex)) hex = _style.Color;
             Color c; ColorUtility.TryParseHtmlString(hex, out c);
             var chip = new Label(letters[i]);
-            chip.style.minWidth = 36; chip.style.height = 40; chip.style.unityTextAlign = TextAnchor.MiddleCenter; chip.style.fontSize = 24;
-            chip.style.color = c; chip.style.marginRight = 4; chip.style.marginTop = 4; chip.style.flexShrink = 0;
+            chip.style.minWidth = 36; chip.style.height = 40; chip.style.unityTextAlign = TextAnchor.MiddleCenter;
+            UiKit.ColourChip(chip, c); chip.style.marginRight = 4; chip.style.marginTop = 4; chip.style.flexShrink = 0;
             bool sel = _selected.Contains(i);
             chip.style.backgroundColor = UiKit.Track; UiKit.Radius(chip, 4); UiKit.Borders(chip, sel ? 2 : 1, sel ? UiKit.Gold : UiKit.Border);
             chip.RegisterCallback<PointerDownEvent>(e =>
