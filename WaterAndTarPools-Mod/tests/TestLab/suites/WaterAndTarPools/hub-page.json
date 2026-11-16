@@ -27,6 +27,7 @@
                       "name":  "kc.hubMods",
                       "contains":  "com.kydldev.WaterAndTarPools"
                   },
+                  { "do": "hook", "name": "kc.hubTabCount", "args": { "mod": "com.kydldev.WaterAndTarPools" }, "expect": 6, "label": "6 tabs: the 5 config groups (General, Effects, Pools, Visuals, DebugLog) + the Pools page tab (user, 2026-11-16: every config category is its own tab)" },
                   {
                       "do":  "hook",
                       "name":  "kc.hubTabs",
