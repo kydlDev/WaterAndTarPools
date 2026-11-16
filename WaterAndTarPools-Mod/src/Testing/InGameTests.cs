@@ -13,8 +13,8 @@ internal static class InGameTests
 {
     static string Startup_ConfigBound()
     {
-        if (ModSettings.EnableAll == null || ModSettings.DebugLog == null) return "FAIL: ModSettings.Bind did not run (EnableAll / DebugLog null)";
-        string r = ModSettings.On ? "PASS: on (own EnableAll and DrainTarPit's), debug log " + ModSettings.DebugLog.Value : "SKIP: off (EnableAll here or in DrainTarPit)";
+        if (ModSettings.EnableMod == null || ModSettings.DebugLog == null) return "FAIL: ModSettings.Bind did not run (EnableMod / DebugLog null)";
+        string r = ModSettings.On ? "PASS: on (own EnableMod and DrainTarPit's), debug log " + ModSettings.DebugLog.Value : "SKIP: off (EnableMod here or in DrainTarPit)";
         ModLog.Verbose("InGameTests: Startup_ConfigBound -> " + r);
         return r;
     }

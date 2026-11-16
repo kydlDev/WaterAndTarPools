@@ -16,7 +16,7 @@ namespace WaterAndTarPools;
 internal static class ModSettings
 {
     // [General]
-    public static ConfigEntry<bool> EnableAll;
+    public static ConfigEntry<bool> EnableMod;
     public static ConfigEntry<bool> DepositTar;
     public static ConfigEntry<bool> DepositWater;
     // [DebugLog]
@@ -46,8 +46,8 @@ internal static class ModSettings
     public static ConfigEntry<bool> VisualsEnable;
     public static ConfigEntry<float> WaterDepthLook;
 
-    /// Is the mod on? Both this mod's [General] EnableAll and DrainTarPit's (pools need the pump).
-    public static bool On { get { return (EnableAll == null || EnableAll.Value) && DrainTarPit.ModSettings.On; } }
+    /// Is the mod on? Both this mod's [General] Enable mod and DrainTarPit's (pools need the pump).
+    public static bool On { get { return (EnableMod == null || EnableMod.Value) && DrainTarPit.ModSettings.On; } }
 
     /// Are the pools on? The mod is on and [Pools] Enable is on (pool deposits, the pool sign menu, fish that stay in, the jump boost).
     public static bool PoolsOn { get { return On && (PoolsEnable == null || PoolsEnable.Value); } }
@@ -66,9 +66,29 @@ internal static class ModSettings
     public static readonly KydlCore.Common.Tunable<float> PoolFilmDepth = new("Pools", "PoolFilmDepth", 0.05f, 0f, 1f,
         "Depth (m) below which liquid counts as a thin film for PoolShedFilm.");
 
+    /// The value the player had in an entry that moved (still in the file as an orphan before DropRemoved deletes it): the first of the
+    /// given (section, key, section, key, ...) pairs that holds a bool; true when there is none.
+    private static bool Old(ConfigFile c, params string[] sectionAndKey)
+    {
+        // OrphanedEntries is not a public member of every BepInEx 5 build (ConfigTools.DropRemoved reaches it the same way)
+        System.Reflection.PropertyInfo orphans = typeof(ConfigFile).GetProperty("OrphanedEntries", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        var dict = orphans != null ? orphans.GetValue(c, null) as System.Collections.IDictionary : null;
+        for (int i = 0; dict != null && i + 1 < sectionAndKey.Length; i += 2)
+        {
+            var def = new ConfigDefinition(sectionAndKey[i], sectionAndKey[i + 1]);
+            bool b;
+            if (dict.Contains(def) && bool.TryParse((dict[def] as string ?? "").Trim(), out b))
+            {
+                return b;
+            }
+        }
+
+        return true;
+    }
+
     public static void Bind(ConfigFile c)
     {
-        EnableAll = c.Bind("General", "EnableAll", true,
+        EnableMod = c.Bind("General", "Enable mod", Old(c, "General", "EnableAll"),
             "Switches the whole mod on / off while playing. Off: pumped liquid only pours out visually, no water pumping, no pool menus or sign editing, fish and the jump boost are left to the game. Pools already in the world stay.");
         DepositTar = c.Bind("General", "DepositTar", true,
             "Pumped tar is poured into a real tar pool where the stream from the nozzle lands: it fills the lowest basin around that point (a hole dug with the pickaxe, a dip enclosed by walls) up to its rim. The pool slows players, is saved in the world and can be pumped again. Off = the tar only pours out visually.");
@@ -77,7 +97,7 @@ internal static class ModSettings
         DebugLog = c.Bind("DebugLog", "Enable", false,
             "Writes detailed lines about everything this mod does to the BepInEx log (for bug reports). Leave off while playing normally.");
 
-        EffectsEnable = c.Bind("Effects", "Enable", true,
+        EffectsEnable = c.Bind("General", "Enable Effects", Old(c, "Effects", "Enable"),
             "Sounds and moving water effects of this mod (the water splash, the water slug in the hoses). Off = water pours silently and no slug is shown.");
         EffectsVolume = c.Bind("Effects", "EffectsVolume", 0.6f,
             new ConfigDescription("Volume of the water splash (0 = silent). The pump sounds have their own volume in DrainTarPit.", new AcceptableValueRange<float>(0f, 1f)));
@@ -86,7 +106,7 @@ internal static class ModSettings
         WaterSlugFlow = c.Bind("Effects", "WaterSlugFlow", true,
             "Show a slug of water travelling through see-through hoses on every pump stroke (its speed is DrainTarPit's LiquidFlowSpeed).");
 
-        PoolsEnable = c.Bind("Pools", "Enable", true,
+        PoolsEnable = c.Bind("General", "Enable Pools", Old(c, "Pools", "Enable"),
             "The pools: pumped liquid is poured into real pools, the pool sign menu, fish that stay in a water pool, the jump out of a pool. Off = none of these; pools already in the world stay as they are.");
         MinWaterDepth = c.Bind("Pools", "MinWaterDepth", 0.3f,
             new ConfigDescription("Minimum water depth (m) at the strainer tip for it to count as 'in water'.", new AcceptableValueRange<float>(0.05f, 3f)));
@@ -119,12 +139,12 @@ internal static class ModSettings
         WaterFlow = c.Bind("Pools", "WaterFlow", 4f,
             new ConfigDescription("How freely water runs compared with tar: 1 = as thick as tar, 4 = about twice as fast, 16 = about four times.", new AcceptableValueRange<float>(1f, 64f)));
 
-        VisualsEnable = c.Bind("Visuals", "Enable", true,
+        VisualsEnable = c.Bind("General", "Enable Visuals", Old(c, "Visuals", "Enable"),
             "How pool water looks: uses the WaterDepthLook below. Off = pool water uses the built-in default look.");
         WaterDepthLook = c.Bind("Visuals", "WaterDepthLook", 0.15f,
             new ConfigDescription("Game water style only: how deep the water looks (0 = shallow, calm and clear like the shore, 1 = open sea). Applies live.", new AcceptableValueRange<float>(0f, 1f)));
         Sync();
-        EnableAll.SettingChanged += (s, e) => { Sync(); ModLog.Info("Config: EnableAll = " + EnableAll.Value); };
+        EnableMod.SettingChanged += (s, e) => { Sync(); ModLog.Info("Config: Enable mod = " + EnableMod.Value); };
         MinWaterDepth.SettingChanged += (s, e) => Sync();
         EffectsEnable.SettingChanged += (s, e) => Sync();
         PoolsEnable.SettingChanged += (s, e) => { if (!PoolsOn) Signs.PoolSignMenu.Shut("pools switched off"); };
@@ -140,7 +160,7 @@ internal static class ModSettings
         SignTextBrightness.SettingChanged += (s, e) => ModLog.Verbose("Config: SignTextBrightness = " + SignTextBrightness.Value + ", " + Signs.PoolSign.BrightnessChanged() + " sign(s) redrawn");
         WaterFlow.SettingChanged += (s, e) => TarPool.ApplyWaterFlow();       // live: existing water pools + the prefabs for new ones
         PoolMesh.Refresh();
-        ModLog.Verbose("ModSettings: bound (EnableAll " + EnableAll.Value + ", debug log " + DebugLog.Value + ")");
+        ModLog.Verbose("ModSettings: bound (Enable mod " + EnableMod.Value + ", debug log " + DebugLog.Value + ")");
     }
 
     /// Hands the water values DrainTarPit reads to its Tunables. Returns 1 when water pumping is allowed now.

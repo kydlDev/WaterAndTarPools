@@ -4,7 +4,7 @@ using KydlCore.Core;
 namespace WaterAndTarPools;
 
 /// <summary>
-/// The whole mod as one feature (same decision as DrainTarPit, 2026-11-03). Gate: [General] EnableAll, DrainTarPit on, and at least one of [Pools] / [Effects] / [Visuals] Enable.
+/// The whole mod as one feature (same decision as DrainTarPit, 2026-11-03). Gate: [General] Enable mod, DrainTarPit on, and at least one of [Pools] / [Effects] / [Visuals] Enable.
 /// The section switches keep gating their own parts inside the working code (read every time, so they work live); Start / Stop only carry the <see cref="Running"/> flag.
 /// </summary>
 internal sealed class WaterAndTarPoolsFeature : IFeature
@@ -18,7 +18,7 @@ internal sealed class WaterAndTarPoolsFeature : IFeature
 
     public bool IsEnabled()
     {
-        bool all = ModSettings.EnableAll != null && ModSettings.EnableAll.Value && DrainTarPit.ModSettings.On;
+        bool all = ModSettings.EnableMod != null && ModSettings.EnableMod.Value && DrainTarPit.ModSettings.On;
         bool any = (ModSettings.PoolsEnable != null && ModSettings.PoolsEnable.Value)
             || (ModSettings.EffectsEnable != null && ModSettings.EffectsEnable.Value)
             || (ModSettings.VisualsEnable != null && ModSettings.VisualsEnable.Value);

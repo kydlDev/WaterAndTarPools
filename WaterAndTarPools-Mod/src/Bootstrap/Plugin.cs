@@ -26,14 +26,14 @@ namespace WaterAndTarPools;
 /// </summary>
 [BepInPlugin(ModGuid, ModName, ModVersion)]
 [BepInDependency(Jotunn.Main.ModGuid)]
-[BepInDependency(KydlCore.Bootstrap.Plugin.ModGuid, "1.0.0")]
+[BepInDependency(KydlCore.Bootstrap.Plugin.ModGuid, "1.1.1")]
 [BepInDependency(DrainTarPit.Plugin.ModGuid, BepInDependency.DependencyFlags.HardDependency)]
 [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Patch)]
 public class Plugin : BaseUnityPlugin
 {
     public const string ModGuid = "com.kydldev.WaterAndTarPools";
     public const string ModName = "WaterAndTarPools";
-    public const string ModVersion = "2.0.0";
+    public const string ModVersion = "2.0.1";
     public const string BundleName = "waterandtarpools";
 
     internal static Plugin Instance;
@@ -77,7 +77,7 @@ public class Plugin : BaseUnityPlugin
     /// The pour of a stroke reached the nozzle (DrainTarPit, PoolHooks.Deposit): the liquid goes into a real pool where the stream lands.
     static void Deposit(Vector3 at, Vector3 dir, float volume, PumpLiquid liquid)
     {
-        if (!ModSettings.PoolsOn) { ModLog.Verbose("Deposit: " + liquid + " not deposited, [General] EnableAll or [Pools] Enable is off"); return; }
+        if (!ModSettings.PoolsOn) { ModLog.Verbose("Deposit: " + liquid + " not deposited, [General] Enable mod or [Pools] Enable is off"); return; }
         bool wanted = liquid == PumpLiquid.Tar ? ModSettings.DepositTar.Value : liquid == PumpLiquid.Water && ModSettings.DepositWater.Value;
         if (!wanted) { ModLog.Verbose("Deposit: " + liquid + " not deposited ([General] Deposit" + liquid + " off), it only pours out visually"); return; }
         TarPool.DepositAtNozzle(at, dir, volume, liquid);
