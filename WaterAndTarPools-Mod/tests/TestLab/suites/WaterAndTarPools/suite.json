@@ -19,19 +19,19 @@
                             {
                                 "guid":  "com.kydldev.WaterAndTarPools",
                                 "section":  "General",
-                                "key":  "Enable mod",
+                                "key":  "Enable Mod",
                                 "value":  "true"
                             },
                             {
                                 "guid":  "com.kydldev.WaterAndTarPools",
                                 "section":  "General",
-                                "key":  "DepositTar",
+                                "key":  "Tar Storage",
                                 "value":  "true"
                             },
                             {
                                 "guid":  "com.kydldev.WaterAndTarPools",
                                 "section":  "General",
-                                "key":  "DepositWater",
+                                "key":  "Water Storage",
                                 "value":  "true"
                             },
                             {
