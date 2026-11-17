@@ -47,3 +47,11 @@ Press **F6** to open the KY hub, the one menu of all KydlDev mods, and pick **Wa
 ## Requirements
 
 DrainTarPit, KydlCore (the F6 hub and the shared UI), BepInEx and Jotunn. **Everyone on the server needs the mod, with the same version (the network check compares major, minor and patch).** English only.
+
+---
+
+![KydlDev](https://raw.githubusercontent.com/kydlDev/.github/main/branding/KydlDev-banner-960x240.png)
+
+## Get help and stay in touch
+Questions, bug reports, ideas or mod requests? Come say hi in the **KydlDev Discord**: **https://discord.gg/tX2CcTNC4W**
+Everyone is welcome, and it is the quickest way to reach me. Source code and issues: https://github.com/kydlDev
