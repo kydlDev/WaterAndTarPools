@@ -238,7 +238,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     public bool Interact(Humanoid user, bool hold, bool alt)
     {
         int open = 0;
-        if (!ModSettings.PoolsOn) { ModLog.Verbose("PoolSign: E ignored, [General] Enable mod is off"); return open == 1; }   // T-068: inert
+        if (!ModSettings.PoolsOn) { ModLog.Verbose("PoolSign: E ignored, [General] Enable Mod is off"); return open == 1; }   // T-068: inert
         if (!hold)
         {
             ModLog.Verbose("PoolSign: E on '" + SignName + "' by " + (user != null ? user.GetHoverName() : "?") + ", pool " + PoolLabel());

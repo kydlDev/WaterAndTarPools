@@ -77,7 +77,7 @@ public class Plugin : BaseUnityPlugin
     /// The pour of a stroke reached the nozzle (DrainTarPit, PoolHooks.Deposit): the liquid goes into a real pool where the stream lands.
     static void Deposit(Vector3 at, Vector3 dir, float volume, PumpLiquid liquid)
     {
-        if (!ModSettings.PoolsOn) { ModLog.Verbose("Deposit: " + liquid + " not deposited, [General] Enable mod or [Pools] Enable is off"); return; }
+        if (!ModSettings.PoolsOn) { ModLog.Verbose("Deposit: " + liquid + " not deposited, [General] Enable Mod or [Pools] Enable is off"); return; }
         bool wanted = liquid == PumpLiquid.Tar ? ModSettings.DepositTar.Value : liquid == PumpLiquid.Water && ModSettings.DepositWater.Value;
         if (!wanted) { ModLog.Verbose("Deposit: " + liquid + " not deposited ([General] Deposit" + liquid + " off), it only pours out visually"); return; }
         TarPool.DepositAtNozzle(at, dir, volume, liquid);

@@ -46,7 +46,7 @@ internal static class ModSettings
     public static ConfigEntry<bool> VisualsEnable;
     public static ConfigEntry<float> WaterDepthLook;
 
-    /// Is the mod on? Both this mod's [General] Enable mod and DrainTarPit's (pools need the pump).
+    /// Is the mod on? Both this mod's [General] Enable Mod and DrainTarPit's (pools need the pump).
     public static bool On { get { return (EnableMod == null || EnableMod.Value) && DrainTarPit.ModSettings.On; } }
 
     /// Are the pools on? The mod is on and [Pools] Enable is on (pool deposits, the pool sign menu, fish that stay in, the jump boost).
@@ -88,11 +88,11 @@ internal static class ModSettings
 
     public static void Bind(ConfigFile c)
     {
-        EnableMod = c.Bind("General", "Enable mod", Old(c, "General", "EnableAll"),
-            "Switches the whole mod on / off while playing. Off: pumped liquid only pours out visually, no water pumping, no pool menus or sign editing, fish and the jump boost are left to the game. Pools already in the world stay.");
-        DepositTar = c.Bind("General", "DepositTar", true,
+        EnableMod = c.Bind("General", "Enable Mod", Old(c, "General", "Enable mod", "General", "EnableAll"),
+            ConfigOrder.First("Switches the whole mod on / off while playing. Off: pumped liquid only pours out visually, no water pumping, no pool menus or sign editing, fish and the jump boost are left to the game. Pools already in the world stay."));
+        DepositTar = c.Bind("General", "Tar Storage", Old(c, "General", "DepositTar"),
             "Pumped tar is poured into a real tar pool where the stream from the nozzle lands: it fills the lowest basin around that point (a hole dug with the pickaxe, a dip enclosed by walls) up to its rim. The pool slows players, is saved in the world and can be pumped again. Off = the tar only pours out visually.");
-        DepositWater = c.Bind("General", "DepositWater", true,
+        DepositWater = c.Bind("General", "Water Storage", Old(c, "General", "DepositWater"),
             "Pumped water is poured into a real water pool where the stream from the nozzle lands (a hole, a moat, a dip enclosed by walls), saved in the world and pumpable again. Water that lands in the sea or a lake just joins it. Off = the water only pours out visually.");
         DebugLog = c.Bind("DebugLog", "Enable", false,
             "Writes detailed lines about everything this mod does to the BepInEx log (for bug reports). Leave off while playing normally.");
@@ -144,7 +144,7 @@ internal static class ModSettings
         WaterDepthLook = c.Bind("Visuals", "WaterDepthLook", 0.15f,
             new ConfigDescription("Game water style only: how deep the water looks (0 = shallow, calm and clear like the shore, 1 = open sea). Applies live.", new AcceptableValueRange<float>(0f, 1f)));
         Sync();
-        EnableMod.SettingChanged += (s, e) => { Sync(); ModLog.Info("Config: Enable mod = " + EnableMod.Value); };
+        EnableMod.SettingChanged += (s, e) => { Sync(); ModLog.Info("Config: Enable Mod = " + EnableMod.Value); };
         MinWaterDepth.SettingChanged += (s, e) => Sync();
         EffectsEnable.SettingChanged += (s, e) => Sync();
         PoolsEnable.SettingChanged += (s, e) => { if (!PoolsOn) Signs.PoolSignMenu.Shut("pools switched off"); };
@@ -160,7 +160,7 @@ internal static class ModSettings
         SignTextBrightness.SettingChanged += (s, e) => ModLog.Verbose("Config: SignTextBrightness = " + SignTextBrightness.Value + ", " + Signs.PoolSign.BrightnessChanged() + " sign(s) redrawn");
         WaterFlow.SettingChanged += (s, e) => TarPool.ApplyWaterFlow();       // live: existing water pools + the prefabs for new ones
         PoolMesh.Refresh();
-        ModLog.Verbose("ModSettings: bound (Enable mod " + EnableMod.Value + ", debug log " + DebugLog.Value + ")");
+        ModLog.Verbose("ModSettings: bound (Enable Mod " + EnableMod.Value + ", debug log " + DebugLog.Value + ")");
     }
 
     /// Hands the water values DrainTarPit reads to its Tunables. Returns 1 when water pumping is allowed now.
