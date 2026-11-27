@@ -67,7 +67,7 @@ internal static class PoolRunTests
         var expectedTarget = TarPool.FindVolume(land, PumpLiquid.Water);
         float before = expectedTarget == null ? 0f : TarPoolDiagnostics.GridIsValid(expectedTarget) ? TarPits.TotalVolume(expectedTarget) : float.NaN;
         LiquidVolume v;
-        string first = TarPool.DebugPour(land, vol, PumpLiquid.Water, out v);
+        string first = TarPoolDebug.DebugPour(land, vol, PumpLiquid.Water, out v);
         Out("first stroke result: " + first);
         Out("first stroke receiver: " + TarPoolDiagnostics.DescribeVolume(v));
         bool initialTargetMismatch = expectedTarget != null && expectedTarget != v;
@@ -90,7 +90,7 @@ internal static class PoolRunTests
             if (Time.time >= next)
             {
                 LiquidVolume strokeTarget;
-                string strokeResult = TarPool.DebugPour(land, vol, PumpLiquid.Water, out strokeTarget);
+                string strokeResult = TarPoolDebug.DebugPour(land, vol, PumpLiquid.Water, out strokeTarget);
                 requestedTotal += vol;
                 Out("stroke " + (done + 1) + " result: " + strokeResult + "; receiver=" + TarPoolDiagnostics.DescribeVolume(strokeTarget));
                 if (strokeTarget != v)

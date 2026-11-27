@@ -148,7 +148,7 @@ internal static class PoolShapeTests
         finally
         {
             ModSettings.PoolRimDisappear.Value = oRim; ModSettings.PoolRunoff.Value = oRun; cfg.SaveOnConfigSet = oldSave;
-            if (v != null) { TarPool.DestroyForTest(v); Synth.Remove(v); }
+            if (v != null) { TarPoolDebug.DestroyForTest(v); Synth.Remove(v); }
         }
     }
 
@@ -215,7 +215,7 @@ internal static class PoolShapeTests
         finally
         {
             ModSettings.PoolShedFilm.Value = oShed; ModSettings.PoolRunoff.Value = oRun; cfg.SaveOnConfigSet = oldSave;
-            if (v != null) { TarPool.DestroyForTest(v); Synth.Remove(v); }
+            if (v != null) { TarPoolDebug.DestroyForTest(v); Synth.Remove(v); }
         }
     }
 
@@ -229,7 +229,7 @@ internal static class PoolShapeTests
         _spawned = null;
         Vector3 land;
         if (!Crosshair(out land)) land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * 12f;
-        var v = TarPool.SpawnForTest(land, liquid);
+        var v = TarPoolDebug.SpawnForTest(land, liquid);
         if (v == null) { res.Summary = label + ": FAILED - no pool prefab for " + liquid + " (see the log)"; yield break; }
         Synth[v] = tank;
         float t0 = Time.time;
@@ -249,7 +249,7 @@ internal static class PoolShapeTests
                 for (int i = 0; i < n && ok; i++) if (Mathf.Abs(h[i] - PoolShapes.Height(tank, i % stride - c, i / stride - c)) > 0.01f) ok = false;
             }
         }
-        if (!ok) { res.Summary = label + ": FAILED - the synthetic heights were not applied; " + TarPoolDiagnostics.DescribeVolume(v); Out("RESULT " + res.Summary); TarPool.DestroyForTest(v); Synth.Remove(v); yield break; }
+        if (!ok) { res.Summary = label + ": FAILED - the synthetic heights were not applied; " + TarPoolDiagnostics.DescribeVolume(v); Out("RESULT " + res.Summary); TarPoolDebug.DestroyForTest(v); Synth.Remove(v); yield break; }
         _spawned = v;
     }
 

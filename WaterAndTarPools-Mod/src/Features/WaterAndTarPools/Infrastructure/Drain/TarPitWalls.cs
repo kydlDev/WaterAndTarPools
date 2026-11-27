@@ -278,7 +278,7 @@ internal static class TarPitWalls
         using (Hold(v))
         {
             float c2 = v.m_scale * v.m_scale;
-            double before = book ? HeightField.Sum(d, n) : 0d;
+            double before = book ? HeightWalls.Sum(d, n) : 0d;
             var r = HeightField.RaiseCells(h, d, w, eff, prev, memo.LastMoved);
             memo.LastMoved = new HashSet<int>(r.Moved);
             if (r.Raised > 0) FDirty.SetValue(v, true);
@@ -293,7 +293,7 @@ internal static class TarPitWalls
             ModLog.Verbose("Pit " + v.name + ": " + line);
             if (book)
             {
-                double after = HeightField.Sum(d, n);
+                double after = HeightWalls.Sum(d, n);
                 TarPitLedger.Checkpoint(v, "wall", (float)(before * c2), (float)(after * c2), line);
             }
         }

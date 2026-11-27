@@ -104,7 +104,7 @@ public class HeightFieldRaiseEdgeTests
             for (int i = 0; i < N; i++) { isWall[i] = true; walls.Add(i); }
             isWall[Cell(ox, oy)] = false;
             walls.Remove(Cell(ox, oy));
-            int[] target = HeightField.NearestOpenCells(isWall, walls, W);
+            int[] target = HeightWalls.NearestOpenCells(isWall, walls, W);
             foreach (int i in walls)
                 Assert.That(target[i], Is.EqualTo(Cell(ox, oy)), "corner " + corner + " cell " + i);
         }
@@ -116,7 +116,7 @@ public class HeightFieldRaiseEdgeTests
         var isWall = new bool[N];
         var walls = new List<int>();
         for (int y = 3; y <= 7; y++) for (int x = 3; x <= 7; x++) { isWall[Cell(x, y)] = true; walls.Add(Cell(x, y)); }
-        int[] target = HeightField.NearestOpenCells(isWall, walls, W);
+        int[] target = HeightWalls.NearestOpenCells(isWall, walls, W);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(target[Cell(3, 5)], Is.EqualTo(Cell(2, 5)));
