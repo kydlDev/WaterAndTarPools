@@ -131,7 +131,7 @@ internal static class PoolTankTests
         radius = Mathf.Clamp(radius, 3, 30);
         var tank = new Tank { R = radius, Floor = -1f };
         tank.Top = tank.Floor + Mathf.Clamp(wallH, 1f, 10f);
-        var v = TarPool.SpawnForTest(land);
+        var v = TarPoolDebug.SpawnForTest(land);
         if (v == null) { res.Summary = label + ": FAILED - no pool prefab (see the log)"; yield break; }
         Synth[v] = tank;
         Out("=== TANK " + label + ": R " + radius + " cells (" + F2((2 * radius + 1) * v.m_scale) + " m square), walls " + F2(tank.Top - tank.Floor) + " m high, " + strokes + " strokes of " + F2(DrainTarPit.ModSettings.VolumePerStroke.Value) +
@@ -139,7 +139,7 @@ internal static class PoolTankTests
         Out(EnvLine(land)); Out(ConfigLine());
         float t0 = Time.time;
         while (!PoolDebug.Ready(v) && Time.time < t0 + 15f && !Cancel) yield return null;
-        if (!PoolDebug.Ready(v)) { res.Summary = label + ": FAILED - the pool never got its ground heights"; TarPool.DestroyForTest(v); Synth.Remove(v); yield break; }
+        if (!PoolDebug.Ready(v)) { res.Summary = label + ": FAILED - the pool never got its ground heights"; TarPoolDebug.DestroyForTest(v); Synth.Remove(v); yield break; }
         t0 = Time.time;
         Snap st = null;
         while (Time.time < t0 + 6f && !Cancel)
@@ -153,7 +153,7 @@ internal static class PoolTankTests
         {
             res.Summary = label + ": FAILED - synthetic tank grid/heights were not valid and applied; " + TarPoolDiagnostics.DescribeVolume(v);
             Out("TANK RESULT " + res.Summary);
-            TarPool.DestroyForTest(v); Synth.Remove(v);
+            TarPoolDebug.DestroyForTest(v); Synth.Remove(v);
             yield break;
         }
 
@@ -183,7 +183,7 @@ internal static class PoolTankTests
         {
             res.Summary = label + ": FAILED - invalid grid snapshot (after-pour=" + (endPour.Valid ? "valid" : endPour.InvalidReason) + ", final=" + (fin != null && fin.Valid ? "valid" : fin != null ? fin.InvalidReason : "missing") + "); observer=" + TarPoolDiagnostics.DescribeVolume(v);
             Out("TANK RESULT " + res.Summary);
-            TarPool.DestroyForTest(v); Synth.Remove(v);
+            TarPoolDebug.DestroyForTest(v); Synth.Remove(v);
             yield break;
         }
         float kept = endPour.Total / Mathf.Max(0.01f, r.Poured), levelRise = endPour.Level - (o.y + tank.Floor);
@@ -193,7 +193,7 @@ internal static class PoolTankTests
                       "; final: in tank " + F2(fin.TankIn) + ", on wall cells " + F2(fin.Ring) + ", elsewhere " + F2(fin.Total - fin.TankIn - fin.Ring) + ", grid edge " + F2(fin.Border) + "; reloads " + r.Reloads + ", saves " + r.Saves + ", drops " + r.Drops +
                       "; mod budget: stayed " + F2(b.Stayed) + " edge " + F2(b.Edge) + " thin " + F2(b.Thin) + " lost " + F2(b.Lost) + " shedEdge " + F2(b.ShedEdge) + " evap " + F2(b.Evap) + " wallPushed " + F2(b.WallPushed) + " wallDestroyed " + F2(b.WallLost) + " wallPasses " + b.WallPasses;
         Out("TANK RESULT " + res.Summary);
-        TarPool.DestroyForTest(v); Synth.Remove(v);
+        TarPoolDebug.DestroyForTest(v); Synth.Remove(v);
     }
 
     // water spread evenly over the tank cells: bypasses FloodPass entirely

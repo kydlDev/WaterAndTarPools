@@ -379,57 +379,12 @@ internal static partial class HeightField
                 continue;
             }
             r.NoOpenNeighbour++;
-            if (target == null) target = NearestOpenCells(isWall, walls, w);
+            if (target == null) target = HeightWalls.NearestOpenCells(isWall, walls, w);
             int t = target[i];
             if (t < 0) { d[i] += amt; r.UnplacedCells++; r.Unplaced += amt; continue; }    // no open cell in the whole grid: it stays, it is NOT deleted
             d[t] += amt; r.Displaced += amt; r.Far += amt;
         }
         return r;
-    }
-
-    /// For every wall cell the nearest open (non-wall) cell, walking over the wall cells in 4-neighbour steps; -1 when the grid has none.
-    internal static int[] NearestOpenCells(bool[] isWall, List<int> walls, int w)
-    {
-        if (RuleLog.IsOn()) RuleLog.Verbose($"RaiseResult.NearestOpenCells(isWall={isWall}, walls={walls}, w={w})");
-        int stride = w + 1, n = stride * stride;
-        var target = new int[n];
-        for (int i = 0; i < n; i++) target[i] = -1;
-        var queue = new List<int>();
-        int head = 0;
-        int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
-        foreach (int i in walls)
-        {
-            int cx = i % stride, cy = i / stride;
-            for (int k = 0; k < 4; k++)
-            {
-                // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign visits the same cells in another order
-                int x = cx + ox[k], y = cy + oy[k];
-                if (x < 0 || y < 0 || x > w || y > w || isWall[y * stride + x]) continue;
-                target[i] = y * stride + x; queue.Add(i); break;
-            }
-        }
-        while (head < queue.Count)
-        {
-            int i = queue[head++], cx = i % stride, cy = i / stride;
-            for (int k = 0; k < 4; k++)
-            {
-                // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign visits the same cells in another order
-                int x = cx + ox[k], y = cy + oy[k];
-                if (x < 0 || y < 0 || x > w || y > w) continue;
-                int j = y * stride + x;
-                if (!isWall[j] || target[j] >= 0) continue;
-                target[j] = target[i]; queue.Add(j);
-            }
-        }
-        { var returnedAt424 = target; if (RuleLog.IsOn()) RuleLog.Verbose($"RaiseResult.NearestOpenCells: returns {returnedAt424} (line 424)"); return returnedAt424; }
-    }
-
-    internal static double Sum(IList<float> d, int n)
-    {
-        if (RuleLog.IsOn()) RuleLog.Every("RaiseResult.Sum", 2d, $"RaiseResult.Sum(d={d}, n={n})");
-        double s = 0d;
-        for (int i = 0; i < n; i++) s += d[i];
-        { var returnedAt432 = s; if (RuleLog.IsOn()) RuleLog.Every("RaiseResult.Sum:432", 2d, $"RaiseResult.Sum: returns {returnedAt432} (line 432)"); return returnedAt432; }
     }
 
     static string F(float v) { return v.ToString("0.000", CultureInfo.InvariantCulture); }

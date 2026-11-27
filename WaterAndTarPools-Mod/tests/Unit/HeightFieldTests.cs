@@ -46,7 +46,7 @@ public class HeightFieldTests
         return (float)s;
     }
 
-    static float Total(float[] d) { return (float)HeightField.Sum(d, N); }
+    static float Total(float[] d) { return (float)HeightWalls.Sum(d, N); }
 
     static HeightField.FillResult Pour(float[] d, float[] h, float vol, bool rim = false, int at = -1)
     {

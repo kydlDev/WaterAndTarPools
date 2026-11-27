@@ -442,7 +442,7 @@ public class HeightFieldGridTests
         var walls = Enumerable.Range(0, N).ToList();
         var isWall = Enumerable.Repeat(true, N).ToArray();
 
-        var t = HeightField.NearestOpenCells(isWall, walls, W);
+        var t = HeightWalls.NearestOpenCells(isWall, walls, W);
 
         Assert.That(t.All(x => x == -1), Is.True);
     }
@@ -453,7 +453,7 @@ public class HeightFieldGridTests
         var isWall = new bool[N]; var walls = new List<int>();
         for (int y = 3; y <= 5; y++) for (int x = 3; x <= 5; x++) { isWall[Cell(x, y)] = true; walls.Add(Cell(x, y)); }
 
-        var t = HeightField.NearestOpenCells(isWall, walls, W);
+        var t = HeightWalls.NearestOpenCells(isWall, walls, W);
 
         foreach (int w in walls) Assert.That(t[w] >= 0 && !isWall[t[w]], Is.True, "wall " + (w % Stride) + "," + (w / Stride));
         Assert.That(t[Cell(4, 4)], Is.GreaterThanOrEqualTo(0), "the middle of the block is reached over its neighbours");
