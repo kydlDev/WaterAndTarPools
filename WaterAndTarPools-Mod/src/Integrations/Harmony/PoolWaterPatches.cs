@@ -8,6 +8,7 @@ using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Visuals;
 
@@ -20,7 +21,7 @@ internal static partial class PoolWater
         static void Postfix(LiquidVolume __instance)
         {
             try { Tick(__instance); }
-            catch (System.Exception e) { ModLog.VerboseWarn("PoolWater.Tick: " + e.Message); }
+            catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Warn("PoolWater.Tick: " + e.Message); }
         }
     }
 

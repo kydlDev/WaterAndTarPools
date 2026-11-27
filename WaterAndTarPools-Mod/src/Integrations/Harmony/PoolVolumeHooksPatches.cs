@@ -9,6 +9,7 @@ using static WaterAndTarPools.Drain.PoolFilms;
 using static WaterAndTarPools.Drain.TarPitDeposit;
 using static WaterAndTarPools.Drain.TarPitStats;
 using static WaterAndTarPools.Drain.TarPitWalls;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -25,11 +26,12 @@ internal static partial class PoolVolumeHooks
         {
             __state = null;
             try { if (ModSettings.PoolWalls.Value && IsLiquid(__instance) && IsPumpPool(__instance)) __state = Hold(__instance); }
-            catch (System.Exception e) { ModLog.VerboseWarn("UpdateHeights lock: " + e.Message); }
+            catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Warn("UpdateHeights lock: " + e.Message); }
         }
 
         static void Finalizer(object __state)
         {
+            if (RuleLog.IsOn()) ModLog.Verbose($"Patch_UpdateHeights.Finalizer(__state={__state})");
             var held = __state as System.IDisposable;
             if (held != null) held.Dispose();
         }
@@ -37,16 +39,16 @@ internal static partial class PoolVolumeHooks
         static void Postfix(LiquidVolume __instance)
         {
             try { FixMissedHeights(__instance); }
-            catch (System.Exception e) { ModLog.VerboseWarn("FixMissedHeights: " + e.Message); }
+            catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Warn("FixMissedHeights: " + e.Message); }
             // A synthetic test tank (dtp ptest tank / shape / walls) owns its heights: real colliders under it are not walls unless the test asks for them.
             bool synthetic = WaterAndTarPools.Debug.PoolTankTests.IsSynthetic(__instance, out bool realWalls);
             if (!synthetic || realWalls)
             {
                 try { ApplyWalls(__instance); }
-                catch (System.Exception e) { ModLog.VerboseWarn("ApplyWalls: " + e.Message); }
+                catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Warn("ApplyWalls: " + e.Message); }
             }
             try { WaterAndTarPools.Debug.PoolTankTests.ApplySynthetic(__instance); }
-            catch (System.Exception e) { ModLog.VerboseWarn("PoolTankTests.ApplySynthetic: " + e.Message); }
+            catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Warn("PoolTankTests.ApplySynthetic: " + e.Message); }
         }
     }
 }

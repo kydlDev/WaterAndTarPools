@@ -6,6 +6,7 @@ using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
 using static DrainTarPit.Drain.TarPits;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -21,9 +22,10 @@ internal static class TarPitFlood
     /// went (HeightField.FillResult, cell units), or null when the grid is not usable (then nothing was changed).
     internal static HeightField.FillResult FillBasin(LiquidVolume v, Vector3 at, float volume)
     {
+        if (RuleLog.IsOn()) ModLog.Every("TarPitFlood.FillBasin", 2d, $"TarPitFlood.FillBasin(v={v}, at={at}, volume={volume})");
         var d = Depths(v); var h = Heights(v);
         int w = v.m_width, stride = w + 1, n = stride * stride;
-        if (d == null || h == null || d.Count < n || h.Count < n || w < 3) return null;
+        if (d == null || h == null || d.Count < n || h.Count < n || w < 3) { if (RuleLog.IsOn()) ModLog.Every("TarPitFlood.FillBasin:28", 2d, $"TarPitFlood.FillBasin: returns null (line 28) - inputs (v={v}, at={at}, volume={volume})"); return null; }
         float cell2 = v.m_scale * v.m_scale;
         float maxDepth = FMaxDepth != null ? (float)FMaxDepth.GetValue(v) : 4f;
         // pump pool: a cell at the floor value (-m_maxDepth) is ground DEEPER than the grid's rays reach (FixMissedHeights set it), not a solid column.
@@ -41,16 +43,17 @@ internal static class TarPitFlood
         var r = HeightField.Fill(d, h, w, cur, volume / cell2, opt);
         Diag = "landing cell: ground y " + (v.transform.position.y + landGround).ToString("0.00") + ", liquid " + landDepth.ToString("0.00") + " m deep; heights below are relative to the pool origin y " +
                v.transform.position.y.ToString("0.00") + "; rim switch " + (opt.RimDisappear ? "ON (excess disappears at the rim)" : "OFF (fill, then over the rim)") + " | " + r.Path;
-        return r;
+        { var returnedAt46 = r; if (RuleLog.IsOn()) ModLog.Every("TarPitFlood.FillBasin:46", 2d, $"TarPitFlood.FillBasin: returns {returnedAt46} (line 46)"); return returnedAt46; }
     }
 
     /// World position of a grid cell (ground height).
     internal static Vector3 CellWorld(LiquidVolume v, int cell)
     {
+        if (RuleLog.IsOn()) ModLog.Every("TarPitFlood.CellWorld", 2d, $"TarPitFlood.CellWorld(v={v}, cell={cell})");
         int stride = v.m_width + 1;
         var o = v.transform.position; float half = v.m_width * v.m_scale * -0.5f;
         var h = Heights(v);
         float y = h != null && cell >= 0 && cell < h.Count ? h[cell] : 0f;
-        return new Vector3(o.x + half + (cell % stride) * v.m_scale, o.y + y, o.z + half + (cell / stride) * v.m_scale);
+        { var returnedAt57 = new Vector3(o.x + half + (cell % stride) * v.m_scale, o.y + y, o.z + half + (cell / stride) * v.m_scale); if (RuleLog.IsOn()) ModLog.Every("TarPitFlood.CellWorld:57", 2d, $"TarPitFlood.CellWorld: returns {returnedAt57} (line 57)"); return returnedAt57; }
     }
 }

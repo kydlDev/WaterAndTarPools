@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -39,6 +40,7 @@ internal static partial class HeightField
 
     internal static Basin FindBasin(IList<float> d, IList<float> h, int w, int low, float buried)
     {
+        if (RuleLog.IsOn()) RuleLog.Every("Basin.FindBasin", 2d, $"Basin.FindBasin(d={d}, h={h}, w={w}, low={low}, buried={buried})");
         int stride = w + 1, n = stride * stride;
         var b = new Basin { Low = low, Floor = h[low], Inside = new bool[n] };
         var key = new float[n];
@@ -72,12 +74,13 @@ internal static partial class HeightField
         foreach (int c in popped)
             if (key[c] < b.Rim - 1e-4f) { b.Inside[c] = true; b.Cells++; }
         b.Enclosed = b.Rim - b.Floor >= EnclosureMinDepth;
-        return b;
+        { var returnedAt77 = b; if (RuleLog.IsOn()) RuleLog.Every("Basin.FindBasin:77", 2d, $"Basin.FindBasin: returns {returnedAt77} (line 77)"); return returnedAt77; }
     }
 
     /// Steepest descent over the surfaces, 4-neighbour like the flood (8-neighbour slipped through the corner of a diagonal wall).
     internal static int Descend(IList<float> d, IList<float> h, int w, int start, float buried)
     {
+        if (RuleLog.IsOn()) RuleLog.Every("Basin.Descend", 2d, $"Basin.Descend(d={d}, h={h}, w={w}, start={start}, buried={buried})");
         int stride = w + 1, cur = start;
         int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
         for (int step = 0; step < 4 * stride; step++)
@@ -96,7 +99,7 @@ internal static partial class HeightField
             if (next == cur) break;
             cur = next;
         }
-        return cur;
+        { var returnedAt102 = cur; if (RuleLog.IsOn()) RuleLog.Every("Basin.Descend:102", 2d, $"Basin.Descend: returns {returnedAt102} (line 102)"); return returnedAt102; }
     }
 
     // ------------------------------------------------------------------------------------------------ pouring
@@ -135,6 +138,7 @@ internal static partial class HeightField
     /// an enclosed pool fills to its rim and the rest is removed there. Not enclosed (a dent, a slope): the liquid just runs downhill.
     internal static FillResult Fill(IList<float> d, IList<float> h, int w, int start, float volume, FillOptions o)
     {
+        if (RuleLog.IsOn()) RuleLog.Every("FillResult.Fill", 2d, $"FillResult.Fill(d={d}, h={h}, w={w}, start={start}, volume={volume}, o={o})");
         var r = new FillResult { Poured = volume };
         int stride = w + 1;
         var path = new StringBuilder();
@@ -151,7 +155,7 @@ internal static partial class HeightField
                     int i = y * stride + x;
                     if (h[i] > o.Buried && dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = i; }
                 }
-            if (best < 0) { r.Unplaced = volume; r.Path = "no reachable cell near the landing point"; return r; }
+            if (best < 0) { r.Unplaced = volume; r.Path = "no reachable cell near the landing point"; { var returnedAt158 = r; if (RuleLog.IsOn()) RuleLog.Every("FillResult.Fill:158", 2d, $"FillResult.Fill: returns {returnedAt158} (line 158)"); return returnedAt158; } }
             cur = best;
         }
         r.Start = cur;
@@ -198,7 +202,7 @@ internal static partial class HeightField
         }
         if (left > 1e-6f) { r.Unplaced += left; path.Append(" | ").Append(F(left)).Append(" left after ").Append(r.Passes).Append(" basins"); }
         r.Path = path.ToString();
-        return r;
+        { var returnedAt205 = r; if (RuleLog.IsOn()) RuleLog.Every("FillResult.Fill:205", 2d, $"FillResult.Fill: returns {returnedAt205} (line 205)"); return returnedAt205; }
     }
 
     /// <summary>What one flood pass is for: a spill pass after the first basin, outside the rim (film dropped) and the level it must not pass.</summary>
@@ -222,6 +226,7 @@ internal static partial class HeightField
     // goes above it, the rest is Capped (W-2). dropThin: this pass is outside the rim, a film thinner than MinSpillDepth is not kept.
     internal static Pass FloodPass(IList<float> d, IList<float> h, int w, int start, FillOptions o, ref float remaining, FloodStep step)
     {
+        if (RuleLog.IsOn()) RuleLog.Every("Pass.FloodPass", 2d, $"Pass.FloodPass(d={d}, h={h}, w={w}, start={start}, o={o}, remaining={remaining}, step={step})");
         float buried = o.Buried, maxDepth = o.MaxDepth;
         bool overflow = o.Overflow, isSpill = step.IsSpill, dropThin = step.DropThin;
         float levelCap = step.LevelCap;
@@ -291,7 +296,7 @@ internal static partial class HeightField
             // Nothing else of this pass counts, so nothing is counted twice.
             p.Thin = remaining; p.EdgeLeft = 0f; p.EdgeCell = -1; p.Capped = 0f; p.Spill = -1;
             remaining = 0f;
-            return p;
+            { var returnedAt299 = p; if (RuleLog.IsOn()) RuleLog.Every("Pass.FloodPass:299", 2d, $"Pass.FloodPass: returns {returnedAt299} (line 299)"); return returnedAt299; }
         }
         float consumed = remaining - rem, added = 0f, clipped = 0f;
         foreach (int i in region)
@@ -304,7 +309,7 @@ internal static partial class HeightField
         p.Added = added; p.Clipped = clipped;
         p.Numeric = consumed - p.EdgeLeft - p.Capped - added - clipped;
         remaining = rem;
-        return p;
+        { var returnedAt312 = p; if (RuleLog.IsOn()) RuleLog.Every("Pass.FloodPass:312", 2d, $"Pass.FloodPass: returns {returnedAt312} (line 312)"); return returnedAt312; }
     }
 
     // ------------------------------------------------------------------------------------------------ built pieces (wall pass)
@@ -385,6 +390,7 @@ internal static partial class HeightField
     /// For every wall cell the nearest open (non-wall) cell, walking over the wall cells in 4-neighbour steps; -1 when the grid has none.
     internal static int[] NearestOpenCells(bool[] isWall, List<int> walls, int w)
     {
+        if (RuleLog.IsOn()) RuleLog.Verbose($"RaiseResult.NearestOpenCells(isWall={isWall}, walls={walls}, w={w})");
         int stride = w + 1, n = stride * stride;
         var target = new int[n];
         for (int i = 0; i < n; i++) target[i] = -1;
@@ -415,14 +421,15 @@ internal static partial class HeightField
                 target[j] = target[i]; queue.Add(j);
             }
         }
-        return target;
+        { var returnedAt424 = target; if (RuleLog.IsOn()) RuleLog.Verbose($"RaiseResult.NearestOpenCells: returns {returnedAt424} (line 424)"); return returnedAt424; }
     }
 
     internal static double Sum(IList<float> d, int n)
     {
+        if (RuleLog.IsOn()) RuleLog.Every("RaiseResult.Sum", 2d, $"RaiseResult.Sum(d={d}, n={n})");
         double s = 0d;
         for (int i = 0; i < n; i++) s += d[i];
-        return s;
+        { var returnedAt432 = s; if (RuleLog.IsOn()) RuleLog.Every("RaiseResult.Sum:432", 2d, $"RaiseResult.Sum: returns {returnedAt432} (line 432)"); return returnedAt432; }
     }
 
     static string F(float v) { return v.ToString("0.000", CultureInfo.InvariantCulture); }

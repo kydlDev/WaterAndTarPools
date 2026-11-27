@@ -7,6 +7,7 @@ using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Visuals;
 
@@ -18,10 +19,11 @@ internal static partial class PoolMesh
     {
         static void Prefix(LiquidVolume __instance, List<float> ___m_depths, List<float> ___m_heights)
         {
+            if (RuleLog.IsOn()) ModLog.Every("Patch_PrebuildMesh.Prefix", 2d, $"Patch_PrebuildMesh.Prefix(__instance={__instance}, ___m_depths={___m_depths}, ___m_heights={___m_heights})");
             _fixFor = null;
-            if (!_enabled || (__instance.m_liquidType != LiquidType.Water && !PumpPools.ContainsKey(__instance))) return;
+            if (!_enabled || (__instance.m_liquidType != LiquidType.Water && !PumpPools.ContainsKey(__instance))) { if (RuleLog.IsOn()) ModLog.Every("Patch_PrebuildMesh.Prefix:24", 2d, $"Patch_PrebuildMesh.Prefix: returns (line 24) - inputs (__instance={__instance}, ___m_depths={___m_depths}, ___m_heights={___m_heights})"); return; }
             try { _fixFor = __instance; Build(__instance, ___m_depths, ___m_heights); }
-            catch (System.Exception) { _fixFor = null; }                 // never log from the worker thread; the game's own mesh is used
+            catch (System.Exception e) { _fixFor = null; if (RuleLog.IsOn()) RuleLog.Verbose($"PoolMesh worker: mesh fix failed, the game's own mesh is used: {e.GetType().FullName}: {e.Message}"); }   // worker thread: RuleLog queues the line for the game thread (Plugin.LogFromAnyThread)
         }
 
         // User, 2026-10-20 (tar pool seen from above: a see-through zig-zag band along the walls): the game gives a dry grid point vertex alpha 0
@@ -29,12 +31,13 @@ internal static partial class PoolMesh
         // next to drawn liquid (it is the one hidden in / under the wall by the fix above) now gets alpha 1 too: the liquid is opaque up to the wall.
         static void Postfix(LiquidVolume __instance, List<float> ___m_depths, List<Color32> ___m_tempColors)
         {
-            if (!ReferenceEquals(_fixFor, __instance) || ___m_depths == null || ___m_tempColors == null) return;
+            if (RuleLog.IsOn()) ModLog.Every("Patch_PrebuildMesh.Postfix", 2d, $"Patch_PrebuildMesh.Postfix(__instance={__instance}, ___m_depths={___m_depths}, ___m_tempColors={___m_tempColors})");
+            if (!ReferenceEquals(_fixFor, __instance) || ___m_depths == null || ___m_tempColors == null) { if (RuleLog.IsOn()) ModLog.Every("Patch_PrebuildMesh.Postfix:35", 2d, $"Patch_PrebuildMesh.Postfix: returns (line 35) - inputs (__instance={__instance}, ___m_depths={___m_depths}, ___m_tempColors={___m_tempColors})"); return; }
             try
             {
                 int w = __instance.m_width, stride = w + 1, n = stride * stride;
                 var d = ___m_depths; var c = ___m_tempColors;
-                if (d.Count < n || c.Count < n) return;
+                if (d.Count < n || c.Count < n) { if (RuleLog.IsOn()) ModLog.Every("Patch_PrebuildMesh.Postfix:40", 2d, $"Patch_PrebuildMesh.Postfix: returns (line 40) - inputs (__instance={__instance}, ___m_depths={___m_depths}, ___m_tempColors={___m_tempColors})"); return; }
                 for (int y = 0; y < stride; y++)
                     for (int x = 0; x < stride; x++)
                     {
@@ -51,7 +54,7 @@ internal static partial class PoolMesh
                         if (near) { var col = c[i]; col.a = 255; c[i] = col; }
                     }
             }
-            catch (System.Exception) { }                                    // worker thread: never log; the game's colours stay
+            catch (System.Exception e) { if (RuleLog.IsOn()) RuleLog.Verbose($"PoolMesh worker: colour fix failed, the game's colours stay: {e.GetType().FullName}: {e.Message}"); }   // worker thread: RuleLog queues the line for the game thread (Plugin.LogFromAnyThread)
         }
 
         static void Finalizer() { _fixFor = null; }
@@ -62,10 +65,11 @@ internal static partial class PoolMesh
     {
         static void Postfix(LiquidVolume __instance, int __0, int __1, bool __2, ref Vector3 __result)
         {
-            if (__2 || !ReferenceEquals(_fixFor, __instance)) return;
+            if (RuleLog.IsOn()) ModLog.Every("Patch_CalcVertex.Postfix", 2d, $"Patch_CalcVertex.Postfix(__instance={__instance}, __0={__0}, __1={__1}, __2={__2}, __result={__result})");
+            if (__2 || !ReferenceEquals(_fixFor, __instance)) { if (RuleLog.IsOn()) ModLog.Every("Patch_CalcVertex.Postfix:69", 2d, $"Patch_CalcVertex.Postfix: returns (line 69) - inputs (__instance={__instance}, __0={__0}, __1={__1}, __2={__2}, __result={__result})"); return; }
             var f = _fix;
             int i = __1 * (__instance.m_width + 1) + __0;
-            if (f == null || i < 0 || i >= f.Length) return;
+            if (f == null || i < 0 || i >= f.Length) { if (RuleLog.IsOn()) ModLog.Every("Patch_CalcVertex.Postfix:72", 2d, $"Patch_CalcVertex.Postfix: returns (line 72) - inputs (__instance={__instance}, __0={__0}, __1={__1}, __2={__2}, __result={__result})"); return; }
             float y = f[i];
             if (!float.IsNaN(y)) __result.y = y;
         }

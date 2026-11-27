@@ -10,6 +10,7 @@ using UnityEngine.Rendering;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Visuals;
 
@@ -31,8 +32,9 @@ internal static class WaterLook
     /// Every editable property of the material as preset text.
     public static string Dump(Material m)
     {
+        if (RuleLog.IsOn()) ModLog.Every("WaterLook.Dump", 2d, $"WaterLook.Dump(m={m})");
         var sb = new StringBuilder();
-        if (m == null) return "";
+        if (m == null) { if (RuleLog.IsOn()) ModLog.Every("WaterLook.Dump:37", 2d, $"WaterLook.Dump: returns \"\" (line 37) - inputs (m={m})"); return ""; }
         var sh = m.shader;
         sb.AppendLine("# DrainTarPit water look - material '" + m.name + "', shader '" + (sh != null ? sh.name : "?") + "'");
         sb.AppendLine("depth " + F(ModSettings.WaterDepthLook.Value));
@@ -64,7 +66,7 @@ internal static class WaterLook
             }
         }
         foreach (var k in m.shaderKeywords) sb.AppendLine("keyword " + k);
-        return sb.ToString();
+        { var returnedAt69 = sb.ToString(); if (RuleLog.IsOn()) ModLog.Every("WaterLook.Dump:69", 2d, $"WaterLook.Dump: returns {returnedAt69} (line 69)"); return returnedAt69; }
     }
 
     public static bool Save(Material m)
@@ -92,7 +94,7 @@ internal static class WaterLook
     /// have are skipped. Returns the number of lines applied.
     public static int Apply(Material m)
     {
-        if (m == null) { ModLog.Verbose("WaterLook: no material to apply the look to"); return 0; }
+        if (m == null) { ModLog.Verbose($"WaterLook.Apply: returns 0 (line 97), no material to apply the look to (file {Path})"); return 0; }
         bool fromFile = File.Exists(Path);
         string[] lines;
         try { lines = fromFile ? File.ReadAllLines(Path) : BuiltInLines(); }
@@ -141,8 +143,8 @@ internal static class WaterLook
                             break;
                     }
                 }
-                catch (System.FormatException e) { ModLog.VerboseWarn("WaterLook: line skipped, a number could not be read '" + line + "': " + e.Message); }
-                catch (System.Exception e) { ModLog.VerboseWarn("WaterLook: line skipped '" + line + "': " + e.Message); }
+                catch (System.FormatException e) { if (RuleLog.IsOn()) ModLog.Warn("WaterLook: line skipped, a number could not be read '" + line + "': " + e.Message); }
+                catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Warn("WaterLook: line skipped '" + line + "': " + e.Message); }
             }
             ModLog.Info("WaterLook: " + applied + " values from " + source + " applied to the pool water.");
         }

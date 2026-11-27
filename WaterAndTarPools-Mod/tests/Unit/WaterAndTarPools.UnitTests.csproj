@@ -14,6 +14,7 @@
   <ItemGroup>
     <!-- the liquid rules: a pure file (no Unity / game types) compiled into the tests as well as into the mod -->
     <Compile Include="..\..\src\Core\Functions.cs" Link="Mod\Functions.cs" Condition="'$(KydlQuality)' != 'true'" />
+    <Compile Include="..\..\src\Core\RuleLog.cs" Link="Mod\Core\RuleLog.cs" Condition="'$(KydlQuality)' != 'true'" />
     <Compile Include="..\..\src\Features\WaterAndTarPools\Domain\HeightField.cs" Link="Mod\HeightField.cs" Condition="'$(KydlQuality)' != 'true'" />
     <Compile Include="..\..\src\Features\WaterAndTarPools\Domain\HeightField.MinHeap.cs" Link="Mod\HeightField.MinHeap.cs" Condition="'$(KydlQuality)' != 'true'" />
     <!-- the pool sign's text style (pure) -->

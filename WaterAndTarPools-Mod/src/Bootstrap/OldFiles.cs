@@ -1,6 +1,7 @@
 using System.IO;
 using BepInEx;
 using KydlCore.Common;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools;
 
@@ -26,7 +27,7 @@ internal static class OldFiles
         string from = Path.Combine(Paths.ConfigPath, oldName), to = Path.Combine(Paths.ConfigPath, newName);
         try
         {
-            if (folder ? !Directory.Exists(from) || Directory.Exists(to) : !File.Exists(from) || File.Exists(to)) return 0;
+            if (folder ? !Directory.Exists(from) || Directory.Exists(to) : !File.Exists(from) || File.Exists(to)) { if (RuleLog.IsOn()) ModLog.Verbose($"OldFiles.Move: returns 0 (line 30) - inputs (oldName={oldName}, newName={newName}, folder={folder})"); return 0; }
             if (folder) Directory.Move(from, to); else File.Move(from, to);
             ModLog.Info("OldFiles: " + oldName + " renamed to " + newName);
             return 1;

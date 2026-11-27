@@ -4,8 +4,6 @@ using BepInEx;
 using DrainTarPit;
 using DrainTarPit.Drain;
 using HarmonyLib;
-using Jotunn.Managers;
-using Jotunn.Utils;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Bootstrap;
@@ -13,6 +11,7 @@ using WaterAndTarPools.Debug;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 // T-070: the user's KydlTools mod (never published) holds the live water editor, which works on this mod's internals
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("KydlTools")]
@@ -25,15 +24,14 @@ namespace WaterAndTarPools;
 /// the jump boost - split out of DrainTarPit. Needs DrainTarPit (hard dependency): it hooks into DrainTarPit's pump through PoolHooks.
 /// </summary>
 [BepInPlugin(ModGuid, ModName, ModVersion)]
-[BepInDependency(Jotunn.Main.ModGuid)]
-[BepInDependency(KydlCore.Bootstrap.Plugin.ModGuid, "1.1.1")]
+[BepInDependency(KydlCore.Bootstrap.Plugin.ModGuid, "1.2.0")]
 [BepInDependency(DrainTarPit.Plugin.ModGuid, BepInDependency.DependencyFlags.HardDependency)]
-[NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Patch)]
+// Network check: ModSync.cs (KydlCore 1.2.0 KyNetwork, EveryoneMustHave; no Jotunn - MIGRATION_PLAN part 0).
 public class Plugin : BaseUnityPlugin
 {
     public const string ModGuid = "com.kydldev.WaterAndTarPools";
     public const string ModName = "WaterAndTarPools";
-    public const string ModVersion = "2.0.1";
+    public const string ModVersion = "2.0.2";
     public const string BundleName = "waterandtarpools";
 
     internal static Plugin Instance;
@@ -47,8 +45,12 @@ public class Plugin : BaseUnityPlugin
         Instance = this;
         ModLog.Init(Logger, ModName, () => ModSettings.DebugLog != null && ModSettings.DebugLog.Value);
         ModLog.Info(ModName + " " + ModVersion + " loaded (dll built " + File.GetLastWriteTime(Assembly.GetExecutingAssembly().Location).ToString("yyyy-MM-dd HH:mm:ss") + ")");
+        _mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
+        WaterAndTarPools.Core.RuleLog.Sink = LogFromAnyThread;   // the pure code logs through ModLog (PROJECT_RULES 8, KydlCore D-103)
+        WaterAndTarPools.Core.RuleLog.DebugOn = () => ModSettings.DebugLog != null && ModSettings.DebugLog.Value;
         Loc.Register(WtpText.En);                  // the texts of the pool tab, the sign menu and the sign piece (English only)
         ModSettings.Bind(Config);
+        int adminShared = ModSync.ShareAdminOnly(Config);     // network check + server-decided settings (KydlCore KyNetwork)
         OldFiles.Carry();
         Bundle = LoadBundle();
         var splash = Bundle != null ? Bundle.LoadAsset<AudioClip>("assets/audio/water_splash.ogg") : null;     // T-073: in the bundle, not written to disk
@@ -63,7 +65,7 @@ public class Plugin : BaseUnityPlugin
         PoolHooks.Commands["meshdump"] = args => DrainTarPit.Debug.DtpCommands.Print(MeshDump.Run(args.Length > 0 && int.TryParse(args[0], out var r) ? r : 6));
         PoolHooks.Commands["cleanpools"] = CleanPools;
 
-        PrefabManager.OnVanillaPrefabsAvailable += RegisterSign;    // the pool sign is cloned from the game's sign, so it needs the vanilla prefabs
+        KyPrefabs.WhenVanillaAvailable(RegisterSign);    // the pool sign is cloned from the game's sign, so it needs the vanilla prefabs (KydlCore 1.2.0: also runs when the mod is switched on after they appeared)
         // the pools themselves are registered from a ZNetScene.Awake patch (TarPool): this event fires in the main menu, before any ZNetScene exists
         _installer = new ModInstaller(Config);              // the KY hub tabs (Pools + Settings) and the feature in the FeatureRegistry
         bool installed = _installer.Install();
@@ -85,6 +87,7 @@ public class Plugin : BaseUnityPlugin
 
     static void CleanPools(string[] args)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"Plugin.CleanPools(args={args})");
         float max = 1f;
         bool small = args.Length > 0 && args[0].ToLowerInvariant() == "small";
         if (small && args.Length > 1 && !float.TryParse(args[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out max)) max = 1f;
@@ -92,9 +95,24 @@ public class Plugin : BaseUnityPlugin
         foreach (var line in report) DrainTarPit.Debug.DtpCommands.Print(line);
     }
 
+    static bool _signRegistered;
+    static int _mainThread;
+    static readonly System.Collections.Concurrent.ConcurrentQueue<string> Deferred = new System.Collections.Concurrent.ConcurrentQueue<string>();
+
+    /// RuleLog's sink. ModLog writes synchronously into Unity's log, which must not be called off the game thread (KydlCore ModLog), so a line from a
+    /// worker thread (the mesh patches) is queued and written by Update on the game thread.
+    static void LogFromAnyThread(string message)
+    {
+        if (System.Threading.Thread.CurrentThread.ManagedThreadId == _mainThread) { ModLog.Verbose(message); return; }
+        if (Deferred.Count < 200) Deferred.Enqueue(message);
+    }
+
+
     static void RegisterSign()
     {
-        PrefabManager.OnVanillaPrefabsAvailable -= RegisterSign;
+        if (RuleLog.IsOn()) ModLog.Verbose($"Plugin.RegisterSign: sign already registered={_signRegistered}");
+        if (_signRegistered) { if (RuleLog.IsOn()) ModLog.Verbose($"Plugin.RegisterSign: returns (line 102) - when _signRegistered: _signRegistered={(_signRegistered)}"); return; }      // WhenVanillaAvailable runs again on every later ObjectDB copy; the contribution stays registered
+        _signRegistered = true;
         PoolSignPiece.Register();
         PoolSignPlacement.LogTargets();
     }
@@ -126,15 +144,19 @@ public class Plugin : BaseUnityPlugin
 
     void OnDestroy()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"Plugin.OnDestroy: installer present={(_installer != null)}, harmony present={(_harmony != null)}");
         if (_installer != null) { _installer.Uninstall(); _installer = null; }
         if (_harmony != null) _harmony.UnpatchSelf();
     }
 
     void Update()
     {
+        if (RuleLog.IsOn()) ModLog.Every("Plugin.Update", 2d, $"Plugin.Update: pools on={ModSettings.PoolsOn}");
+        string queued; int drained = 0;
+        while (drained < 50 && Deferred.TryDequeue(out queued)) { ModLog.Verbose("(worker thread) " + queued); drained++; }
         PoolRegistry.Tick();                     // pool list / world style RPCs, registered once per game session
         PoolStyles.Tick();                       // an admin changed the world water style -> pools redraw
-        if (!ModSettings.PoolsOn) { PoolSignMenu.Shut("mod switched off"); return; }
+        if (!ModSettings.PoolsOn) { PoolSignMenu.Shut("mod switched off"); { if (RuleLog.IsOn()) ModLog.Every("Plugin.Update:145", 2d, $"Plugin.Update: returns (line 145) - when !ModSettings.PoolsOn: ModSettings.PoolsOn={(ModSettings.PoolsOn)}"); return; } }
         PoolSignMenu.Tick();                     // Escape / walking away closes the sign menu
     }
 

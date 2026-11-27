@@ -1,0 +1,3 @@
+The mod seems to do nothing, what do I check?
+
+First check that `Enable Mod` and `Enable Pools` in the `[General]` section are on (F6 hub or `com.kydldev.WaterAndTarPools.cfg`), and that DrainTarPit and KydlCore 1.2.0 or newer are installed, because this mod hooks into the DrainTarPit pump and does not start without them. Pools only appear where the stream of a pump nozzle lands, so build a pump, a strainer and a nozzle first (see the entry about making a pool).

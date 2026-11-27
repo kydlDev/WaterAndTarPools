@@ -1,4 +1,5 @@
 using System;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -16,10 +17,11 @@ internal static class RunoffMath
     /// <param name="reachedSea">asked last: is the ground at the new landing point under the world's water level?</param>
     public static bool Decide(float farInto, float farPrev, Func<bool> reachedSea, out string why)
     {
-        if (farInto > MaxRunoffDistance) { why = "stops " + farInto.ToString("0.0") + " m from where it was poured (limit " + MaxRunoffDistance + " m) - vanishes at the ground"; return false; }
-        if (farInto <= farPrev + BackflowMargin) { why = "would flow back towards where it was poured - vanishes here"; return false; }
-        if (reachedSea != null && reachedSea()) { why = "reached the sea / a river - joins it"; return false; }
+        if (RuleLog.IsOn()) RuleLog.Every("RunoffMath.Decide", 2d, $"RunoffMath.Decide(farInto={farInto}, farPrev={farPrev}, reachedSea={reachedSea})");
+        if (farInto > MaxRunoffDistance) { why = "stops " + farInto.ToString("0.0") + " m from where it was poured (limit " + MaxRunoffDistance + " m) - vanishes at the ground"; { if (RuleLog.IsOn()) RuleLog.Every("RunoffMath.Decide:22", 2d, $"RunoffMath.Decide: returns false (line 22) - inputs (farInto={farInto}, farPrev={farPrev}, reachedSea={reachedSea})"); return false; } }
+        if (farInto <= farPrev + BackflowMargin) { why = "would flow back towards where it was poured - vanishes here"; { if (RuleLog.IsOn()) RuleLog.Every("RunoffMath.Decide:23", 2d, $"RunoffMath.Decide: returns false (line 23) - inputs (farInto={farInto}, farPrev={farPrev}, reachedSea={reachedSea})"); return false; } }
+        if (reachedSea != null && reachedSea()) { why = "reached the sea / a river - joins it"; { if (RuleLog.IsOn()) RuleLog.Every("RunoffMath.Decide:24", 2d, $"RunoffMath.Decide: returns false (line 24) - inputs (farInto={farInto}, farPrev={farPrev}, reachedSea={reachedSea})"); return false; } }
         why = "";
-        return true;
+        { if (RuleLog.IsOn()) RuleLog.Every("RunoffMath.Decide:26", 2d, $"RunoffMath.Decide: returns true (line 26) - inputs (farInto={farInto}, farPrev={farPrev}, reachedSea={reachedSea})"); return true; }
     }
 }

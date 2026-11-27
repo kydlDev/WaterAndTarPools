@@ -7,6 +7,7 @@ using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
@@ -31,10 +32,10 @@ internal static class PoolSignPlacement
     /// After the game placed the ghost: a pool sign without a pool near is refused. Returns 1 when this frame's placement was refused.
     internal static int Check(Player p)
     {
-        if (p == null || p != Player.m_localPlayer || FGhost == null || FStatus == null) return 0;
+        if (p == null || p != Player.m_localPlayer || FGhost == null || FStatus == null) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPlacement.Check: returns 0 (line 35) - inputs (p={p})"); return 0; }
         var ghost = FGhost.GetValue(p) as GameObject;
-        if (ghost == null || ghost.GetComponent<PoolSign>() == null) { _blocked = 0; return 0; }
-        if (System.Convert.ToInt32(FStatus.GetValue(p)) != StatusValid) { _blocked = 0; return 0; }     // the game refuses it already
+        if (ghost == null || ghost.GetComponent<PoolSign>() == null) { _blocked = 0; { if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPlacement.Check: returns 0 (line 37) - inputs (p={p})"); return 0; } }
+        if (System.Convert.ToInt32(FStatus.GetValue(p)) != StatusValid) { _blocked = 0; { if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPlacement.Check: returns 0 (line 38) - inputs (p={p})"); return 0; } }     // the game refuses it already
         Vector3 at = ghost.transform.position;
         if ((at - _lastAt).sqrMagnitude > 0.01f)
         {
@@ -48,18 +49,18 @@ internal static class PoolSignPlacement
                     : " - pool " + (_lastDist <= 0f ? "under it" : _lastDist.ToString("0.0") + " m away") + (_taken != null ? ", it has a sign already ('" + _taken.SignName + "' at " + _taken.transform.position.ToString("0.0") + "), refused" : ", can be built")));
         }
         int reason = _lastDist < 0f ? 1 : _taken != null ? 2 : 0;
-        if (reason == 0) { _blocked = 0; return 0; }
+        if (reason == 0) { _blocked = 0; { if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPlacement.Check: returns 0 (line 52) - inputs (p={p})"); return 0; } }
         FStatus.SetValue(p, System.Enum.ToObject(FStatus.FieldType, StatusInvalid));
         if (MGhostValid != null) MGhostValid.Invoke(p, new object[] { false });
         _blocked = reason;
-        return reason;
+        { var returnedAt56 = reason; if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPlacement.Check: returns {returnedAt56} (line 56)"); return returnedAt56; }
     }
 
     /// Before the game tries to place a piece: says why a pool sign is refused (the game itself only says "invalid placement").
     /// Returns 1 when the message was shown.
     internal static int Tell(Player p, Piece piece)
     {
-        if (_blocked == 0 || p == null || p != Player.m_localPlayer || piece == null || piece.GetComponent<PoolSign>() == null) return 0;
+        if (_blocked == 0 || p == null || p != Player.m_localPlayer || piece == null || piece.GetComponent<PoolSign>() == null) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPlacement.Tell: returns 0 (line 63) - inputs (p={p}, piece={piece})"); return 0; }
         p.Message(MessageHud.MessageType.TopLeft, _blocked == 2 ? Loc.T("wtp_sign_pool_taken") : Loc.T("wtp_sign_need_pool", PoolFinder.Reach.ToString("0")));
         ModLog.Verbose("PoolSignPlacement: pool sign not placed at " + _lastAt.ToString("0.0") + (_blocked == 2 ? ", the pool has a sign already" : ", no pool within " + PoolFinder.Reach + " m"));
         return 1;

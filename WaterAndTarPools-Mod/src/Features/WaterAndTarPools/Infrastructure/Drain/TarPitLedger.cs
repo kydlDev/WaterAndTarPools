@@ -8,6 +8,7 @@ using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
 using static DrainTarPit.Drain.TarPits;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -36,15 +37,17 @@ internal static class TarPitLedger
 
     internal static Book Of(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Every("Book.Of", 2d, $"Book.Of(v={v})");
         Book b;
         if (!Books.TryGetValue(v, out b)) Books[v] = b = new Book();
-        return b;
+        { var returnedAt43 = b; if (RuleLog.IsOn()) ModLog.Every("Book.Of:43", 2d, $"Book.Of: returns {returnedAt43} (line 43)"); return returnedAt43; }
     }
 
     internal static bool Active(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Every("Book.Active", 2d, $"Book.Active(v={v})");
         Book b;
-        return v != null && Books.TryGetValue(v, out b) && Time.time - b.LastDeposit < ActiveSeconds;
+        { var returnedAt50 = v != null && Books.TryGetValue(v, out b) && Time.time - b.LastDeposit < ActiveSeconds; if (RuleLog.IsOn()) ModLog.Every("Book.Active:50", 2d, $"Book.Active: returns {returnedAt50} (line 50)"); return returnedAt50; }
     }
 
     static string F(float x) { return x.ToString("0.000", CultureInfo.InvariantCulture); }
@@ -61,6 +64,7 @@ internal static class TarPitLedger
     /// A stage that may change the volume: `before` / `after` are the pool totals (m3) measured around it.
     internal static void Checkpoint(LiquidVolume v, string stage, float before, float after, string note = "")
     {
+        if (RuleLog.IsOn()) ModLog.Every("Book.Checkpoint", 2d, $"Book.Checkpoint(v={v}, stage={stage}, before={before}, after={after}, note={note})");
         var b = Of(v);
         b.LastTotal = after;
         double d; b.StageDelta.TryGetValue(stage, out d); b.StageDelta[stage] = d + (after - before);
@@ -72,6 +76,7 @@ internal static class TarPitLedger
     {
         internal StrokeAmounts(int hop, float poured, float cell2, float nextPool, float edgeDiscarded, float measured)
         {
+            if (RuleLog.IsOn()) ModLog.Every("StrokeAmounts.StrokeAmounts", 2d, $"StrokeAmounts.StrokeAmounts(hop={hop}, poured={poured}, cell2={cell2}, nextPool={nextPool}, edgeDiscarded={edgeDiscarded}, measured={measured})");
             Hop = hop; Poured = poured; Cell2 = cell2; NextPool = nextPool; EdgeDiscarded = edgeDiscarded; Measured = measured;
         }
         internal int Hop { get; }
@@ -85,6 +90,7 @@ internal static class TarPitLedger
     /// One stroke (DepositLocal): the accounting equation (step 6). `poured` and every part in m3; `measured` = the pool's total after - before.
     internal static void Stroke(LiquidVolume v, StrokeAmounts s, HeightField.FillResult r)
     {
+        if (RuleLog.IsOn()) ModLog.Every("StrokeAmounts.Stroke", 2d, $"StrokeAmounts.Stroke(v={v}, s={s}, r={r})");
         int hop = s.Hop; float poured = s.Poured, cell2 = s.Cell2, nextPool = s.NextPool, edgeDiscarded = s.EdgeDiscarded, measured = s.Measured;
         var b = Of(v);
         b.LastDeposit = Time.time;
@@ -108,14 +114,16 @@ internal static class TarPitLedger
     /// Sum of the volume changes booked by one stage ("wall", "shed", ...) so far; 0 when the stage never ran.
     internal static double StageDelta(LiquidVolume v, string stage)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.StageDelta(v={v}, stage={stage})");
         Book b; double d;
-        return v != null && Books.TryGetValue(v, out b) && b.StageDelta.TryGetValue(stage, out d) ? d : 0.0;
+        { var returnedAt119 = v != null && Books.TryGetValue(v, out b) && b.StageDelta.TryGetValue(stage, out d) ? d : 0.0; if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.StageDelta: returns {returnedAt119} (line 119)"); return returnedAt119; }
     }
 
     internal static void Tick(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Every("StrokeAmounts.Tick", 2d, $"StrokeAmounts.Tick(v={v})");
         Book b;
-        if (v == null || !Books.TryGetValue(v, out b) || Time.time - b.LastDeposit >= ActiveSeconds || Time.time < b.NextSeries) return;
+        if (v == null || !Books.TryGetValue(v, out b) || Time.time - b.LastDeposit >= ActiveSeconds || Time.time < b.NextSeries) { if (RuleLog.IsOn()) ModLog.Every("StrokeAmounts.Tick:126", 2d, $"StrokeAmounts.Tick: returns (line 126) - inputs (v={v})"); return; }
         b.NextSeries = Time.time + SeriesSeconds;
         float t = TotalVolume(v);
         float delta = float.IsNaN(b.LastTotal) ? 0f : t - b.LastTotal;
@@ -127,8 +135,9 @@ internal static class TarPitLedger
 
     internal static string Summary(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.Summary(v={v})");
         Book b;
-        if (v == null || !Books.TryGetValue(v, out b)) return "ledger: nothing booked for this pool";
+        if (v == null || !Books.TryGetValue(v, out b)) { if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.Summary: returns \"ledger: nothing booked for this pool\" (line 140) - inputs (v={v})"); return "ledger: nothing booked for this pool"; }
         return "ledger: strokes " + b.Strokes + ", poured " + b.Poured.ToString("0.000", CultureInfo.InvariantCulture) + ", kept " + b.Kept.ToString("0.000", CultureInfo.InvariantCulture) +
                ", unbalanced strokes " + b.Unbalanced + ", max |residual| " + b.MaxAbsResidual.ToString("0.0000", CultureInfo.InvariantCulture) +
                ", unexplained drift " + b.Drift.ToString("0.000", CultureInfo.InvariantCulture) + " m3";
@@ -136,18 +145,19 @@ internal static class TarPitLedger
 
     internal static List<string> LinesSince(LiquidVolume v, float since)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.LinesSince(v={v}, since={since})");
         var list = new List<string>();
         Book b;
-        if (v == null || !Books.TryGetValue(v, out b)) return list;
+        if (v == null || !Books.TryGetValue(v, out b)) { var returnedAt151 = list; if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.LinesSince: returns {returnedAt151} (line 151)"); return returnedAt151; }
         foreach (var kv in b.Lines) if (kv.Key >= since) list.Add("t=" + kv.Key.ToString("0.00", CultureInfo.InvariantCulture) + " " + kv.Value);
-        return list;
+        { var returnedAt153 = list; if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.LinesSince: returns {returnedAt153} (line 153)"); return returnedAt153; }
     }
 
     /// Patch_OnDestroy: a pool that disappears while it is being measured is a stage of its own (pool replacement / unload, step 10).
     internal static void Destroyed(LiquidVolume v)
     {
         Book b;
-        if (v == null || !Books.TryGetValue(v, out b)) return;
+        if (v == null || !Books.TryGetValue(v, out b)) { if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.Destroyed: returns (line 160) - inputs (v={v})"); return; }
         if (Time.time - b.LastDeposit < ActiveSeconds) ModLog.Verbose("Ledger " + Id(v) + ": pool destroyed / unloaded while active; " + Summary(v));
         Books.Remove(v);
     }

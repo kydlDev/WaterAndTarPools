@@ -5,6 +5,7 @@ using UnityEngine;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -17,6 +18,7 @@ internal static class PoolTarget
     // a pour disappear from the pool the user expected to measure. Tar may still be deposited into vanilla tar pits.
     internal static LiquidVolume Find(Vector3 p, PumpLiquid liquid)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolTarget.Find", 2d, $"PoolTarget.Find(p={p}, liquid={liquid})");
         LiquidVolume best = null; float bd = float.MaxValue;
         foreach (var v in TarPits.All)
         {
@@ -29,7 +31,7 @@ internal static class PoolTarget
             float d = (v.transform.position - p).sqrMagnitude;
             if (d < bd) { bd = d; best = v; }
         }
-        return best;
+        { var returnedAt34 = best; if (RuleLog.IsOn()) ModLog.Every("PoolTarget.Find:34", 2d, $"PoolTarget.Find: returns {returnedAt34} (line 34)"); return returnedAt34; }
     }
 
     // User, 2026-10-20: tar poured into a hole dug ~28 m from a vanilla tar pit, walls built up from the hole's edge, stopped at the edge of the
@@ -42,23 +44,25 @@ internal static class PoolTarget
 
     internal static bool VanillaTakes(LiquidVolume v, Vector3 p)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolTarget.VanillaTakes", 2d, $"PoolTarget.VanillaTakes(v={v}, p={p})");
         var c = v.transform.position;
-        return new Vector2(p.x - c.x, p.z - c.z).magnitude <= VanillaReach && HasTarNear(v, p);
+        { var returnedAt49 = new Vector2(p.x - c.x, p.z - c.z).magnitude <= VanillaReach && HasTarNear(v, p); if (RuleLog.IsOn()) ModLog.Every("PoolTarget.VanillaTakes:49", 2d, $"PoolTarget.VanillaTakes: returns {returnedAt49} (line 49)"); return returnedAt49; }
     }
 
     internal static bool HasTarNear(LiquidVolume v, Vector3 p)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolTarget.HasTarNear", 2d, $"PoolTarget.HasTarNear(v={v}, p={p})");
         var g = TarPits.ToGrid(v, p);
         int w = v.m_width, stride = w + 1, cx = Mathf.RoundToInt(g.x), cy = Mathf.RoundToInt(g.y);
         using (TarPits.Hold(v))
         {
             var d = TarPits.Depths(v);
-            if (d == null || d.Count < stride * stride) return false;
+            if (d == null || d.Count < stride * stride) { if (RuleLog.IsOn()) ModLog.Every("PoolTarget.HasTarNear:60", 2d, $"PoolTarget.HasTarNear: returns false (line 60) - inputs (v={v}, p={p})"); return false; }
             for (int y = cy - 1; y <= cy + 1; y++)
                 for (int x = cx - 1; x <= cx + 1; x++)
-                    if (x >= 0 && y >= 0 && x <= w && y <= w && d[y * stride + x] >= 0.05f) return true;
+                    if (x >= 0 && y >= 0 && x <= w && y <= w && d[y * stride + x] >= 0.05f) { if (RuleLog.IsOn()) ModLog.Every("PoolTarget.HasTarNear:63", 2d, $"PoolTarget.HasTarNear: returns true (line 63) - inputs (v={v}, p={p})"); return true; }
         }
-        return false;
+        { if (RuleLog.IsOn()) ModLog.Every("PoolTarget.HasTarNear:65", 2d, $"PoolTarget.HasTarNear: returns false (line 65) - inputs (v={v}, p={p})"); return false; }
     }
 
 }

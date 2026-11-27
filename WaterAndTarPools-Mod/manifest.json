@@ -1,12 +1,11 @@
 {
   "name": "WaterAndTarPools",
-  "version_number": "2.0.1",
+  "version_number": "2.0.2",
   "website_url": "",
   "description": "Add-on for DrainTarPit: pumped tar and water fill real pools (dug holes, moats, walled basins), pump water too, pick water styles, name pools with signs and find them in the Pools tab of the KY hub (F6).",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2202",
-    "ValheimModding-Jotunn-2.30.2",
     "KydlDev-DrainTarPit-2.0.0",
-    "KydlDev-KydlCore-1.1.1"
+    "KydlDev-KydlCore-1.2.0"
   ]
 }

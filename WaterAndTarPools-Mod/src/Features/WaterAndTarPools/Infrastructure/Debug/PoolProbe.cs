@@ -15,6 +15,7 @@ using WaterAndTarPools.Visuals;
 using static WaterAndTarPools.Debug.PoolSnapshot;
 using static WaterAndTarPools.Debug.PoolTestOut;
 using static WaterAndTarPools.Debug.PoolTests;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Debug;
 
@@ -24,15 +25,16 @@ internal static class PoolProbe
     // --- rim: where would the water escape? ---------------------------------------------------------------------------------
     internal static void Rim()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolProbe.Rim: local player present={(Player.m_localPlayer != null)}");
         var p = Player.m_localPlayer.transform.position;
         Vector3 at;
         if (!Crosshair(out at)) at = p;
         var v = TarPool.FindVolume(at, PumpLiquid.Water);
-        if (v == null) { Say("ptest rim: the crosshair is not inside a valid pump water pool; aim inside the intended pool and try again."); return; }
-        if (!TarPoolDiagnostics.GridIsValid(v)) { Say("ptest rim: invalid or not-yet-initialized pool grid: " + TarPoolDiagnostics.DescribeVolume(v)); return; }
+        if (v == null) { Say("ptest rim: the crosshair is not inside a valid pump water pool; aim inside the intended pool and try again."); { if (RuleLog.IsOn()) ModLog.Verbose($"PoolProbe.Rim: returns (line 33) - when v == null: v={(v)}"); return; } }
+        if (!TarPoolDiagnostics.GridIsValid(v)) { Say("ptest rim: invalid or not-yet-initialized pool grid: " + TarPoolDiagnostics.DescribeVolume(v)); { if (RuleLog.IsOn()) ModLog.Verbose($"PoolProbe.Rim: returns (line 34) - when !TarPoolDiagnostics.GridIsValid(v): v={(v)}"); return; } }
         int w = v.m_width, stride = w + 1, n = stride * stride;
         var hl = PoolDebug.HeightList(v);
-        if (hl == null || hl.Count < n) { Say("ptest rim: invalid height grid for " + TarPoolDiagnostics.DescribeVolume(v)); return; }
+        if (hl == null || hl.Count < n) { Say("ptest rim: invalid height grid for " + TarPoolDiagnostics.DescribeVolume(v)); { if (RuleLog.IsOn()) ModLog.Verbose($"PoolProbe.Rim: returns (line 37) - when hl == null || hl.Count < n: hl={(hl)}, n={(n)}"); return; } }
         if (_d.Length < n) { _d = new float[n]; _h = new float[n]; _seen = new bool[n]; _q = new int[n]; }
         using (PoolDebug.Lock(v)) { hl.CopyTo(0, _h, 0, n); }
         var o = v.transform.position;
@@ -55,7 +57,7 @@ internal static class PoolProbe
         }
         int pass4, pass8;
         float s4 = SpillLevel(seed, w, stride, false, out pass4), s8 = SpillLevel(seed, w, stride, true, out pass8);
-        string P(int c) { return c >= 0 ? "(" + F2(o.x + (c % stride - w / 2) * v.m_scale) + ", " + F2(o.y + _h[c]) + ", " + F2(o.z + (c / stride - w / 2) * v.m_scale) + ")" : "none"; }
+        string P(int c) { { var returnedAt60 = c >= 0 ? "(" + F2(o.x + (c % stride - w / 2) * v.m_scale) + ", " + F2(o.y + _h[c]) + ", " + F2(o.z + (c / stride - w / 2) * v.m_scale) + ")" : "none"; if (RuleLog.IsOn()) ModLog.Verbose($"PoolProbe.Rim: returns {returnedAt60} (line 60)"); return returnedAt60; } }
         Say("RIM: basin around the crosshair has its floor at y " + F2(o.y + _h[seed]) + ". Water overflows at y " + F2(o.y + s4) + " (4-neighbour) / y " + F2(o.y + s8) + " (8-neighbour, diagonal) - that is " +
             F2(s4 - _h[seed]) + " m / " + F2(s8 - _h[seed]) + " m of water. Lowest wall cell near " + P(pass4) + " (diagonal: " + P(pass8) + "). Pool: " + TarPoolDiagnostics.DescribeVolume(v) + ", wall cells remembered: " + TarPitWalls.WallCellCount(v) +
             (s4 >= MaxLevelProbe - 0.01f ? ". The basin is closed up to the top of the grid's height range." : ""));
@@ -70,9 +72,10 @@ internal static class PoolProbe
     // --- fields: what the game's LiquidVolume is made of -------------------------------------------------------------------------
     internal static void Fields()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolProbe.Fields: local player present={(Player.m_localPlayer != null)}");
         var p = Player.m_localPlayer.transform.position;
         var v = NearestPool(p);
-        if (v == null) { Say("ptest fields: no valid pump water pool is loaded; run dtp pits to inspect loaded pools."); return; }
+        if (v == null) { Say("ptest fields: no valid pump water pool is loaded; run dtp pits to inspect loaded pools."); { if (RuleLog.IsOn()) ModLog.Verbose($"PoolProbe.Fields: returns (line 78) - when v == null: v={(v)}"); return; } }
         Out("=== FIELDS of LiquidVolume / LiquidSurface (names are what the game has; instance being inspected: " + TarPoolDiagnostics.DescribeVolume(v) + ")");
         Dump(typeof(LiquidVolume), v);
         LiquidSurface ls = v != null ? v.GetComponentInChildren<LiquidSurface>(true) : null;
@@ -82,6 +85,7 @@ internal static class PoolProbe
 
     internal static void Dump(System.Type t, object inst)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolProbe.Dump", 2d, $"PoolProbe.Dump(t={t}, inst={inst})");
         const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         foreach (var f in t.GetFields(All))
         {
@@ -96,7 +100,7 @@ internal static class PoolProbe
                 else val = o.ToString();
                 if (val.Length > 90) val = val.Substring(0, 90);
             }
-            catch (System.Exception e) { val = "(" + e.GetType().Name + ")"; }
+            catch (System.Exception e) { val = "(" + e.GetType().Name + ")"; if (RuleLog.IsOn()) ModLog.Verbose($"PoolProbe.Fields: field {f.Name} of {t.Name} not readable: {e.GetType().FullName}: {e.Message}"); }
             Out(t.Name + " field " + (f.IsStatic ? "static " : "") + f.FieldType.Name + " " + f.Name + " = " + val);
         }
         var names = new List<string>();

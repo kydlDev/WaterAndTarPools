@@ -16,6 +16,7 @@ using static WaterAndTarPools.Debug.PoolObserver;
 using static WaterAndTarPools.Debug.PoolSnapshot;
 using static WaterAndTarPools.Debug.PoolTestOut;
 using static WaterAndTarPools.Debug.PoolTests;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Debug;
 
@@ -35,21 +36,23 @@ internal static class PoolTankTests
 
     internal static bool IsSynthetic(LiquidVolume v, out bool realWalls)
     {
+        if (RuleLog.IsOn()) ModLog.Every("Tank.IsSynthetic", 2d, $"Tank.IsSynthetic(v={v})");
         Tank t; realWalls = false;
-        if (Synth.Count == 0 || v == null || !Synth.TryGetValue(v, out t)) return false;
+        if (Synth.Count == 0 || v == null || !Synth.TryGetValue(v, out t)) { if (RuleLog.IsOn()) ModLog.Every("Tank.IsSynthetic:41", 2d, $"Tank.IsSynthetic: returns false (line 41) - inputs (v={v})"); return false; }
         realWalls = t.RealWalls;
-        return true;
+        { if (RuleLog.IsOn()) ModLog.Every("Tank.IsSynthetic:43", 2d, $"Tank.IsSynthetic: returns true (line 43) - inputs (v={v})"); return true; }
     }
     internal static readonly Dictionary<LiquidVolume, Tank> Synth = new Dictionary<LiquidVolume, Tank>();
 
     /// Called from the UpdateHeights postfix (TarPitHooks.Patch_UpdateHeights) with the pool's lock held: forces the heights of a test pool to the tank.
     internal static void ApplySynthetic(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Every("Tank.ApplySynthetic", 2d, $"Tank.ApplySynthetic(v={v})");
         Tank t;
-        if (Synth.Count == 0 || !Synth.TryGetValue(v, out t)) return;
+        if (Synth.Count == 0 || !Synth.TryGetValue(v, out t)) { if (RuleLog.IsOn()) ModLog.Every("Tank.ApplySynthetic:52", 2d, $"Tank.ApplySynthetic: returns (line 52) - inputs (v={v})"); return; }
         var h = PoolDebug.HeightList(v);
         int w = v.m_width, stride = w + 1, n = stride * stride, c = w / 2;
-        if (h == null || h.Count < n) return;
+        if (h == null || h.Count < n) { if (RuleLog.IsOn()) ModLog.Every("Tank.ApplySynthetic:55", 2d, $"Tank.ApplySynthetic: returns (line 55) - inputs (v={v})"); return; }
         using (PoolDebug.Lock(v))
         {
             for (int i = 0; i < n; i++) h[i] = PoolShapes.Height(t, i % stride - c, i / stride - c);
@@ -63,6 +66,7 @@ internal static class PoolTankTests
 
     internal static IEnumerator Matrix()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTankTests.Matrix: local player present={(Player.m_localPlayer != null)}");
         var variants = new[]
         {
             new Variant { Name = "A-default-flood" },
@@ -112,6 +116,7 @@ internal static class PoolTankTests
 
     internal static IEnumerator TankTest(int radius, float wallH, int strokes, bool inject)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"Result.TankTest(radius={radius}, wallH={wallH}, strokes={strokes}, inject={inject})");
         var res = new Result();
         var run = TankRun(inject ? "tank-inject" : "tank-flood", radius, wallH, strokes, inject, res);
         while (run.MoveNext()) yield return run.Current;
@@ -120,6 +125,7 @@ internal static class PoolTankTests
 
     internal static IEnumerator TankRun(string label, int radius, float wallH, int strokes, bool inject, Result res)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"Result.TankRun(label={label}, radius={radius}, wallH={wallH}, strokes={strokes}, inject={inject}, res={res})");
         Vector3 land;
         if (!Crosshair(out land)) land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * 12f;
         radius = Mathf.Clamp(radius, 3, 30);
@@ -193,6 +199,7 @@ internal static class PoolTankTests
     // water spread evenly over the tank cells: bypasses FloodPass entirely
     internal static void Inject(LiquidVolume v, Tank t, float volume)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"Result.Inject(v={v}, t={t}, volume={volume})");
         int w = v.m_width, stride = w + 1, c = w / 2, cells = (2 * t.R + 1) * (2 * t.R + 1);
         float per = volume / (cells * v.m_scale * v.m_scale);
         var d = PoolDebug.DepthList(v);

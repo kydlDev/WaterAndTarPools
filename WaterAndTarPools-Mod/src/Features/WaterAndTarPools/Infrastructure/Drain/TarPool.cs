@@ -11,6 +11,7 @@ using UnityEngine;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -63,11 +64,11 @@ internal static partial class TarPool
     /// Both are always registered (even when depositing is switched off in the config) so pools that are already in the world keep loading.
     static void RegisterIn(ZNetScene scene)
     {
-        if (scene == null) return;
+        if (scene == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.RegisterIn: returns (line 67) - inputs (scene={scene})"); return; }
         try
         {
             var named = FNamedPrefabs != null ? FNamedPrefabs.GetValue(scene) as Dictionary<int, GameObject> : null;
-            if (named == null) { ModLog.Warn("TarPool: ZNetScene.m_namedPrefabs not found - the pumped liquid cannot be deposited."); return; }
+            if (named == null) { ModLog.Warn($"TarPool: ZNetScene.m_namedPrefabs not found (field known={(FNamedPrefabs != null)}) - the pumped liquid cannot be deposited."); return; }
             RegisterOne(scene, named, PumpLiquid.Tar);
             RegisterOne(scene, named, PumpLiquid.Water);
             RegisterLegacy(scene, named, PumpLiquid.Water);
@@ -84,7 +85,7 @@ internal static partial class TarPool
             go = BuildPrefab(scene, liquid);
             if (liquid == PumpLiquid.Water) _waterPrefab = go; else _prefab = go;
         }
-        if (go == null) return;
+        if (go == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.RegisterOne: returns (line 88) - inputs (scene={scene}, named={named}, liquid={liquid})"); return; }
         if (!scene.m_prefabs.Contains(go)) scene.m_prefabs.Add(go);
         named[go.name.GetStableHashCode()] = go;
         ModLog.Verbose("TarPool: '" + go.name + "' registered in the ZNetScene.");
@@ -92,13 +93,14 @@ internal static partial class TarPool
 
     static void RegisterLegacy(ZNetScene scene, Dictionary<int, GameObject> named, PumpLiquid liquid)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.RegisterLegacy(scene={scene}, named={named}, liquid={liquid})");
         bool water = liquid == PumpLiquid.Water;
         if (water && _legacyWaterPrefab == null) _legacyWaterPrefab = BuildPrefab(scene, liquid, true);
         if (!water && _legacyTarPrefab == null) _legacyTarPrefab = BuildPrefab(scene, liquid, true);
         if (!water && _legacyTar2Prefab == null) _legacyTar2Prefab = BuildPrefab(scene, liquid, true, LegacyTar2PrefabName, TarGridWidth);
         if (!water && _legacyTar2Prefab != null) { if (!scene.m_prefabs.Contains(_legacyTar2Prefab)) scene.m_prefabs.Add(_legacyTar2Prefab); named[_legacyTar2Prefab.name.GetStableHashCode()] = _legacyTar2Prefab; }
         var go = water ? _legacyWaterPrefab : _legacyTarPrefab;
-        if (go == null) return;
+        if (go == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.RegisterLegacy: returns (line 103) - inputs (scene={scene}, named={named}, liquid={liquid})"); return; }
         if (!scene.m_prefabs.Contains(go)) scene.m_prefabs.Add(go);
         named[go.name.GetStableHashCode()] = go;
     }
@@ -109,9 +111,9 @@ internal static partial class TarPool
         var source = FindVanillaTarVolume(scene);
         if (source == null)
         {
-            ModLog.Warn("TarPool: no vanilla tar LiquidVolume prefab found - the pumped liquid cannot be deposited (it only pours out visually).");
+            ModLog.Warn($"TarPool: no vanilla tar LiquidVolume prefab found for {liquid} - the pumped liquid cannot be deposited (it only pours out visually).");
             LogCandidates(scene);
-            return null;
+            { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.BuildPrefab: returns null (line 116) - inputs (scene={scene}, liquid={liquid}, legacy={legacy}, legacyName={legacyName}, legacyWidth={legacyWidth})"); return null; }
         }
         if (_container == null)
         {
@@ -178,7 +180,7 @@ internal static partial class TarPool
     /// viscosity right away. A pouring boost that is running keeps its factor (TarPitFlow.SetBaseViscosity). Nothing happens before the first pool prefab was built.
     internal static void ApplyWaterFlow()
     {
-        if (_tarBaseVisc <= 0f || FViscosity == null) return;
+        if (_tarBaseVisc <= 0f || FViscosity == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.ApplyWaterFlow: returns (line 183) - when _tarBaseVisc <= 0f || FViscosity == null: _tarBaseVisc={(_tarBaseVisc)}, FViscosity={(FViscosity)}"); return; }
         float value = _tarBaseVisc * ModSettings.WaterFlow.Value;
         try
         {
@@ -190,19 +192,21 @@ internal static partial class TarPool
             foreach (var v in TarPits.All)
                 if (v != null && v.m_liquidType == LiquidType.Water) TarPitFlow.SetBaseViscosity(v, value);
         }
-        catch (System.Exception e) { ModLog.VerboseWarn("TarPool.ApplyWaterFlow: " + e.Message); }
+        catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Warn("TarPool.ApplyWaterFlow: " + e.Message); }
     }
 
     // switches a tar-only effect off without touching the objects that carry the liquid itself
     static void Quiet(GameObject host, Behaviour b)
     {
-        if (HostsLiquid(host)) { b.enabled = false; return; }
+        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Quiet(host={host}, b={b})");
+        if (HostsLiquid(host)) { b.enabled = false; { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Quiet: returns (line 202) - inputs (host={host}, b={b})"); return; } }
         host.SetActive(false);
     }
 
     static bool HostsLiquid(GameObject host)
     {
-        return host.GetComponent<LiquidVolume>() != null || host.GetComponent<LiquidSurface>() != null || host.GetComponent<MeshRenderer>() != null;
+        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.HostsLiquid(host={host})");
+        { var returnedAt209 = host.GetComponent<LiquidVolume>() != null || host.GetComponent<LiquidSurface>() != null || host.GetComponent<MeshRenderer>() != null; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.HostsLiquid: returns {returnedAt209} (line 209)"); return returnedAt209; }
     }
 
     // diagnostics for the next log when nothing was found
@@ -215,7 +219,7 @@ internal static partial class TarPool
             var lv = p.GetComponentInChildren<LiquidVolume>(true);
             bool tarName = p.name.IndexOf("tar", System.StringComparison.OrdinalIgnoreCase) >= 0;
             if (lv == null && !tarName) continue;
-            if (++n > 25) { ModLog.Info("TarPool: ... more candidates not listed"); break; }
+            if (++n > 25) { ModLog.Info($"TarPool: ... more candidates not listed (the first 25 of at least {n} were shown)"); break; }
             ModLog.Info("TarPool: candidate '" + p.name + "' LiquidVolume=" + (lv != null ? lv.m_liquidType.ToString() : "none") + " ZNetView=" + (p.GetComponent<ZNetView>() != null));
         }
     }
@@ -242,7 +246,7 @@ internal static partial class TarPool
             if (p.name == VanillaPitName) return p;
             if (best == null) best = p;
         }
-        return best;
+        { var returnedAt249 = best; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.FindVanillaTarVolume: returns {returnedAt249} (line 249)"); return returnedAt249; }
     }
 
     // --- landing point of the stream ---------------------------------------------------------------------------------
@@ -252,6 +256,7 @@ internal static partial class TarPool
     /// Follows the stream from the nozzle (exit speed NozzlePressure along dir, gravity) until it hits ground. `time` = flight time.
     static Vector3 Landing(Vector3 pos, Vector3 dir, out float time)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Landing(pos={pos}, dir={dir})");
         Vector3 v = dir.normalized * Mathf.Max(0.5f, DrainTarPit.ModSettings.NozzlePressure.Value), p = pos, g = new(0f, -9.81f, 0f);
         const float dt = 0.02f;
         time = 0f;
@@ -271,32 +276,33 @@ internal static partial class TarPool
                     if (h.normal.y < 0.3f) continue;
                     best = h.distance; hp = h.point;
                 }
-                if (best < float.MaxValue) { time += dt * (best / len); return hp; }
+                if (best < float.MaxValue) { time += dt * (best / len); { var returnedAt279 = hp; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Landing: returns {returnedAt279} (line 279)"); return returnedAt279; } }
             }
             v += g * dt; p = np; time += dt;
         }
         if (ZoneSystem.instance != null) p.y = ZoneSystem.instance.GetGroundHeight(p);
-        return p;
+        { var returnedAt284 = p; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Landing: returns {returnedAt284} (line 284)"); return returnedAt284; }
     }
 
     // highest ground around the landing point = the rim; the pool's origin sits there so its rays (MaxDepth up, 2 x MaxDepth down) see the hole
     static float RimHeight(Vector3 p)
     {
-        if (ZoneSystem.instance == null) return p.y;
+        if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight", 2d, $"TarPool.RimHeight(p={p})");
+        if (ZoneSystem.instance == null) { var returnedAt291 = p.y; if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight:291", 2d, $"TarPool.RimHeight: returns {returnedAt291} (line 291)"); return returnedAt291; }
         float top = ZoneSystem.instance.GetGroundHeight(p);
         for (int i = 0; i < 8; i++)
         {
             float a = i * Mathf.PI * 0.25f;
             top = Mathf.Max(top, ZoneSystem.instance.GetGroundHeight(p + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 2.5f));
         }
-        return top + 0.2f;
+        { var returnedAt298 = top + 0.2f; if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight:298", 2d, $"TarPool.RimHeight: returns {returnedAt298} (line 298)"); return returnedAt298; }
     }
 
     // --- deposit ------------------------------------------------------------------------------------------------------
     /// Called on the pumping client with the volume that really left the source. The liquid arrives when the stream lands.
     public static void DepositAtNozzle(Vector3 at, Vector3 dir, float volume, PumpLiquid liquid = PumpLiquid.Tar)
     {
-        if (volume <= 0f || Plugin.Instance == null) return;
+        if (volume <= 0f || Plugin.Instance == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.DepositAtNozzle: returns (line 305) - inputs (at={at}, dir={dir}, volume={volume}, liquid={liquid})"); return; }
         try
         {
             float flight;
@@ -332,36 +338,39 @@ internal static partial class TarPool
     /// Test button of the live editor: pours `volume` m3 of `liquid` at a world point exactly like a stroke would (into the pool around it, or a new pool).
     internal static string DebugPour(Vector3 land, float volume, PumpLiquid liquid)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.DebugPour(land={land}, volume={volume}, liquid={liquid})");
         LiquidVolume ignored;
-        return DebugPour(land, volume, liquid, out ignored);
+        { var returnedAt343 = DebugPour(land, volume, liquid, out ignored); if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.DebugPour: returns {returnedAt343} (line 343)"); return returnedAt343; }
     }
 
     /// Same as DebugPour, and returns the exact pool selected before RequestDeposit so the observer can sample that instance rather than re-selecting a nearby one.
     internal static string DebugPour(Vector3 land, float volume, PumpLiquid liquid, out LiquidVolume target)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.DebugPour(land={land}, volume={volume}, liquid={liquid})");
         target = null;
-        if (ZNetScene.instance == null) return "no world loaded";
+        if (ZNetScene.instance == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.DebugPour: returns \"no world loaded\" (line 351) - inputs (land={land}, volume={volume}, liquid={liquid})"); return "no world loaded"; }
         if (liquid == PumpLiquid.Water)
         {
             float depth, surface;
-            if (Liquids.WaterDepthAt(land, out depth, out surface)) return "that point is in the sea / a lake: water just joins it";
+            if (Liquids.WaterDepthAt(land, out depth, out surface)) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.DebugPour: returns \"that point is in the sea / a lake: water just joins it\" (line 355) - inputs (land={land}, volume={volume}, liquid={liquid})"); return "that point is in the sea / a lake: water just joins it"; }
         }
         target = FindVolume(land, liquid);
         bool made = target == null;
         if (made) target = Spawn(land, liquid);
-        if (target == null) return "no pool prefab (see the log: TarPool ...)";
+        if (target == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.DebugPour: returns \"no pool prefab (see the log: TarPool ...)\" (line 360) - inputs (land={land}, volume={volume}, liquid={liquid})"); return "no pool prefab (see the log: TarPool ...)"; }
         TarPitDeposit.RequestDeposit(target, land, volume, 0);
+        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.DebugPour: returns the pour report (made={made}, volume={volume}, liquid={liquid})");
         return (made ? "new pool spawned, " : "existing pool, ") + volume.ToString("0.0", CultureInfo.InvariantCulture) + " m3 requested; receiver " + TarPoolDiagnostics.DescribeVolume(target);
     }
 
     static LiquidVolume Spawn(Vector3 land, PumpLiquid liquid)
     {
         var prefab = Get(liquid);
-        if (prefab == null || ZNetScene.instance == null) return null;
+        if (prefab == null || ZNetScene.instance == null) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Spawn:368", 2d, $"TarPool.Spawn: returns null (line 368) - inputs (land={land}, liquid={liquid})"); return null; }
         var pos = new Vector3(land.x, RimHeight(land), land.z);
         var go = Object.Instantiate(prefab, pos, Quaternion.identity);
         var lv = go.GetComponentInChildren<LiquidVolume>(true);
-        if (lv == null) return null;
+        if (lv == null) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Spawn:372", 2d, $"TarPool.Spawn: returns null (line 372) - inputs (land={land}, liquid={liquid})"); return null; }
         TarPits.MarkPool(lv);
         ModLog.Verbose("TarPool: new " + liquid + " pool at " + pos.ToString("0.0"));
         return lv;
@@ -377,7 +386,7 @@ internal static partial class TarPool
     internal static void DestroyForTest(LiquidVolume v)
     {
         var nv = v != null ? TarPits.Nview(v) : null;
-        if (nv == null || !nv.IsValid() || ZNetScene.instance == null) return;
+        if (nv == null || !nv.IsValid() || ZNetScene.instance == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.DestroyForTest: returns (line 388) - inputs (v={v})"); return; }
         foreach (var l in TarPitTracking.ReleaseAll(v)) ModLog.Info("Test pool " + v.name + ": " + l);
         nv.ClaimOwnership();
         ZNetScene.instance.Destroy(v.gameObject);
@@ -394,13 +403,13 @@ internal static partial class TarPool
     /// false = the rest vanishes at the ground (booked as edgeDiscarded).
     public static bool Continue(LiquidVolume from, Vector3 edge, float volume, int hop, Vector3 origin, Vector3 prevAt)
     {
-        if (from == null || volume < 0.05f || hop > MaxRunoffHops || ZNetScene.instance == null || !ModSettings.PoolRunoff.Value) return false;
+        if (from == null || volume < 0.05f || hop > MaxRunoffHops || ZNetScene.instance == null || !ModSettings.PoolRunoff.Value) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Continue:405", 2d, $"TarPool.Continue: returns false (line 405) - inputs (from={from}, edge={edge}, volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})"); return false; }
         try
         {
             var liquid = TarPits.LiquidOf(from);
             var o = from.transform.position;
             var dir = new Vector3(edge.x - o.x, 0f, edge.z - o.z);
-            if (dir.sqrMagnitude < 0.01f) return false;
+            if (dir.sqrMagnitude < 0.01f) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Continue:411", 2d, $"TarPool.Continue: returns false (line 411) - inputs (from={from}, edge={edge}, volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})"); return false; }
             dir.Normalize();
             var into = edge + dir * 1.5f;                              // lands just beyond the edge
             string why;
@@ -410,16 +419,16 @@ internal static partial class TarPool
             {
                 var prefab = Get(liquid);
                 var plv = prefab != null ? prefab.GetComponentInChildren<LiquidVolume>(true) : null;
-                if (plv == null) return false;
+                if (plv == null) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Continue:421", 2d, $"TarPool.Continue: returns false (line 421) - inputs (from={from}, edge={edge}, volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})"); return false; }
                 float half = plv.m_width * plv.m_scale * 0.5f;
                 target = Spawn(edge + dir * Mathf.Max(3f, half - 4f), liquid);    // the new grid covers the edge point with 4 m to spare
                 RunoffCleanup.MarkRunoff(target);                                     // removed again if it keeps (almost) nothing
             }
-            if (target == null || target == from) return false;
+            if (target == null || target == from) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Continue:426", 2d, $"TarPool.Continue: returns false (line 426) - inputs (from={from}, edge={edge}, volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})"); return false; }
             ModLog.Verbose("TarPool: " + volume.ToString("0.00", CultureInfo.InvariantCulture) + " m3 continues from " + TarPoolDiagnostics.DescribeVolume(from) +
                 " into next pool " + TarPoolDiagnostics.DescribeVolume(target) + " (hop " + hop + ")");
             TarPitDeposit.RequestDeposit(target, into, volume, hop, origin);
-            return true;
+            { if (RuleLog.IsOn()) ModLog.Every("TarPool.Continue:430", 2d, $"TarPool.Continue: returns true (line 430) - inputs (from={from}, edge={edge}, volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})"); return true; }
         }
         catch (System.Exception e) { ModLog.Warn("TarPool runoff failed: " + e.Message); return false; }
     }

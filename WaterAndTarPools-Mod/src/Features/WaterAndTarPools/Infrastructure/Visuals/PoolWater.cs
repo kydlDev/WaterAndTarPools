@@ -8,6 +8,7 @@ using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Visuals;
 
@@ -60,6 +61,7 @@ internal static partial class PoolWater
     /// Throws the tuned copy away and copies the game's ocean material again (then the preset file, if any, is applied again unless `withPreset` is false).
     internal static void ResetLook(bool withPreset)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolWater.ResetLook(withPreset={withPreset})");
         if (_vanilla != null) Object.Destroy(_vanilla);
         _vanilla = null; _nextSearch = 0f; _skipPreset = !withPreset; _gen++;
     }
@@ -96,7 +98,8 @@ internal static partial class PoolWater
     /// shader is not in the game build (it is stripped from player builds); its ripple is flattened.
     public static Material ClearLook(Material tar)
     {
-        if (_clear != null) return _clear;
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolWater.ClearLook(tar={tar})");
+        if (_clear != null) { var returnedAt102 = _clear; if (RuleLog.IsOn()) ModLog.Verbose($"PoolWater.ClearLook: returns {returnedAt102} (line 102)"); return returnedAt102; }
         var tint = new Color(0.20f, 0.50f, 0.62f, 0.38f);
         Material m = null;
         var sh = Shader.Find("Standard");
@@ -121,12 +124,12 @@ internal static partial class PoolWater
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.98f);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
         }
-        if (m == null) return null;
+        if (m == null) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolWater.ClearLook: returns null (line 127) - inputs (tar={tar})"); return null; }
         m.renderQueue = 3000;
         m.name = "DTP_WaterClear";
         m.color = tint;
         Object.DontDestroyOnLoad(m);
-        return _clear = m;
+        { var returnedAt132 = _clear = m; if (RuleLog.IsOn()) ModLog.Verbose($"PoolWater.ClearLook: returns {returnedAt132} (line 132)"); return returnedAt132; }
     }
 
     // --- the game's ocean ---------------------------------------------------------------------------------------------
@@ -135,7 +138,7 @@ internal static partial class PoolWater
         try
         {
             var list = PInstances != null ? PInstances.GetValue(null, null) as System.Collections.IEnumerable : null;
-            if (list == null) return FromLoadedMaterials();
+            if (list == null) { var returnedAt141 = FromLoadedMaterials(); if (RuleLog.IsOn()) ModLog.Every("PoolWater.BuildVanilla:141", 2d, $"PoolWater.BuildVanilla: returns {returnedAt141} (line 141)"); return returnedAt141; }
             foreach (var o in list)
             {
                 var wv = o as WaterVolume;
@@ -176,6 +179,7 @@ internal static partial class PoolWater
 
     static void Configure(Material m)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolWater.Configure", 2d, $"PoolWater.Configure(m={m})");
         float d = Mathf.Clamp01(ModSettings.VisualsEnable.Value ? ModSettings.WaterDepthLook.Value : (float)ModSettings.WaterDepthLook.DefaultValue);
         m.SetFloatArray("_depth", new[] { d, d, d, d });
         m.SetFloat("_UseGlobalWind", 0f);                                      // a pool has no open-sea swell
@@ -189,8 +193,8 @@ internal static partial class PoolWater
     static Material StyleMaterial(WaterStyleOption style)
     {
         Material m;
-        if (StyleMats.TryGetValue(style, out m) && m != null) return m;
-        if (StyleMissing.Contains(style)) return null;
+        if (StyleMats.TryGetValue(style, out m) && m != null) { var returnedAt196 = m; if (RuleLog.IsOn()) ModLog.Every("PoolWater.StyleMaterial:196", 2d, $"PoolWater.StyleMaterial: returns {returnedAt196} (line 196)"); return returnedAt196; }
+        if (StyleMissing.Contains(style)) { if (RuleLog.IsOn()) ModLog.Every("PoolWater.StyleMaterial:197", 2d, $"PoolWater.StyleMaterial: returns null (line 197) - inputs (style={style})"); return null; }
         string asset = "assets/materials/water/dtp_water_" + style.ToString().ToLowerInvariant() + ".mat";
         try
         {
@@ -213,17 +217,19 @@ internal static partial class PoolWater
     /// T-023: each pool its own style (Signs.PoolStyles: this player's choice for the pool > the admin's world style > [Visuals] WaterStyle).
     static Material Current(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolWater.Current", 2d, $"PoolWater.Current(v={v})");
         var style = v != null ? Signs.PoolStyles.For(v) : StyleInUse;
         if (style != WaterStyleOption.Game)
         {
             var sm = StyleMaterial(style);
-            if (sm != null) return sm;
+            if (sm != null) { var returnedAt225 = sm; if (RuleLog.IsOn()) ModLog.Every("PoolWater.Current:225", 2d, $"PoolWater.Current: returns {returnedAt225} (line 225)"); return returnedAt225; }
         }
-        return GameWater();
+        { var returnedAt227 = GameWater(); if (RuleLog.IsOn()) ModLog.Every("PoolWater.Current:227", 2d, $"PoolWater.Current: returns {returnedAt227} (line 227)"); return returnedAt227; }
     }
 
     static Material GameWater()
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolWater.GameWater", 2d, $"PoolWater.GameWater: vanilla material cached={(_vanilla != null)}");
         if (_vanilla == null && Time.unscaledTime >= _nextSearch)
         {
             _nextSearch = Time.unscaledTime + 2f;
@@ -238,30 +244,31 @@ internal static partial class PoolWater
         if (_vanilla != null)
         {
             if (_configuredGen != _gen) { Configure(_vanilla); _configuredGen = _gen; }
-            return _vanilla;
+            { var returnedAt247 = _vanilla; if (RuleLog.IsOn()) ModLog.Every("PoolWater.GameWater:247", 2d, $"PoolWater.GameWater: returns {returnedAt247} (line 247)"); return returnedAt247; }
         }
-        return _clear;
+        { var returnedAt249 = _clear; if (RuleLog.IsOn()) ModLog.Every("PoolWater.GameWater:249", 2d, $"PoolWater.GameWater: returns {returnedAt249} (line 249)"); return returnedAt249; }
     }
 
     // `_WaterTime` is what makes the ripples move; the game only feeds the materials of its own WaterVolumes
     static void FeedTime()
     {
-        if (_vanilla == null || Time.frameCount == _timeFrame) return;
+        if (RuleLog.IsOn()) ModLog.Every("PoolWater.FeedTime", 2d, $"PoolWater.FeedTime: vanilla cached={(_vanilla != null)}, frame {Time.frameCount}");
+        if (_vanilla == null || Time.frameCount == _timeFrame) { if (RuleLog.IsOn()) ModLog.Every("PoolWater.FeedTime:256", 2d, $"PoolWater.FeedTime: returns (line 256) - when _vanilla == null || Time.frameCount == _timeFrame: _vanilla={(_vanilla)}, Time.frameCount={(Time.frameCount)}, _timeFrame={(_timeFrame)}"); return; }
         _timeFrame = Time.frameCount;
         float t = Time.time;
-        try { if (FWaterTime != null) t = (float)FWaterTime.GetValue(null); } catch { }
+        try { if (FWaterTime != null) t = (float)FWaterTime.GetValue(null); } catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Every("PoolWater.FeedTime:259", 2d, $"PoolWater.FeedTime: _WaterTime not readable, Time.time used: {e.GetType().FullName}: {e.Message}"); }
         _vanilla.SetFloat("_WaterTime", t);
     }
 
     static void Tick(LiquidVolume v)
     {
-        if (v == null || v.m_liquidType != LiquidType.Water || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+        if (v == null || v.m_liquidType != LiquidType.Water || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) { if (RuleLog.IsOn()) ModLog.Every("PoolWater.Tick:265", 2d, $"PoolWater.Tick: returns (line 265) - inputs (v={v})"); return; }
         if (_vanilla == null) GameWater();                                 // keeps looking for the ocean material (every 2 s); finding it redraws all pools
         int g;
         bool fresh = Done.TryGetValue(v, out g) && g == _gen;
-        if (fresh) { FeedTime(); return; }                                 // ripple time of the ocean copy (once per frame, only when it exists)
+        if (fresh) { FeedTime(); { if (RuleLog.IsOn()) ModLog.Every("PoolWater.Tick:269", 2d, $"PoolWater.Tick: returns (line 269) - inputs (v={v})"); return; } }                                 // ripple time of the ocean copy (once per frame, only when it exists)
         var mat = Current(v);
-        if (mat == null) return;
+        if (mat == null) { if (RuleLog.IsOn()) ModLog.Every("PoolWater.Tick:271", 2d, $"PoolWater.Tick: returns (line 271) - inputs (v={v})"); return; }
         if (mat == _vanilla) FeedTime();
         Done[v] = _gen;
         ModLog.Verbose("PoolWater: pool " + v.name + " at " + v.transform.position.ToString("0") + " drawn with '" + mat.name + "' (look generation " + _gen + ")");

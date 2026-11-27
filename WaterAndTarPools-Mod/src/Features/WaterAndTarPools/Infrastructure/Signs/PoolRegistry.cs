@@ -8,6 +8,7 @@ using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
@@ -45,7 +46,7 @@ internal static class PoolRegistry
     internal static void Tick()
     {
         var rpc = ZRoutedRpc.instance;
-        if (rpc == null || rpc == _registeredOn) return;
+        if (rpc == null || rpc == _registeredOn) { if (RuleLog.IsOn()) ModLog.Every("Entry.Tick:49", 2d, $"Entry.Tick: returns (line 49) - when rpc == null || rpc == _registeredOn: rpc={(rpc)}, _registeredOn={(_registeredOn)}"); return; }
         _registeredOn = rpc;
         rpc.Register<ZPackage>(RpcListReq, OnListRequest);
         rpc.Register<ZPackage>(RpcList, OnList);
@@ -58,17 +59,17 @@ internal static class PoolRegistry
     /// Asks the server for the list (the answer arrives in Received). Returns 1 when sent, 0 when not in a game.
     internal static int Request()
     {
-        if (ZRoutedRpc.instance == null || _registeredOn != ZRoutedRpc.instance) return 0;
+        if (ZRoutedRpc.instance == null || _registeredOn != ZRoutedRpc.instance) { if (RuleLog.IsOn()) ModLog.Verbose($"Entry.Request: returns 0 (line 62) - when ZRoutedRpc.instance == null || _registeredOn != ZRoutedRpc.instance: ZRoutedRpc.instance={(ZRoutedRpc.instance)}, _registeredOn={(_registeredOn)}"); return 0; }
         RequestedAt = Time.unscaledTime;
         ZRoutedRpc.instance.InvokeRoutedRPC(ServerId(), RpcListReq, new ZPackage());
-        ModLog.Verbose("PoolRegistry: pool list requested from the server");
+        ModLog.Verbose($"PoolRegistry.Request: pool list requested from the server (peer {ServerId()}), returns 1");
         return 1;
     }
 
     /// Asks the server to set the world water style (the server checks that the sender is an admin).
     internal static int SetWorldStyle(string style)
     {
-        if (ZRoutedRpc.instance == null || _registeredOn != ZRoutedRpc.instance) return 0;
+        if (ZRoutedRpc.instance == null || _registeredOn != ZRoutedRpc.instance) { if (RuleLog.IsOn()) ModLog.Verbose($"Entry.SetWorldStyle: returns 0 (line 72) - inputs (style={style})"); return 0; }
         ZRoutedRpc.instance.InvokeRoutedRPC(ServerId(), RpcSetWorldStyle, style ?? "");
         ModLog.Verbose("PoolRegistry: world water style " + style + " sent to the server");
         return 1;
@@ -77,9 +78,10 @@ internal static class PoolRegistry
     /// The server's peer id (on the host / in single player: our own).
     static long ServerId()
     {
-        if (ZNet.instance == null || ZNet.instance.IsServer()) return ZNet.GetUID();
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolRegistry.ServerId: ZNet present={(ZNet.instance != null)}");
+        if (ZNet.instance == null || ZNet.instance.IsServer()) { var returnedAt82 = ZNet.GetUID(); if (RuleLog.IsOn()) ModLog.Verbose($"Entry.ServerId: returns {returnedAt82} (line 82)"); return returnedAt82; }
         var p = ZNet.instance.GetServerPeer();
-        return p != null ? p.m_uid : ZNet.GetUID();
+        { var returnedAt84 = p != null ? p.m_uid : ZNet.GetUID(); if (RuleLog.IsOn()) ModLog.Verbose($"Entry.ServerId: returns {returnedAt84} (line 84)"); return returnedAt84; }
     }
 
     static void OnList(long sender, ZPackage pkg)
@@ -95,7 +97,7 @@ internal static class PoolRegistry
     // --- server side ----------------------------------------------------------------------------------------------------
     static void OnListRequest(long sender, ZPackage req)
     {
-        if (ZNet.instance == null || !ZNet.instance.IsServer()) return;
+        if (ZNet.instance == null || !ZNet.instance.IsServer()) { if (RuleLog.IsOn()) ModLog.Verbose($"Entry.OnListRequest: returns (line 100) - inputs (sender={sender}, req={req})"); return; }
         if (Time.unscaledTime - _cacheAt > CacheSeconds) Build();
         var pkg = new ZPackage();
         pkg.Write(Cache.Count);
@@ -132,27 +134,29 @@ internal static class PoolRegistry
 
     static List<ZDO> All(string prefab)
     {
+        if (RuleLog.IsOn()) ModLog.Every("Entry.All", 2d, $"Entry.All(prefab={prefab})");
         var list = new List<ZDO>();
-        if (ZDOMan.instance == null) return list;
+        if (ZDOMan.instance == null) { var returnedAt139 = list; if (RuleLog.IsOn()) ModLog.Every("Entry.All:139", 2d, $"Entry.All: returns {returnedAt139} (line 139)"); return returnedAt139; }
         int index = 0, guard = 0;
         while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(prefab, list, ref index) && guard++ < 100000) { }
-        return list;
+        { var returnedAt142 = list; if (RuleLog.IsOn()) ModLog.Every("Entry.All:142", 2d, $"Entry.All: returns {returnedAt142} (line 142)"); return returnedAt142; }
     }
 
     /// The game's portal prefabs (everything with a TeleportWorld component), found once per session.
     static List<string> PortalPrefabs()
     {
-        if (_portalPrefabs != null) return _portalPrefabs;
+        if (RuleLog.IsOn()) ModLog.Every("Entry.PortalPrefabs", 2d, $"PoolRegistry.PortalPrefabs: cached={(_portalPrefabs != null)}");
+        if (_portalPrefabs != null) { var returnedAt149 = _portalPrefabs; if (RuleLog.IsOn()) ModLog.Every("Entry.PortalPrefabs:149", 2d, $"Entry.PortalPrefabs: returns {returnedAt149} (line 149)"); return returnedAt149; }
         _portalPrefabs = new List<string>();
         if (ZNetScene.instance != null)
             foreach (var p in ZNetScene.instance.m_prefabs)
                 if (p != null && p.GetComponent<TeleportWorld>() != null) _portalPrefabs.Add(p.name);
-        return _portalPrefabs;
+        { var returnedAt154 = _portalPrefabs; if (RuleLog.IsOn()) ModLog.Every("Entry.PortalPrefabs:154", 2d, $"Entry.PortalPrefabs: returns {returnedAt154} (line 154)"); return returnedAt154; }
     }
 
     static void OnSetWorldStyle(long sender, string style)
     {
-        if (ZNet.instance == null || !ZNet.instance.IsServer() || ZoneSystem.instance == null) return;
+        if (ZNet.instance == null || !ZNet.instance.IsServer() || ZoneSystem.instance == null) { if (RuleLog.IsOn()) ModLog.Verbose($"Entry.OnSetWorldStyle: returns (line 159) - inputs (sender={sender}, style={style})"); return; }
         if (!SenderIsAdmin(sender)) { ModLog.Warn("PoolRegistry: peer " + sender + " is not an admin - world water style '" + style + "' refused"); return; }
         if (string.IsNullOrEmpty(style))
         {
@@ -172,7 +176,7 @@ internal static class PoolRegistry
     /// The host itself, or a peer whose platform id is in the server's admin list.
     static bool SenderIsAdmin(long sender)
     {
-        if (sender == ZNet.GetUID()) return ZNet.instance.IsServer();
+        if (sender == ZNet.GetUID()) { var returnedAt179 = ZNet.instance.IsServer(); if (RuleLog.IsOn()) ModLog.Verbose($"Entry.SenderIsAdmin: returns {returnedAt179} (line 179)"); return returnedAt179; }
         var peer = ZNet.instance.GetPeer(sender);
         int admin = 0;
         string host = "?";
@@ -182,7 +186,7 @@ internal static class PoolRegistry
             object result = MListContains.Invoke(ZNet.instance, new[] { FAdminList.GetValue(ZNet.instance), (object)host });
             admin = result is bool b && b ? 1 : 0;
         }
-        else ModLog.VerboseWarn("PoolRegistry: admin check not possible for peer " + sender + " (peer or game method missing) - treated as not admin");
+        else if (RuleLog.IsOn()) ModLog.Warn("PoolRegistry: admin check not possible for peer " + sender + " (peer or game method missing) - treated as not admin");
         ModLog.Verbose("PoolRegistry: peer " + sender + " (" + host + ") admin: " + admin);
         return admin == 1;
     }

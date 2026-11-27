@@ -16,6 +16,7 @@ using static WaterAndTarPools.Debug.PoolObserver;
 using static WaterAndTarPools.Debug.PoolSnapshot;
 using static WaterAndTarPools.Debug.PoolTestOut;
 using static WaterAndTarPools.Debug.PoolTests;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Debug;
 
@@ -27,6 +28,7 @@ internal static class PoolRunTests
     // --- watch ------------------------------------------------------------------------------------------------------
     internal static IEnumerator Watch(float seconds)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolRunTests.Watch(seconds={seconds})");
         var p = Player.m_localPlayer.transform.position;
         var v = NearestPool(p);
         if (v == null) { Say("ptest watch: no water pool is loaded."); yield break; }
@@ -53,6 +55,7 @@ internal static class PoolRunTests
     // --- pour into a real pool --------------------------------------------------------------------------------------
     internal static IEnumerator Pour(int strokes, float interval)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolRunTests.Pour(strokes={strokes}, interval={interval})");
         Vector3 land;
         if (!Crosshair(out land)) { Say("ptest pour: the crosshair points at nothing within 80 m."); yield break; }
         var p = Player.m_localPlayer.transform.position;
@@ -129,6 +132,7 @@ internal static class PoolRunTests
     /// whether it is a flagged pump pool, and why it was selected or rejected. This makes stale unflagged pools visible in the raw test report.
     static string PoolsAt(Vector3 p)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolRunTests.PoolsAt(p={p})");
         var target = TarPool.FindVolume(p, PumpLiquid.Water);
         foreach (var line in TarPoolDiagnostics.DescribeWaterSelection(p, target)) Out(line);
         var sb = new StringBuilder();
@@ -140,12 +144,14 @@ internal static class PoolRunTests
             sb.Append("[").Append(TarPoolDiagnostics.DescribeVolume(pv)).Append(" vol=").Append(TarPoolDiagnostics.GridIsValid(pv) ? F2(TarPits.TotalVolume(pv)) : "INVALID")
               .Append(" walls=").Append(TarPitWalls.WallCellCount(pv)).Append("] ");
         }
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolRunTests.PoolsAt: returns the overlap report (overlaps={n}, point {p})");
         return "actual-grid overlaps=" + n + "; overlapping-pool details=" + sb + "; deposit target = " + DescribeTarget(p);
     }
 
     static string DescribeTarget(Vector3 p)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolRunTests.DescribeTarget(p={p})");
         var t = TarPool.FindVolume(p, PumpLiquid.Water);
-        return t == null ? "none (a new pool would be spawned)" : TarPoolDiagnostics.DescribeVolume(t);
+        { var returnedAt154 = t == null ? "none (a new pool would be spawned)" : TarPoolDiagnostics.DescribeVolume(t); if (RuleLog.IsOn()) ModLog.Verbose($"PoolRunTests.DescribeTarget: returns {returnedAt154} (line 154)"); return returnedAt154; }
     }
 }

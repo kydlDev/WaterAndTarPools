@@ -9,6 +9,7 @@ using static WaterAndTarPools.Drain.PoolFilms;
 using static WaterAndTarPools.Drain.TarPitDeposit;
 using static WaterAndTarPools.Drain.TarPitStats;
 using static WaterAndTarPools.Drain.TarPitWalls;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -24,8 +25,9 @@ internal static partial class PoolVolumeHooks
         PoolHooks.VolumeRegister += Register;
         PoolHooks.VolumeUpdate += Update;
         PoolHooks.VolumeDestroyed += Destroyed;
-        ModLog.Verbose("PoolVolumeHooks: deposit RPC, per-frame pool work and clean-up hooked into DrainTarPit");
-        return 3;
+        int hooks = 3;
+        ModLog.Verbose($"PoolVolumeHooks.Install: deposit RPC, per-frame pool work and clean-up hooked into DrainTarPit, returns {hooks}");
+        return hooks;
     }
 
     static void Register(LiquidVolume vol, ZNetView nv)
@@ -36,6 +38,7 @@ internal static partial class PoolVolumeHooks
 
     static void Update(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolVolumeHooks.Update", 2d, $"PoolVolumeHooks.Update(v={v})");
         if (PendingDeposits.Count > 0) FlushDeposits(v);
         if (TarPitLedger.Books.Count > 0) TarPitLedger.Tick(v);
         if (ZNetScene.instance != null) RunoffCleanup.Tick(v);
@@ -51,6 +54,7 @@ internal static partial class PoolVolumeHooks
 
     static void Destroyed(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolVolumeHooks.Destroyed(v={v})");
         Memos.Remove(v); PendingDeposits.Remove(v); ShedTimers.Remove(v); Budgets.Remove(v);
         TarPitLedger.Destroyed(v); RunoffCleanup.Forget(v); PoolMesh.Forget(v);
     }

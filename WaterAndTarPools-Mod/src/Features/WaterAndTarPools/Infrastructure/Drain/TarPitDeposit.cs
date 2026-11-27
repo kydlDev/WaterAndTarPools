@@ -10,6 +10,7 @@ using static DrainTarPit.Drain.TarPitFlow;
 using static DrainTarPit.Drain.TarPits;
 using static WaterAndTarPools.Drain.TarPitFlood;
 using static WaterAndTarPools.Drain.TarPitStats;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -42,7 +43,7 @@ internal static class TarPitDeposit
             if (Plugin.Instance == null) { ModLog.Warn("Deposit of " + volume.ToString("0.000") + " m3 lost: pool RPCs not registered and no plugin to wait with"); return; }
             ModLog.Verbose("Pit " + v.name + ": RPCs not registered yet, deposit of " + volume.ToString("0.000") + " m3 waits for them");
             Plugin.Instance.RunCoroutine(SendWhenRegistered(v, at, volume, hop, origin ?? at));
-            return;
+            { if (RuleLog.IsOn()) ModLog.Every("Dep.RequestDeposit:46", 2d, $"Dep.RequestDeposit: returns (line 46) - inputs (v={v}, at={at}, volume={volume}, hop={hop}, origin={origin})"); return; }
         }
         Send(nv, at, volume, hop, origin ?? at);
     }
@@ -102,13 +103,13 @@ internal static class TarPitDeposit
     public static void DepositLocal(LiquidVolume v, Vector3 at, float volume, int hop = 0, Vector3? origin = null)
     {
         var nv = Nview(v);
-        if (v == null || nv == null || !nv.IsValid() || !nv.IsOwner() || volume <= 0f) return;
+        if (v == null || nv == null || !nv.IsValid() || !nv.IsOwner() || volume <= 0f) { if (RuleLog.IsOn()) ModLog.Every("Dep.DepositLocal:106", 2d, $"Dep.DepositLocal: returns (line 106) - inputs (v={v}, at={at}, volume={volume}, hop={hop}, origin={origin})"); return; }
         if (!HeightsReady(v))
         {
             List<Dep> q;
             if (!PendingDeposits.TryGetValue(v, out q)) PendingDeposits[v] = q = new List<Dep>();
             q.Add(new Dep { At = at, Origin = origin ?? at, Volume = volume, Hop = hop });
-            return;
+            { if (RuleLog.IsOn()) ModLog.Every("Dep.DepositLocal:112", 2d, $"Dep.DepositLocal: returns (line 112) - inputs (v={v}, at={at}, volume={volume}, hop={hop}, origin={origin})"); return; }
         }
         // Volume checkpoints (step 5) and the per-stroke accounting equation (step 6): every part of the stroke has exactly one destination.
         float before, after; HeightField.FillResult r;
@@ -142,10 +143,11 @@ internal static class TarPitDeposit
 
     internal static void FlushDeposits(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Every("Dep.FlushDeposits", 2d, $"Dep.FlushDeposits(v={v})");
         List<Dep> q;
-        if (PendingDeposits.Count == 0 || !PendingDeposits.TryGetValue(v, out q) || !HeightsReady(v)) return;
+        if (PendingDeposits.Count == 0 || !PendingDeposits.TryGetValue(v, out q) || !HeightsReady(v)) { if (RuleLog.IsOn()) ModLog.Every("Dep.FlushDeposits:148", 2d, $"Dep.FlushDeposits: returns (line 148) - inputs (v={v})"); return; }
         var nv = Nview(v);
-        if (nv == null || !nv.IsValid() || !nv.IsOwner()) return;
+        if (nv == null || !nv.IsValid() || !nv.IsOwner()) { if (RuleLog.IsOn()) ModLog.Every("Dep.FlushDeposits:150", 2d, $"Dep.FlushDeposits: returns (line 150) - inputs (v={v})"); return; }
         PendingDeposits.Remove(v);
         foreach (var p in q) DepositLocal(v, p.At, p.Volume, p.Hop, p.Origin);
     }

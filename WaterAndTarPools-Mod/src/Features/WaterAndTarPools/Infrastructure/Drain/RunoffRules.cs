@@ -5,6 +5,7 @@ using UnityEngine;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -24,13 +25,15 @@ internal static class RunoffRules
 
     static float SeaLevel()
     {
+        if (RuleLog.IsOn()) ModLog.Every("RunoffRules.SeaLevel", 2d, $"RunoffRules.SeaLevel: world ready={(ZoneSystem.instance != null)}");
         var o = FWaterLevel != null && ZoneSystem.instance != null ? FWaterLevel.GetValue(ZoneSystem.instance) : null;
-        return o is float f ? f : 30f;
+        { var returnedAt30 = o is float f ? f : 30f; if (RuleLog.IsOn()) ModLog.Every("RunoffRules.SeaLevel:30", 2d, $"RunoffRules.SeaLevel: returns {returnedAt30} (line 30)"); return returnedAt30; }
     }
 
     /// `into` = where the runoff would land in the next pool, `origin` = where the stroke was poured, `prevAt` = where it landed in the pool it leaves.
     internal static bool Allowed(Vector3 into, Vector3 origin, Vector3 prevAt, out string why)
     {
+        if (RuleLog.IsOn()) ModLog.Every("RunoffRules.Allowed", 2d, $"RunoffRules.Allowed(into={into}, origin={origin}, prevAt={prevAt})");
         return RunoffMath.Decide(Flat(into - origin), Flat(prevAt - origin),
             () => ZoneSystem.instance != null && ZoneSystem.instance.GetGroundHeight(into) < SeaLevel(), out why);
     }

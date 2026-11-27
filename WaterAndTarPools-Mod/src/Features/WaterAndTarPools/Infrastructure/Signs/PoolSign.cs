@@ -7,6 +7,7 @@ using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
@@ -36,21 +37,23 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
 
     internal static string KeyOf(ZDO z)
     {
-        if (z == null) return "";
+        if (RuleLog.IsOn()) ModLog.Every("PoolSign.KeyOf", 2d, $"PoolSign.KeyOf(z={z})");
+        if (z == null) { if (RuleLog.IsOn()) ModLog.Every("PoolSign.KeyOf:41", 2d, $"PoolSign.KeyOf: returns \"\" (line 41) - inputs (z={z})"); return ""; }
         string k = z.GetString(KeyId, "");
-        return k.Length > 0 ? k : PosKey(z.GetPosition());
+        { var returnedAt43 = k.Length > 0 ? k : PosKey(z.GetPosition()); if (RuleLog.IsOn()) ModLog.Every("PoolSign.KeyOf:43", 2d, $"PoolSign.KeyOf: returns {returnedAt43} (line 43)"); return returnedAt43; }
     }
 
     static string PosKey(Vector3 p)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolSign.PosKey", 2d, $"PoolSign.PosKey(p={p})");
         var c = System.Globalization.CultureInfo.InvariantCulture;
-        return "p" + p.x.ToString("0.0", c) + "_" + p.y.ToString("0.0", c) + "_" + p.z.ToString("0.0", c);
+        { var returnedAt50 = "p" + p.x.ToString("0.0", c) + "_" + p.y.ToString("0.0", c) + "_" + p.z.ToString("0.0", c); if (RuleLog.IsOn()) ModLog.Every("PoolSign.PosKey:50", 2d, $"PoolSign.PosKey: returns {returnedAt50} (line 50)"); return returnedAt50; }
     }
 
     /// The owner writes the key (once) and the liquid of the pool (when it changed) into the ZDO. Returns the number of values written.
     int Stamp()
     {
-        if (_nview == null || !_nview.IsValid() || !_nview.IsOwner()) return 0;
+        if (_nview == null || !_nview.IsValid() || !_nview.IsOwner()) { if (RuleLog.IsOn()) ModLog.Every("PoolSign.Stamp:56", 2d, $"PoolSign.Stamp: returns 0 (line 56) - when _nview == null || !_nview.IsValid() || !_nview.IsOwner(): _nview={(_nview)}"); return 0; }
         var zdo = _nview.GetZDO();
         int n = 0;
         if (zdo.GetString(KeyId, "").Length == 0) { zdo.Set(KeyId, PosKey(zdo.GetPosition())); n++; ModLog.Verbose("PoolSign: key " + zdo.GetString(KeyId, "") + " written for '" + SignName + "'"); }
@@ -66,15 +69,15 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     /// Looks for the pool when none is known (not loaded yet when the sign loaded, or unloaded since). Returns 1 when the pool changed.
     int LookForPool()
     {
-        if (_pool != null || Time.time < _nextPoolLook) return 0;
+        if (_pool != null || Time.time < _nextPoolLook) { if (RuleLog.IsOn()) ModLog.Every("PoolSign.LookForPool:72", 2d, $"PoolSign.LookForPool: returns 0 (line 72) - when _pool != null || Time.time < _nextPoolLook: _pool={(_pool)}, Time.time={(Time.time)}, _nextPoolLook={(_nextPoolLook)}"); return 0; }
         _nextPoolLook = Time.time + 2f;
         var v = PoolFinder.Find(transform.position, PoolReach, out _poolDist);
-        if (v == null) return 0;
+        if (v == null) { if (RuleLog.IsOn()) ModLog.Every("PoolSign.LookForPool:75", 2d, $"PoolSign.LookForPool: returns 0 (line 75) - when v == null: v={(v)}"); return 0; }
         _pool = v;
         ModLog.Verbose("PoolSign: '" + SignName + "' names " + PoolLabel());
         Stamp();
         Changed("sign '" + SignName + "' found its pool");
-        return 1;
+        { if (RuleLog.IsOn()) ModLog.Every("PoolSign.LookForPool:80", 2d, $"PoolSign.LookForPool: returns 1 (line 80), sign '{SignName}'"); return 1; }
     }
 
     ZNetView _nview;
@@ -93,7 +96,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         _nview = GetComponent<ZNetView>();
         _text = GetComponentInChildren<TMP_Text>(true);
         if (_text != null) { _defFont = _text.font; _defMin = _text.fontSizeMin; _defMax = _text.fontSizeMax; _text.richText = true; }
-        if (_nview == null || _nview.GetZDO() == null) return;           // the build ghost: no ZDO
+        if (_nview == null || _nview.GetZDO() == null) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolSign.Awake: returns (line 99) - when _nview == null || _nview.GetZDO() == null: _nview={(_nview)}"); return; }           // the build ghost: no ZDO
         Loaded.Add(this);
         GrabBoard();
         Refresh();
@@ -104,6 +107,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
 
     void OnDestroy()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolSign.OnDestroy: sign '{SignName}' unloading");
         foreach (var b in _board) if (b.Mat != null) Destroy(b.Mat);
         if (Loaded.Remove(this)) Changed("sign unloaded");
     }
@@ -115,6 +119,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     /// The board's (not the post's) materials as this sign's own copies, remembering their colours.
     void GrabBoard()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolSign.GrabBoard: sign '{SignName}'");
         foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
         {
             if (r.transform.parent != null && r.transform.parent.name.StartsWith("post")) continue;
@@ -135,24 +140,25 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     /// A brightness setting changed: every loaded sign redraws its board and text.
     internal static int BrightnessChanged()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolSign.BrightnessChanged: loaded signs={Loaded.Count}");
         foreach (var s in Loaded) { if (s == null) continue; s.Brighten(); s.Draw(s._previewName ?? s.SignName, s._previewStyle ?? s.Style); }
-        return Loaded.Count;
+        { var returnedAt145 = Loaded.Count; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.BrightnessChanged: returns {returnedAt145} (line 145)"); return returnedAt145; }
     }
 
     /// Reads name + style from the ZDO when it changed (another player saved it) and redraws.
     void Refresh()
     {
-        if (_nview == null || !_nview.IsValid()) return;
+        if (_nview == null || !_nview.IsValid()) { if (RuleLog.IsOn()) ModLog.Every("BoardMat.Refresh:151", 2d, $"BoardMat.Refresh: returns (line 151) - when _nview == null || !_nview.IsValid(): _nview={(_nview)}"); return; }
         LookForPool();
         var zdo = _nview.GetZDO();
-        if (zdo.DataRevision == _lastRev) return;
+        if (zdo.DataRevision == _lastRev) { if (RuleLog.IsOn()) ModLog.Every("BoardMat.Refresh:154", 2d, $"BoardMat.Refresh: returns (line 154) - when zdo.DataRevision == _lastRev: zdo.DataRevision={(zdo.DataRevision)}, _lastRev={(_lastRev)}"); return; }
         _lastRev = zdo.DataRevision;
         string before = SignName;
         SignName = zdo.GetString(KeyName, "");
         if (before != SignName) Changed("sign renamed '" + before + "' -> '" + SignName + "'");
         var problems = new List<string>();
         Style = SignStyle.Parse(zdo.GetString(KeyStyle, ""), problems);
-        if (problems.Count > 0) ModLog.VerboseWarn("PoolSign '" + SignName + "': style read with problems: " + string.Join("; ", problems));
+        if (problems.Count > 0 && RuleLog.IsOn()) ModLog.Warn("PoolSign '" + SignName + "': style read with problems: " + string.Join("; ", problems));
         if (_previewStyle == null) Draw(SignName, Style);
         Stamp();
         ModLog.Verbose("PoolSign: '" + SignName + "' updated from the world (revision " + _lastRev + ", style " + Style + ")");
@@ -160,7 +166,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
 
     void Draw(string name, SignStyle style)
     {
-        if (_text == null) return;
+        if (_text == null) { if (RuleLog.IsOn()) ModLog.Every("BoardMat.Draw:169", 2d, $"BoardMat.Draw: returns (line 169) - inputs (name={name}, style={style})"); return; }
         string how = SignFonts.Apply(_text, style, _defFont, _defMin, _defMax);
         _text.text = style.Render(name, SignFonts.EmojiFont);
         ModLog.Verbose("PoolSign: drawn '" + name + "' (" + how + ")");
@@ -171,7 +177,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
 
     internal void EndPreview()
     {
-        if (_previewStyle == null) return;
+        if (_previewStyle == null) { if (RuleLog.IsOn()) ModLog.Every("BoardMat.EndPreview:180", 2d, $"BoardMat.EndPreview: returns (line 180) - when _previewStyle == null: _previewStyle={(_previewStyle)}"); return; }
         _previewName = null; _previewStyle = null;
         Draw(SignName, Style);
         ModLog.Verbose("PoolSign: preview ended, '" + SignName + "' shown as stored");
@@ -181,7 +187,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     internal string Save(string name, SignStyle style)
     {
         name = Clean(name);
-        if (_nview == null || !_nview.IsValid()) { ModLog.Warn("PoolSign: save refused, the sign has no network object"); return SignName; }
+        if (_nview == null || !_nview.IsValid()) { ModLog.Warn($"PoolSign.Save: save of '{name}' refused, the sign has no network object (view present={(_nview != null)}), it keeps '{SignName}'"); return SignName; }
         _nview.ClaimOwnership();
         var zdo = _nview.GetZDO();
         zdo.Set(KeyName, name);
@@ -197,20 +203,22 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     /// Line breaks and control characters out, at most MaxName letters.
     internal static string Clean(string name)
     {
-        if (string.IsNullOrEmpty(name)) return "";
+        if (RuleLog.IsOn()) ModLog.Every("BoardMat.Clean", 2d, $"BoardMat.Clean(name={name})");
+        if (string.IsNullOrEmpty(name)) { if (RuleLog.IsOn()) ModLog.Every("BoardMat.Clean:207", 2d, $"BoardMat.Clean: returns \"\" (line 207) - inputs (name={name})"); return ""; }
         var sb = new System.Text.StringBuilder();
         foreach (char ch in name) if (!char.IsControl(ch)) sb.Append(ch);
         var letters = SignStyle.SplitLetters(sb.ToString().Trim());
         if (letters.Count > MaxName) letters.RemoveRange(MaxName, letters.Count - MaxName);
-        return string.Concat(letters);
+        { var returnedAt212 = string.Concat(letters); if (RuleLog.IsOn()) ModLog.Every("BoardMat.Clean:212", 2d, $"BoardMat.Clean: returns {returnedAt212} (line 212)"); return returnedAt212; }
     }
 
     /// T-62: the loaded pool sign that names pool `v` (null = none): one sign per pool.
     internal static PoolSign SignOn(LiquidVolume v)
     {
-        if (v == null) return null;
-        foreach (var s in Loaded) if (s != null && s.Pool() == v) return s;
-        return null;
+        if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.SignOn(v={v})");
+        if (v == null) { if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.SignOn: returns null (line 219) - inputs (v={v})"); return null; }
+        foreach (var s in Loaded) if (s != null && s.Pool() == v) { var returnedAt220 = s; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.SignOn: returns {returnedAt220} (line 220)"); return returnedAt220; }
+        { if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.SignOn: returns null (line 221) - inputs (v={v})"); return null; }
     }
 
     /// The pool under / next to the sign: a pump pool (water or tar) or a tar pit (PoolFinder; null = none within PoolReach).
@@ -218,8 +226,9 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
 
     internal string PoolLabel()
     {
+        if (RuleLog.IsOn()) ModLog.Every("BoardMat.PoolLabel", 2d, $"PoolSign.PoolLabel: pool known={(_pool != null)}");
         var v = _pool;
-        return v == null ? "none within " + PoolReach + " m" : v.name + " (" + PoolFinder.LiquidName(v) + ") at " + v.transform.position.ToString("0.0") + (_poolDist > 0f ? ", " + _poolDist.ToString("0.0") + " m away" : ", under the sign");
+        { var returnedAt231 = v == null ? "none within " + PoolReach + " m" : v.name + " (" + PoolFinder.LiquidName(v) + ") at " + v.transform.position.ToString("0.0") + (_poolDist > 0f ? ", " + _poolDist.ToString("0.0") + " m away" : ", under the sign"); if (RuleLog.IsOn()) ModLog.Every("BoardMat.PoolLabel:231", 2d, $"BoardMat.PoolLabel: returns {returnedAt231} (line 231)"); return returnedAt231; }
     }
 
     // --- Hoverable / Interactable --------------------------------------------------------------------------------------
@@ -228,23 +237,24 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
 
     public string GetHoverText()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolSign.GetHoverText: sign '{SignName}'");
         string title = string.IsNullOrEmpty(SignName) ? Loc.T("wtp_sign_unnamed") : "\"" + SignName + "\"";
         string pool = Pool() != null ? Loc.T("wtp_sign_pool_ok") : Loc.T("wtp_sign_pool_none");
         string text = title + "\n" + pool + "\n[<color=yellow><b>$KEY_Use</b></color>] " + Loc.T("wtp_sign_edit");
-        return Localization.instance != null ? Localization.instance.Localize(text) : text;    // the game only fills $KEY_Use through Localize
+        { var returnedAt244 = Localization.instance != null ? Localization.instance.Localize(text) : text; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.GetHoverText: returns {returnedAt244} (line 244)"); return returnedAt244; }    // the game only fills $KEY_Use through Localize
     }
 
     /// E: opens the sign menu (holding E does nothing). Returns whether the menu is open now.
     public bool Interact(Humanoid user, bool hold, bool alt)
     {
         int open = 0;
-        if (!ModSettings.PoolsOn) { ModLog.Verbose("PoolSign: E ignored, [General] Enable Mod is off"); return open == 1; }   // T-068: inert
+        if (!ModSettings.PoolsOn) { ModLog.Verbose($"PoolSign.Interact: E ignored, [General] Enable Mod is off, returns {open == 1}"); return open == 1; }   // T-068: inert
         if (!hold)
         {
             ModLog.Verbose("PoolSign: E on '" + SignName + "' by " + (user != null ? user.GetHoverName() : "?") + ", pool " + PoolLabel());
             open = PoolSignMenu.Open(this);
         }
-        return open == 1;
+        { var returnedAt257 = open == 1; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.Interact: returns {returnedAt257} (line 257)"); return returnedAt257; }
     }
 
     const int ItemsAccepted = 0;            // nothing can be used on the sign
