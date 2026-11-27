@@ -5,6 +5,7 @@ using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools;
 
@@ -70,6 +71,7 @@ internal static class ModSettings
     /// given (section, key, section, key, ...) pairs that holds a bool; true when there is none.
     private static bool Old(ConfigFile c, params string[] sectionAndKey)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Old(c={c})");
         // OrphanedEntries is not a public member of every BepInEx 5 build (ConfigTools.DropRemoved reaches it the same way)
         System.Reflection.PropertyInfo orphans = typeof(ConfigFile).GetProperty("OrphanedEntries", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
         var dict = orphans != null ? orphans.GetValue(c, null) as System.Collections.IDictionary : null;
@@ -79,11 +81,11 @@ internal static class ModSettings
             bool b;
             if (dict.Contains(def) && bool.TryParse((dict[def] as string ?? "").Trim(), out b))
             {
-                return b;
+                { var returnedAt84 = b; if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Old: returns {returnedAt84} (line 84)"); return returnedAt84; }
             }
         }
 
-        return true;
+        { if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Old: returns true (line 88) - inputs (c={c})"); return true; }
     }
 
     public static void Bind(ConfigFile c)
@@ -173,6 +175,6 @@ internal static class ModSettings
         DrainTarPit.ModSettings.WaterSlugFlow.Value = EffectsEnable.Value && WaterSlugFlow.Value;
         ModLog.Verbose("ModSettings: DrainTarPit water values set (water pumping " + (On ? "on" : "off") + ", min depth " + MinWaterDepth.Value.ToString("0.00") +
             " m, splash " + WaterSplashSound.Value + " at " + EffectsVolume.Value.ToString("0.00") + ", water slug " + WaterSlugFlow.Value + ")");
-        return DrainTarPit.ModSettings.AllowWater.Value ? 1 : 0;
+        { var returnedAt178 = DrainTarPit.ModSettings.AllowWater.Value ? 1 : 0; if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Sync: returns {returnedAt178} (line 178)"); return returnedAt178; }
     }
 }

@@ -1,5 +1,6 @@
 using KydlCore.Common;
 using KydlCore.Core;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools;
 
@@ -18,24 +19,25 @@ internal sealed class WaterAndTarPoolsFeature : IFeature
 
     public bool IsEnabled()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"WaterAndTarPoolsFeature.IsEnabled: running={Running}");
         bool all = ModSettings.EnableMod != null && ModSettings.EnableMod.Value && DrainTarPit.ModSettings.On;
         bool any = (ModSettings.PoolsEnable != null && ModSettings.PoolsEnable.Value)
             || (ModSettings.EffectsEnable != null && ModSettings.EffectsEnable.Value)
             || (ModSettings.VisualsEnable != null && ModSettings.VisualsEnable.Value);
-        return Functions.IsOn(all, any);
+        { var returnedAt27 = Functions.IsOn(all, any); if (RuleLog.IsOn()) ModLog.Verbose($"WaterAndTarPoolsFeature.IsEnabled: returns {returnedAt27} (line 27)"); return returnedAt27; }
     }
 
     public bool Start()
     {
         Running = true;
-        ModLog.Verbose("WaterAndTarPoolsFeature: started");
+        ModLog.Verbose($"WaterAndTarPoolsFeature.Start: started, returns {Running}");
         return Running;
     }
 
     public bool Stop()
     {
         Running = false;
-        ModLog.Verbose("WaterAndTarPoolsFeature: stopped");
+        ModLog.Verbose($"WaterAndTarPoolsFeature.Stop: stopped, returns {!Running}");
         return !Running;
     }
 }

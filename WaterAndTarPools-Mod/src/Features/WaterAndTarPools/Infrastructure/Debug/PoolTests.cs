@@ -16,6 +16,7 @@ using static WaterAndTarPools.Debug.PoolProbe;
 using static WaterAndTarPools.Debug.PoolRunTests;
 using static WaterAndTarPools.Debug.PoolTankTests;
 using static WaterAndTarPools.Debug.PoolTestOut;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Debug;
 
@@ -51,17 +52,18 @@ internal static class PoolTests
 
     internal static void Run(string[] args)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Run(args={args})");
         var sub = args.Length > 0 ? args[0].ToLowerInvariant() : "help";
-        if (sub == "stop") { Cancel = true; Say("ptest: stopping the running test."); return; }
+        if (sub == "stop") { Cancel = true; Say("ptest: stopping the running test."); { if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Run: returns (line 57) - inputs (args={args})"); return; } }
         if (sub == "out")
         {
             if (args.Length > 1) { DrainTarPit.ModSettings.TestOutDir.Value = CleanPath(string.Join(" ", args, 1, args.Length - 1)); }
             Say("ptest: report file = " + Path.Combine(OutDir(), ReportFile));
-            return;
+            { if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Run: returns (line 62) - inputs (args={args})"); return; }
         }
-        if (sub == "help") { Say(Help); return; }
-        if (_busy) { Say("ptest: a test is already running (dtp ptest stop)."); return; }
-        if (Player.m_localPlayer == null || ZNetScene.instance == null) { Say("ptest: no world loaded."); return; }
+        if (sub == "help") { Say(Help); { if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Run: returns (line 64) - inputs (args={args})"); return; } }
+        if (_busy) { Say("ptest: a test is already running (dtp ptest stop)."); { if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Run: returns (line 65) - inputs (args={args})"); return; } }
+        if (Player.m_localPlayer == null || ZNetScene.instance == null) { Say("ptest: no world loaded."); { if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Run: returns (line 66) - inputs (args={args})"); return; } }
         switch (sub)
         {
             case "fields": Fields(); break;
@@ -86,17 +88,20 @@ internal static class PoolTests
     // so a Windows path can be typed either way; forward slashes work too.
     internal static string CleanPath(string p)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.CleanPath(p={p})");
         return p.Replace("\t", "\\t").Replace("\n", "\\n").Replace("\r", "\\r").Replace("\b", "\\b").Replace("\f", "\\f").Trim().Trim('"');
     }
 
     internal static float Arg(string[] a, int i, float def)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Arg(a={a}, i={i}, def={def})");
         float f;
-        return a.Length > i && float.TryParse(a[i], NumberStyles.Float, Inv, out f) ? f : def;
+        { var returnedAt99 = a.Length > i && float.TryParse(a[i], NumberStyles.Float, Inv, out f) ? f : def; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Arg: returns {returnedAt99} (line 99)"); return returnedAt99; }
     }
 
     internal static void Start(IEnumerator routine)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Start(routine={routine})");
         _busy = true; Cancel = false;
         Plugin.Instance.RunCoroutine(Guarded(routine));
     }
@@ -104,11 +109,12 @@ internal static class PoolTests
     // runs the test; a failure inside is logged and always ends the busy state
     internal static IEnumerator Guarded(IEnumerator inner)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Guarded(inner={inner})");
         while (true)
         {
             bool more;
             try { more = inner.MoveNext(); }
-            catch (System.Exception e) { Say("ptest: FAILED: " + e); more = false; }
+            catch (System.Exception e) { Say("ptest: FAILED: " + e); more = false; ModLog.Error($"PoolTests: a test step threw {e.GetType().FullName}: {e.Message} - the run stops here"); }
             if (!more) break;
             yield return inner.Current;
         }

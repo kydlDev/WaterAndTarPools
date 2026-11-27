@@ -8,6 +8,7 @@ using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
@@ -29,10 +30,11 @@ internal static class PoolStyles
     /// The world style an admin set, or null when none was set in this world.
     internal static WaterStyleOption? World()
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolStyles.World", 2d, $"PoolStyles.World: world state ready={(ZoneSystem.instance != null)}");
         string v;
         WaterStyleOption s;
-        if (ZoneSystem.instance != null && ZoneSystem.instance.GetGlobalKey(PoolRegistry.WorldKey, out v) && System.Enum.TryParse(v, true, out s)) return s;
-        return null;
+        if (ZoneSystem.instance != null && ZoneSystem.instance.GetGlobalKey(PoolRegistry.WorldKey, out v) && System.Enum.TryParse(v, true, out s)) { var returnedAt36 = s; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.World:36", 2d, $"PoolStyles.World: returns {returnedAt36} (line 36)"); return returnedAt36; }
+        { if (RuleLog.IsOn()) ModLog.Every("PoolStyles.World:37", 2d, $"PoolStyles.World: returns null (line 37), world state ready={(ZoneSystem.instance != null)}"); return null; }
     }
 
     /// What a pool without a personal choice shows: the world style, else this PC's config.
@@ -48,11 +50,11 @@ internal static class PoolStyles
     /// Called every frame (Plugin.Update): notices a changed world style (an admin changed it) once a second and redraws the pools.
     internal static void Tick()
     {
-        if (Time.unscaledTime < _nextWorldCheck) return;
+        if (Time.unscaledTime < _nextWorldCheck) { if (RuleLog.IsOn()) ModLog.Every("PoolStyles.Tick:53", 2d, $"PoolStyles.Tick: returns (line 53) - when Time.unscaledTime < _nextWorldCheck: Time.unscaledTime={(Time.unscaledTime)}, _nextWorldCheck={(_nextWorldCheck)}"); return; }
         _nextWorldCheck = Time.unscaledTime + 1f;
         var w = World();
         string key = w.HasValue ? w.Value.ToString() : "";
-        if (key == _lastWorldKey) return;
+        if (key == _lastWorldKey) { if (RuleLog.IsOn()) ModLog.Every("PoolStyles.Tick:57", 2d, $"PoolStyles.Tick: returns (line 57) - when key == _lastWorldKey: key={(key)}, _lastWorldKey={(_lastWorldKey)}"); return; }
         ModLog.Verbose("PoolStyles: world water style " + (key.Length == 0 ? "not set (each PC's config)" : key) + " (was " + (_lastWorldKey.Length == 0 ? "not set" : _lastWorldKey) + ")");
         _lastWorldKey = key;
         PoolWater.RequestRefresh();
@@ -61,16 +63,17 @@ internal static class PoolStyles
     // --- personal choice per pool -------------------------------------------------------------------------------------------
     static string FileFor()
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolStyles.FileFor", 2d, $"PoolStyles.FileFor: world present={(ZNet.World != null)}");
         var w = ZNet.World;
         string world = w != null ? w.m_name + "_" + w.m_uid : "unknown";
         foreach (char c in Path.GetInvalidFileNameChars()) world = world.Replace(c, '_');
-        return Path.Combine(Path.Combine(Paths.ConfigPath, "WaterAndTarPools.PoolStyles"), world + ".txt");
+        { var returnedAt70 = Path.Combine(Path.Combine(Paths.ConfigPath, "WaterAndTarPools.PoolStyles"), world + ".txt"); if (RuleLog.IsOn()) ModLog.Every("PoolStyles.FileFor:70", 2d, $"PoolStyles.FileFor: returns {returnedAt70} (line 70)"); return returnedAt70; }
     }
 
     static void Load()
     {
         string file = FileFor();
-        if (_loadedFor == file) return;
+        if (_loadedFor == file) { if (RuleLog.IsOn()) ModLog.Every("PoolStyles.Load:76", 2d, $"PoolStyles.Load: returns (line 76) - when _loadedFor == file: _loadedFor={(_loadedFor)}, file={(file)}"); return; }
         _loadedFor = file;
         Mine.Clear();
         try
@@ -91,9 +94,10 @@ internal static class PoolStyles
     /// This player's choice for the pool of sign `signId`, or null (= Default).
     internal static WaterStyleOption? MineFor(string signId)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolStyles.MineFor", 2d, $"PoolStyles.MineFor(signId={signId})");
         Load();
         WaterStyleOption s;
-        return signId != null && Mine.TryGetValue(signId, out s) ? s : (WaterStyleOption?)null;
+        { var returnedAt100 = signId != null && Mine.TryGetValue(signId, out s) ? s : (WaterStyleOption?)null; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.MineFor:100", 2d, $"PoolStyles.MineFor: returns {returnedAt100} (line 100)"); return returnedAt100; }
     }
 
     /// Sets (or with null clears) this player's choice for a pool and saves the file. Returns the number of personal choices now.
@@ -113,16 +117,17 @@ internal static class PoolStyles
         catch (IOException e) { ModLog.Warn("PoolStyles: could not save " + file + ": " + e.Message); }
         catch (System.UnauthorizedAccessException e) { ModLog.Warn("PoolStyles: no permission to save " + file + ": " + e.Message); }
         PoolWater.RequestRefresh();
-        return Mine.Count;
+        { var returnedAt120 = Mine.Count; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.SetMine:120", 2d, $"PoolStyles.SetMine: returns {returnedAt120} (line 120)"); return returnedAt120; }
     }
 
     // --- what a pool shows ----------------------------------------------------------------------------------------------------
     /// The style the pool `v` shows on this PC (called when the pool redraws, PoolWater).
     internal static WaterStyleOption For(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolStyles.For", 2d, $"PoolStyles.For(v={v})");
         var sign = SignFor(v);
         var mine = sign != null ? MineFor(sign.Id) : null;
-        return mine ?? Default;
+        { var returnedAt130 = mine ?? Default; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.For:130", 2d, $"PoolStyles.For: returns {returnedAt130} (line 130)"); return returnedAt130; }
     }
 
     /// The loaded named sign standing on / next to the pool (cached until a sign loads, unloads or is renamed).
@@ -130,7 +135,7 @@ internal static class PoolStyles
     {
         if (_signGen != PoolSign.Generation) { SignOf.Clear(); _signGen = PoolSign.Generation; }
         PoolSign found;
-        if (SignOf.TryGetValue(v, out found)) return found;
+        if (SignOf.TryGetValue(v, out found)) { var returnedAt138 = found; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.SignFor:138", 2d, $"PoolStyles.SignFor: returns {returnedAt138} (line 138)"); return returnedAt138; }
         found = null;
         foreach (var s in PoolSign.Loaded)
             if (s != null && !string.IsNullOrEmpty(s.SignName) && s.Pool() == v) { found = s; break; }

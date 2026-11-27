@@ -6,6 +6,7 @@ using KydlCore.Features.Hub.Contracts;
 using UnityEngine;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
@@ -22,6 +23,7 @@ internal static class PoolMenu
     /// Once, from Plugin.Awake: adds the tab and asks the server for the pool list whenever the tab is opened.
     internal static void Register()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolMenu.Register: tab {TabId} of {Plugin.ModGuid}");
         KyHub.AddPage(Plugin.ModGuid, TabId, Loc.T("wtp_ui_pools_title"), Build, 0, 2);
         KyHub.TabShown += OnTabShown;
     }
@@ -31,7 +33,7 @@ internal static class PoolMenu
 
     static void OnTabShown(string modGuid, string id)
     {
-        if (modGuid != Plugin.ModGuid || id != TabId) return;
+        if (modGuid != Plugin.ModGuid || id != TabId) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolMenu.OnTabShown: returns (line 36) - inputs (modGuid={modGuid}, id={id})"); return; }
         int asked = PoolRegistry.Request();
         ModLog.Verbose("PoolMenu: tab shown, list request sent: " + asked + " (world style '" + WorldStyle + "', admin " + IsAdmin + ")");
     }
@@ -46,10 +48,11 @@ internal static class PoolMenu
 
     static IList<KyChoice> Choices(bool withEmpty, string emptyText)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolMenu.Choices", 2d, $"PoolMenu.Choices(withEmpty={withEmpty}, emptyText={emptyText})");
         var list = new List<KyChoice>();
         if (withEmpty) list.Add(new KyChoice("", emptyText));
         foreach (var s in Styles) list.Add(new KyChoice(s, StyleName(s)));
-        return list;
+        { var returnedAt55 = list; if (RuleLog.IsOn()) ModLog.Every("PoolMenu.Choices:55", 2d, $"PoolMenu.Choices: returns {returnedAt55} (line 55)"); return returnedAt55; }
     }
 
     /// The tab's page: the world style, then one table row per named pool.
@@ -79,8 +82,8 @@ internal static class PoolMenu
         list.Value(Loc.T("wtp_ui_pools_count", pools.Count.ToString()), "");
         list.Button(Loc.T("wtp_ui_refresh"), Refresh);
         list.Note(Loc.T("wtp_ui_pools_note"));
-        if (Waiting && pools.Count == 0) { list.Note(Loc.T("wtp_ui_pools_loading")); return page; }
-        if (pools.Count == 0) { list.Note(Loc.T("wtp_ui_pools_none")); return page; }
+        if (Waiting && pools.Count == 0) { list.Note(Loc.T("wtp_ui_pools_loading")); { var returnedAt85 = page; if (RuleLog.IsOn()) ModLog.Every("PoolMenu.Build:85", 2d, $"PoolMenu.Build: returns {returnedAt85} (line 85)"); return returnedAt85; } }
+        if (pools.Count == 0) { list.Note(Loc.T("wtp_ui_pools_none")); { var returnedAt86 = page; if (RuleLog.IsOn()) ModLog.Every("PoolMenu.Build:86", 2d, $"PoolMenu.Build: returns {returnedAt86} (line 86)"); return returnedAt86; } }
 
         var rows = new List<IList<KyCell>>();
         string def = Loc.T("wtp_ui_style_default", StyleName(DefaultStyle));
@@ -108,8 +111,9 @@ internal static class PoolMenu
     /// For the TestLab hook: builds the page once and describes it ("pools: N pool(s), M section(s), admin A").
     internal static string DescribeForTest()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolMenu.DescribeForTest: pools received={PoolRegistry.Received.Count}");
         var page = Build();
-        return "pools: " + PoolRegistry.Received.Count + " pool(s), " + page.Sections.Count + " section(s), admin " + IsAdmin;
+        { var returnedAt116 = "pools: " + PoolRegistry.Received.Count + " pool(s), " + page.Sections.Count + " section(s), admin " + IsAdmin; if (RuleLog.IsOn()) ModLog.Verbose($"PoolMenu.DescribeForTest: returns {returnedAt116} (line 116)"); return returnedAt116; }
     }
 
     static void SetWorldStyle(string style)

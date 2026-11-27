@@ -1,0 +1,3 @@
+Can I keep the water from running over the rim of a pool?
+
+Pools hold the liquid inside built walls and floors like the ground does, and what would run over the rim normally disappears there. In the `[Pools]` section `PoolRimDisappear`, `PoolOverflow`, `PoolRunoff`, `PoolShedFilm` and `PoolFilmEvaporates` decide what happens at the rim and with thin films on walls and slopes; `PoolWalls` switches the wall handling.

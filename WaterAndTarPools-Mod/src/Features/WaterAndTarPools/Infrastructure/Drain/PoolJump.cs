@@ -7,6 +7,7 @@ using UnityEngine;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -34,11 +35,11 @@ internal static partial class PoolJump
     /// A jump press of the local player. Returns 1 when it started a lift.
     internal static int Pressed(Player p)
     {
-        if (ModSettings.PoolJumpBoost == null || !ModSettings.PoolJumpBoost.Value || !ModSettings.PoolsOn || p == null || p != Player.m_localPlayer || p.IsDead()) return 0;
+        if (ModSettings.PoolJumpBoost == null || !ModSettings.PoolJumpBoost.Value || !ModSettings.PoolsOn || p == null || p != Player.m_localPlayer || p.IsDead()) { if (RuleLog.IsOn()) ModLog.Every("PoolJump.Pressed:38", 2d, $"PoolJump.Pressed: returns 0 (line 38) - inputs (p={p})"); return 0; }
         Vector3 pos = p.transform.position;
         LiquidVolume v; float depth, surface;
         if (!TarPits.TrySample(pos, out v, out depth, out surface, LiquidType.All) || !TarPits.IsPumpPool(v) || depth < MinDepth || surface < pos.y + 0.2f)
-        { if (Presses.Count > 0) ModLog.Verbose("PoolJump: jump outside a pump pool, count reset"); Presses.Clear(); return 0; }
+        { if (Presses.Count > 0) ModLog.Verbose($"PoolJump.Pressed: returns 0 (line 42): jump outside a pump pool, count reset (presses={Presses.Count})"); Presses.Clear(); return 0; }
         Vector3 dir;
         int dry = DryAround(v, pos, out dir);
         if (dry == 0) { if (Presses.Count > 0) ModLog.Verbose("PoolJump: jump in the middle of " + v.name + " (no edge within " + EdgeReach + " m), count reset"); Presses.Clear(); return 0; }
@@ -59,6 +60,7 @@ internal static partial class PoolJump
     /// How many of 8 directions reach a dry spot (or a spot outside the pool) within EdgeReach; `dir` = their average (flat, length 1).
     static int DryAround(LiquidVolume v, Vector3 pos, out Vector3 dir)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolJump.DryAround", 2d, $"PoolJump.DryAround(v={v}, pos={pos})");
         dir = Vector3.zero;
         int n = 0;
         for (int i = 0; i < 8; i++)
@@ -75,13 +77,13 @@ internal static partial class PoolJump
             }
         }
         if (n > 0) { dir.y = 0f; dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.zero; }
-        return n;
+        { var returnedAt80 = n; if (RuleLog.IsOn()) ModLog.Every("PoolJump.DryAround:80", 2d, $"PoolJump.DryAround: returns {returnedAt80} (line 80)"); return returnedAt80; }
     }
 
     /// After the game's motion step of the local player: keeps the upward speed at what reaches the target height. Returns 1 while lifting.
     internal static int Lift(Character c)
     {
-        if (_liftEnd < 0f || c == null || c != Player.m_localPlayer) return 0;
+        if (_liftEnd < 0f || c == null || c != Player.m_localPlayer) { if (RuleLog.IsOn()) ModLog.Every("PoolJump.Lift:86", 2d, $"PoolJump.Lift: returns 0 (line 86) - inputs (c={c})"); return 0; }
         var b = Body(c);
         float now = Time.time, left = _targetY - c.transform.position.y;
         if (b == null || now > _liftEnd || left < 0.05f)
@@ -100,7 +102,7 @@ internal static partial class PoolJump
             ModLog.Verbose("PoolJump: out of the liquid at y " + c.transform.position.y.ToString("0.0") + ", speed up " + vel.y.ToString("0.0") + " m/s, the arc does the rest");
             _liftEnd = -1f;
         }
-        return 1;
+        { if (RuleLog.IsOn()) ModLog.Every("PoolJump.Lift:105", 2d, $"PoolJump.Lift: returns 1 (line 105) - inputs (c={c})"); return 1; }
     }
 
 }

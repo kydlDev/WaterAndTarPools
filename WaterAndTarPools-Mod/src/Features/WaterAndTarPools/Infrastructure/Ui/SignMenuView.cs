@@ -3,6 +3,8 @@ using KydlCore.Ui;
 using UnityEngine;
 using UnityEngine.UIElements;
 using WaterAndTarPools.Signs;
+using WaterAndTarPools.Core;
+using KydlCore.Common;
 
 namespace WaterAndTarPools.Ui;
 
@@ -47,6 +49,7 @@ public sealed class SignMenuView
         _content = body.Content;
         Build();
         UiLog.Verbose("SignMenuView: built for '" + _name + "' (" + _host.Fonts.Count + " font(s), style " + _style + ")");
+        if (RuleLog.IsOn()) RuleLog.Verbose($"SignMenuView..ctor: built for '{_name}' ({_host.Fonts.Count} font(s))");
     }
 
     public string Name { get { return _name; } }
@@ -57,6 +60,7 @@ public sealed class SignMenuView
         _style.Clamp();
         _host.Preview(_name, _style);
         UiLog.Verbose("SignMenuView: " + what + " -> '" + _name + "' " + _style);
+        if (RuleLog.IsOn()) RuleLog.Verbose($"SignMenuView.Changed: {what} -> '{_name}'");
     }
 
     void Status(string text) { if (_status != null) _status.text = text; UiLog.Verbose("SignMenuView: " + text); }
@@ -64,6 +68,7 @@ public sealed class SignMenuView
     // --- layout --------------------------------------------------------------------------------------------------------
     void Build()
     {
+        if (RuleLog.IsOn()) ModLog.Every("SignMenuView.Build", 2d, $"SignMenuView.Build: letter colours={_style.Letters.Count}");
         _content.Clear();
 
         _content.Add(UiControls.Heading(_host.T("wtp_ui_name")));
@@ -130,7 +135,7 @@ public sealed class SignMenuView
     // --- letters ---------------------------------------------------------------------------------------------------------
     void RebuildLetters()
     {
-        if (_letters == null) return;
+        if (_letters == null) { if (RuleLog.IsOn()) ModLog.Every("SignMenuView.RebuildLetters:136", 2d, $"SignMenuView.RebuildLetters: returns (line 136) - when _letters == null: _letters={(_letters)}"); return; }
         _letters.Clear();
         var letters = SignStyle.SplitLetters(_name);
         _selected.RemoveWhere(i => i >= letters.Count);
@@ -165,6 +170,7 @@ public sealed class SignMenuView
     // Letter colour: selected letters take it at once (preset, sliders, hex), Paint still works.
     void BaseColour(string h)
     {
+        if (RuleLog.IsOn()) RuleLog.Verbose($"SignMenuView.BaseColour: text colour {h}");
         _style.Color = h;
         int n = SignStyle.SplitLetters(_name).Count, own = 0;
         for (int i = 0; i < n; i++) if (_style.Letters.ContainsKey(i)) own++;
@@ -176,23 +182,25 @@ public sealed class SignMenuView
     {
         _letterColour = h;
         var sel = Sel();
-        if (sel.Count == 0) { UiLog.Verbose("SignMenuView: letter colour " + h + " picked, no letter selected (Paint / Gradient use it)"); return; }
+        if (sel.Count == 0) { KydlCore.Common.ModLog.Verbose($"SignMenuView.LetterColour: returns (line 182), letter colour {h} picked, no letter selected (Paint / Gradient use it)"); return; }
         foreach (int i in sel) _style.Letters[i] = h;
         RebuildLetters(); Changed("letter colour " + h + " on " + sel.Count + " selected letter(s)");
     }
 
     void Paint()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.Paint: letter colour {_letterColour}");
         var sel = Sel();
-        if (sel.Count == 0) { Status(_host.T("wtp_ui_select_first")); return; }
+        if (sel.Count == 0) { Status(_host.T("wtp_ui_select_first")); { if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.Paint: returns (line 191) - when sel.Count == 0: sel.Count={(sel.Count)}"); return; } }
         foreach (int i in sel) _style.Letters[i] = _letterColour;
         RebuildLetters(); Changed("painted " + sel.Count + " letter(s) " + _letterColour);
     }
 
     void Rainbow()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.Rainbow: letter colour {_letterColour}");
         var sel = Sel();
-        if (sel.Count == 0) { Status(_host.T("wtp_ui_select_first")); return; }
+        if (sel.Count == 0) { Status(_host.T("wtp_ui_select_first")); { if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.Rainbow: returns (line 200) - when sel.Count == 0: sel.Count={(sel.Count)}"); return; } }
         for (int k = 0; k < sel.Count; k++)
             _style.Letters[sel[k]] = "#" + ColorUtility.ToHtmlStringRGB(Color.HSVToRGB(sel.Count == 1 ? 0f : k / (float)sel.Count, 0.85f, 1f));
         RebuildLetters(); Changed("rainbow over " + sel.Count + " letter(s)");
@@ -201,23 +209,26 @@ public sealed class SignMenuView
     /// From the text colour to the letter colour over the selected letters (first to last selected).
     void Gradient()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.Gradient: letter colour {_letterColour}");
         var sel = Sel();
-        if (sel.Count == 0) { Status(_host.T("wtp_ui_select_first")); return; }
+        if (sel.Count == 0) { Status(_host.T("wtp_ui_select_first")); { if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.Gradient: returns (line 211) - when sel.Count == 0: sel.Count={(sel.Count)}"); return; } }
         int n = _style.Gradient(sel[0], sel[sel.Count - 1], _style.Color, _letterColour);
         RebuildLetters(); Changed("gradient over " + n + " letter(s) " + _style.Color + " -> " + _letterColour);
     }
 
     void ClearLetters()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.ClearLetters: letter colours={_style.Letters.Count}");
         var sel = Sel();
-        if (sel.Count == 0) { int all = _style.Letters.Count; _style.Letters.Clear(); RebuildLetters(); Changed("cleared all " + all + " letter colour(s)"); return; }
+        if (sel.Count == 0) { int all = _style.Letters.Count; _style.Letters.Clear(); RebuildLetters(); Changed("cleared all " + all + " letter colour(s)"); { if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.ClearLetters: returns (line 220) - when sel.Count == 0: sel.Count={(sel.Count)}"); return; } }
         foreach (int i in sel) _style.Letters.Remove(i);
         RebuildLetters(); Changed("cleared " + sel.Count + " letter colour(s)");
     }
 
     void AddEmoji(string em)
     {
-        if (SignStyle.SplitLetters(_name).Count >= _host.MaxLetters) { Status(_host.T("wtp_ui_name_full")); return; }
+        if (RuleLog.IsOn()) ModLog.Every("SignMenuView.AddEmoji", 2d, $"SignMenuView.AddEmoji(em={em})");
+        if (SignStyle.SplitLetters(_name).Count >= _host.MaxLetters) { Status(_host.T("wtp_ui_name_full")); { if (RuleLog.IsOn()) ModLog.Every("SignMenuView.AddEmoji:228", 2d, $"SignMenuView.AddEmoji: returns (line 228) - inputs (em={em})"); return; } }
         _name += em;
         Build();                                                       // the name field shows the new text
         Changed("emoji added");
@@ -226,8 +237,9 @@ public sealed class SignMenuView
     // --- preferred / default style -------------------------------------------------------------------------------------------
     void UsePreferred()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.UsePreferred: current font '{_style.Font}'");
         var p = _host.LoadPreferred();
-        if (p == null) { Status(_host.T("wtp_ui_pref_none")); return; }
+        if (p == null) { Status(_host.T("wtp_ui_pref_none")); { if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.UsePreferred: returns (line 239) - when p == null: p={(p)}"); return; } }
         _style = p;
         Build();
         Changed("preferred style used");
@@ -237,6 +249,7 @@ public sealed class SignMenuView
     /// T-56R (user: "a 3rd button: Reset to default style"): every style value back to the default; the name stays.
     void ResetStyle()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"SignMenuView.ResetStyle: old style font '{_style.Font}', size {_style.Size}");
         _style = new SignStyle();
         Build();
         Changed("reset to the default style");

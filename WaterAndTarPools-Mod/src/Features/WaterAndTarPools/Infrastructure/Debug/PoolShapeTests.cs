@@ -13,6 +13,7 @@ using static WaterAndTarPools.Debug.PoolSnapshot;
 using static WaterAndTarPools.Debug.PoolTankTests;
 using static WaterAndTarPools.Debug.PoolTestOut;
 using static WaterAndTarPools.Debug.PoolTests;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Debug;
 
@@ -31,6 +32,7 @@ internal static class PoolShapeTests
 
     internal static IEnumerator ShapeTest(string shape, PumpLiquid liquid, bool rim, int strokes)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolShapeTests.ShapeTest(shape={shape}, liquid={liquid}, rim={rim}, strokes={strokes})");
         var res = new Result();
         var run = ShapeRun(shape, liquid, rim, strokes, res);
         while (run.MoveNext()) yield return run.Current;
@@ -39,6 +41,7 @@ internal static class PoolShapeTests
 
     internal static IEnumerator WallsTest(string kind)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolShapeTests.WallsTest(kind={kind})");
         var res = new Result();
         var run = WallsRun(kind, res);
         while (run.MoveNext()) yield return run.Current;
@@ -47,6 +50,7 @@ internal static class PoolShapeTests
 
     internal static IEnumerator Suite()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolShapeTests.Suite: local player present={(Player.m_localPlayer != null)}");
         var runs = new List<string>();
         Out("=== SUITE (step 15): shapes for water with the rim switch off and on, tar parity, wall-correction controls. About 9 minutes; dtp ptest stop cancels.");
         foreach (bool rim in new[] { false, true })
@@ -76,6 +80,7 @@ internal static class PoolShapeTests
     // --- one shape ---------------------------------------------------------------------------------------------------------------
     internal static IEnumerator ShapeRun(string shape, PumpLiquid liquid, bool rim, int strokes, Result res)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolShapeTests.ShapeRun(shape={shape}, liquid={liquid}, rim={rim}, strokes={strokes}, res={res})");
         string label = "shape " + shape + " " + liquid.ToString().ToLowerInvariant() + " rim" + (rim ? "1" : "0");
         if (!PoolShapes.Known(shape)) { res.Summary = label + ": FAILED - unknown shape (" + string.Join(", ", PoolShapes.All) + ")"; yield break; }
         var tank = new Tank { R = 8, Floor = -1f, Top = 0f, Shape = shape };
@@ -150,6 +155,7 @@ internal static class PoolShapeTests
     // --- wall correction (steps 8 / 9) ---------------------------------------------------------------------------------------------
     internal static IEnumerator WallsRun(string kind, Result res)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolShapeTests.WallsRun(kind={kind}, res={res})");
         string label = "walls " + kind;
         var tank = new Tank { R = 10, Floor = -1f, Top = 1f, Shape = "closed", RealWalls = kind == "real" };
         if (kind != "open" && kind != "thick" && kind != "submerged" && kind != "full" && kind != "real") { res.Summary = label + ": FAILED - use open | thick | submerged | full | real"; yield break; }
@@ -219,6 +225,7 @@ internal static class PoolShapeTests
     /// Spawns a pump pool of `liquid` at the crosshair (or 12 m ahead), makes it synthetic and waits until every height is the shape's.
     static IEnumerator SpawnSynthetic(Tank tank, PumpLiquid liquid, string label, Result res)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolShapeTests.SpawnSynthetic(tank={tank}, liquid={liquid}, label={label}, res={res})");
         _spawned = null;
         Vector3 land;
         if (!Crosshair(out land)) land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * 12f;
@@ -248,6 +255,7 @@ internal static class PoolShapeTests
 
     static void TankNumbers(LiquidVolume v, Tank t, out float onObstacle, out float level)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolShapeTests.TankNumbers(v={v}, t={t})");
         onObstacle = 0f; level = float.NaN;
         int w = v.m_width, stride = w + 1, c = w / 2;
         double sum = 0d; int wet = 0;
@@ -270,6 +278,7 @@ internal static class PoolShapeTests
 
     static TarPitStats.Budget Diff(TarPitStats.Budget a, TarPitStats.Budget b0)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolShapeTests.Diff(a={a}, b0={b0})");
         return new TarPitStats.Budget
         {
             Poured = a.Poured - b0.Poured, Stayed = a.Stayed - b0.Stayed, Inner = a.Inner - b0.Inner, OutsideRim = a.OutsideRim - b0.OutsideRim, Edge = a.Edge - b0.Edge,

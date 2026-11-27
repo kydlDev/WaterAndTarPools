@@ -7,6 +7,7 @@ using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
@@ -23,8 +24,9 @@ internal static class SignFonts
     /// Every font name (sorted); "" (the sign's default font) is not in the list.
     internal static IList<string> All()
     {
+        if (RuleLog.IsOn()) ModLog.Every("SignFonts.All", 2d, $"SignFonts.All: cached names={Names.Count}");
         if (Names.Count == 0) Refresh();
-        return Names;
+        { var returnedAt29 = Names; if (RuleLog.IsOn()) ModLog.Every("SignFonts.All:29", 2d, $"SignFonts.All: returns {returnedAt29} (line 29)"); return returnedAt29; }
     }
 
     internal static int Refresh()
@@ -38,7 +40,7 @@ internal static class SignFonts
         Names.Sort(System.StringComparer.OrdinalIgnoreCase);
         ModLog.Verbose("SignFonts: " + Names.Count + " TextMeshPro font(s) loaded: " + string.Join(", ", Names));
         if (_reported++ == 0) ReportEmoji();
-        return Names.Count;
+        { var returnedAt43 = Names.Count; if (RuleLog.IsOn()) ModLog.Every("SignFonts.Refresh:43", 2d, $"SignFonts.Refresh: returns {returnedAt43} (line 43)"); return returnedAt43; }
     }
 
     /// T-56R (user: "force emoji display font to be their normal font"): the game's emoji font. Registered with TextMeshPro so a
@@ -76,7 +78,8 @@ internal static class SignFonts
     /// Puts the style's font and size on the text. `defFont` / `defMin` / `defMax` are the sign's own (kept from the prefab).
     internal static string Apply(TMP_Text text, SignStyle style, TMP_FontAsset defFont, float defMin, float defMax)
     {
-        if (text == null) return "no text object";
+        if (RuleLog.IsOn()) ModLog.Every("SignFonts.Apply", 2d, $"SignFonts.Apply(text={text}, style={style}, defFont={defFont}, defMin={defMin}, defMax={defMax})");
+        if (text == null) { if (RuleLog.IsOn()) ModLog.Every("SignFonts.Apply:82", 2d, $"SignFonts.Apply: returns \"no text object\" (line 82) - inputs (text={text}, style={style}, defFont={defFont}, defMin={defMin}, defMax={defMax})"); return "no text object"; }
         TMP_FontAsset f = null;
         if (!string.IsNullOrEmpty(style.Font))
         {
@@ -95,6 +98,7 @@ internal static class SignFonts
     /// (fontMaterial) with a white face colour and a white base colour, so the colours on the sign are the ones picked in the menu.
     static string NeutralFace(TMP_Text text)
     {
+        if (RuleLog.IsOn()) ModLog.Every("SignFonts.NeutralFace", 2d, $"SignFonts.NeutralFace(text={text})");
         var m = text.fontMaterial;                                              // per-text instance (the shared font material is not touched)
         string before = "?";
         if (m != null && m.HasProperty(ShaderUtilities.ID_FaceColor))
@@ -107,6 +111,6 @@ internal static class SignFonts
         }
         string baseBefore = "#" + ColorUtility.ToHtmlStringRGBA(text.color);
         text.color = Color.white;
-        return "face colour " + before + ", base colour " + baseBefore + " -> white (material '" + (m != null ? m.name : "none") + "', shader '" + (m != null && m.shader != null ? m.shader.name : "?") + "')";
+        { var returnedAt114 = "face colour " + before + ", base colour " + baseBefore + " -> white (material '" + (m != null ? m.name : "none") + "', shader '" + (m != null && m.shader != null ? m.shader.name : "?") + "')"; if (RuleLog.IsOn()) ModLog.Every("SignFonts.NeutralFace:114", 2d, $"SignFonts.NeutralFace: returns {returnedAt114} (line 114)"); return returnedAt114; }
     }
 }

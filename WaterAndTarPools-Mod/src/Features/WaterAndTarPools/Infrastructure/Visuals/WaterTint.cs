@@ -6,6 +6,7 @@ using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Visuals;
 
@@ -23,15 +24,16 @@ internal static class WaterTint
     /// The same for one given style (T-60: the style of the pool a pump moves water from / to, StyleFor).
     internal static WaterStyleOption Current(WaterStyleOption wanted, out Color body, out Color glow)
     {
+        if (RuleLog.IsOn()) ModLog.Every("WaterTint.Current", 2d, $"WaterTint.Current(wanted={wanted})");
         body = GameBody; glow = Color.black;
         var style = PoolWater.StyleLook(wanted);
         if (style == null)
         {
             Note("Game", body, glow, "fixed blue (" + wanted + " style" + (wanted == WaterStyleOption.Game ? "" : ", its material is not usable") + ")");
-            return WaterStyleOption.Game;
+            { var returnedAt33 = WaterStyleOption.Game; if (RuleLog.IsOn()) ModLog.Every("WaterTint.Current:33", 2d, $"WaterTint.Current: returns {returnedAt33} (line 33)"); return returnedAt33; }
         }
         Derive(style, out body, out glow);
-        return wanted;
+        { var returnedAt36 = wanted; if (RuleLog.IsOn()) ModLog.Every("WaterTint.Current:36", 2d, $"WaterTint.Current: returns {returnedAt36} (line 36)"); return returnedAt36; }
     }
 
     /// T-60 (user: "water in pipe does not follow the user's style"): the style of the water one pump moves, as THIS player sees the pools:
@@ -51,10 +53,11 @@ internal static class WaterTint
     /// followed through the intake hoses when only the pump is known.
     internal static WaterColour ColourFor(DtpPiece pump, Vector3? source, Vector3? dest)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"WaterTint.ColourFor(pump={pump}, source={source}, dest={dest})");
         var style = source == null && pump != null && dest.HasValue ? ForPump(pump, dest.Value) : StyleFor(source, dest);
         Color body, glow;
         var from = Current(style, out body, out glow);
-        return new WaterColour { Key = from.ToString(), Body = body, Glow = glow };
+        { var returnedAt60 = new WaterColour { Key = from.ToString(), Body = body, Glow = glow }; if (RuleLog.IsOn()) ModLog.Verbose($"WaterTint.ColourFor: returns {returnedAt60} (line 60)"); return returnedAt60; }
     }
 
     /// StyleFor a pump: its strainer tip (followed through the intake hoses) and the nozzle position.
@@ -67,21 +70,23 @@ internal static class WaterTint
             if (w != null && w.Ok && w.Terminal != null) src = w.Terminal.StrainerTip;
             else ModLog.Verbose("WaterTint: pump intake chain " + (w == null ? "unknown (no pump)" : "not complete (" + w.Reason + ")") + ", only the nozzle end is used");
         }
-        catch (MissingReferenceException e) { ModLog.VerboseWarn("WaterTint: a hose was removed while its chain was followed (" + e.Message + "), only the nozzle end is used"); }
+        catch (MissingReferenceException e) { if (RuleLog.IsOn()) ModLog.Warn("WaterTint: a hose was removed while its chain was followed (" + e.Message + "), only the nozzle end is used"); }
         return StyleFor(src, nozzle);
     }
 
     /// The pump water pool at p (its grid, any depth), null = none.
     static LiquidVolume WaterPoolAt(Vector3 p)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"WaterTint.WaterPoolAt(p={p})");
         LiquidVolume v; float depth, surface;
-        return TarPits.TrySample(p, out v, out depth, out surface, LiquidType.Water) && TarPits.IsPumpPool(v) ? v : null;
+        { var returnedAt82 = TarPits.TrySample(p, out v, out depth, out surface, LiquidType.Water) && TarPits.IsPumpPool(v) ? v : null; if (RuleLog.IsOn()) ModLog.Verbose($"WaterTint.WaterPoolAt: returns {returnedAt82} (line 82)"); return returnedAt82; }
     }
 
     /// The colour a short look into the style's water gives: light that went through 1 m of it (absorption) plus its own scattered colour,
     /// scaled so the brightest channel is 0.6 (no sky reflection outside the pool). Glow = the style's emission x2.
     static void Derive(Material style, out Color body, out Color glow)
     {
+        if (RuleLog.IsOn()) ModLog.Every("WaterTint.Derive", 2d, $"WaterTint.Derive(style={style})");
         Color a = style.HasProperty("_Absorption") ? style.GetColor("_Absorption") : new Color(0.3f, 0.1f, 0.05f);
         Color s = style.HasProperty("_ScatterColor") ? style.GetColor("_ScatterColor") : new Color(0.05f, 0.3f, 0.33f);
         var through = new Color(Mathf.Exp(-a.r * 4f), Mathf.Exp(-a.g * 4f), Mathf.Exp(-a.b * 4f));
@@ -96,7 +101,7 @@ internal static class WaterTint
     static void Note(string from, Color body, Color glow, string how)
     {
         string key = from + body + glow;
-        if (key == _lastKey) return;
+        if (key == _lastKey) { if (RuleLog.IsOn()) ModLog.Every("WaterTint.Note:104", 2d, $"WaterTint.Note: returns (line 104) - inputs (from={from}, body={body}, glow={glow}, how={how})"); return; }
         _lastKey = key;
         ModLog.Verbose("WaterTint: water effects colour from '" + from + "': body " + body + ", glow " + glow + " (" + how + ")");
     }

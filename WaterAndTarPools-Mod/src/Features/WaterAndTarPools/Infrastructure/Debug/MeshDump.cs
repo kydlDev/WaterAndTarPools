@@ -12,6 +12,7 @@ using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Debug;
 
@@ -34,10 +35,10 @@ internal static class MeshDump
     {
         radius = Mathf.Clamp(radius, 1, 24);
         var cam = Camera.main;
-        if (cam == null) return "meshdump: no camera";
+        if (cam == null) { if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns \"meshdump: no camera\" (line 38) - inputs (radius={radius})"); return "meshdump: no camera"; }
         RaycastHit hit;
         if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, 80f, ~0, QueryTriggerInteraction.Ignore))
-            return "meshdump: the crosshair points at nothing within 80 m";
+            { if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns \"meshdump: the crosshair points at nothing within 80 m\" (line 41) - inputs (radius={radius})"); return "meshdump: the crosshair points at nothing within 80 m"; }
         LiquidVolume pool = null; float best = float.MaxValue;
         foreach (var v in TarPits.All)
         {
@@ -45,10 +46,10 @@ internal static class MeshDump
             float dd = (v.transform.position - hit.point).sqrMagnitude;
             if (dd < best) { best = dd; pool = v; }
         }
-        if (pool == null) return "meshdump: no pump pool covers " + hit.point.ToString("0.00");
-        try { return Dump(pool, hit.point, radius); }
-        catch (IOException e) { return "meshdump: could not write " + FileName + " (" + e.Message + ") - is the file open in another program?"; }
-        catch (System.ArgumentOutOfRangeException e) { return "meshdump: grid changed while reading (" + e.Message + ") - run it again"; }
+        if (pool == null) { var returnedAt49 = "meshdump: no pump pool covers " + hit.point.ToString("0.00"); if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {returnedAt49} (line 49)"); return returnedAt49; }
+        try { { var returnedAt50 = Dump(pool, hit.point, radius); if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {returnedAt50} (line 50)"); return returnedAt50; } }
+        catch (IOException e) { { var returnedAt51 = "meshdump: could not write " + FileName + " (" + e.Message + ") - is the file open in another program?"; if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {returnedAt51} (line 51)"); return returnedAt51; } }
+        catch (System.ArgumentOutOfRangeException e) { { var returnedAt52 = "meshdump: grid changed while reading (" + e.Message + ") - run it again"; if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {returnedAt52} (line 52)"); return returnedAt52; } }
         catch (System.Exception e) { ModLog.Warn("meshdump failed: " + e); return "meshdump failed: " + e.GetType().Name + ": " + e.Message; }
     }
 
@@ -63,7 +64,7 @@ internal static class MeshDump
         using (TarPits.Hold(v))
         {
             var hl = TarPits.Heights(v); var dl = TarPits.Depths(v);
-            if (hl == null || dl == null || hl.Count < n || dl.Count < n) return "meshdump: the pool's grid is not ready";
+            if (hl == null || dl == null || hl.Count < n || dl.Count < n) { if (RuleLog.IsOn()) ModLog.Every("MeshDump.Dump:67", 2d, $"MeshDump.Dump: returns \"meshdump: the pool's grid is not ready\" (line 67) - inputs (v={v}, at={at}, radius={radius})"); return "meshdump: the pool's grid is not ready"; }
             h = hl.GetRange(0, n).ToArray(); d = dl.GetRange(0, n).ToArray();
             fix = PoolMesh.Explain(v, dl, hl);
         }
@@ -117,8 +118,9 @@ internal static class MeshDump
     // the game's own vertex (on the main thread the PoolMesh postfix does not touch it: its map belongs to the mesh worker thread)
     static float GameY(LiquidVolume v, int x, int y)
     {
-        if (MCalcVertex == null) return float.NaN;
+        if (RuleLog.IsOn()) ModLog.Every("MeshDump.GameY", 2d, $"MeshDump.GameY(v={v}, x={x}, y={y})");
+        if (MCalcVertex == null) { var returnedAt122 = float.NaN; if (RuleLog.IsOn()) ModLog.Every("MeshDump.GameY:122", 2d, $"MeshDump.GameY: returns {returnedAt122} (line 122)"); return returnedAt122; }
         var r = MCalcVertex.Invoke(v, new object[] { x, y, false });
-        return r is Vector3 p ? p.y : float.NaN;
+        { var returnedAt124 = r is Vector3 p ? p.y : float.NaN; if (RuleLog.IsOn()) ModLog.Every("MeshDump.GameY:124", 2d, $"MeshDump.GameY: returns {returnedAt124} (line 124)"); return returnedAt124; }
     }
 }

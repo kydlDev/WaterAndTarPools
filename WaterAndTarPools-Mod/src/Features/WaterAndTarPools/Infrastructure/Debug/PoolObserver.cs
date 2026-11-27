@@ -15,6 +15,7 @@ using WaterAndTarPools.Visuals;
 using static WaterAndTarPools.Debug.PoolSnapshot;
 using static WaterAndTarPools.Debug.PoolTankTests;
 using static WaterAndTarPools.Debug.PoolTestOut;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Debug;
 
@@ -35,6 +36,7 @@ internal static class PoolObserver
 
     internal static Snap Sample(Obs r)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"Obs.Sample(r={r})");
         var s = Take(r.V, r.Tank);
         if (s.Valid && r.HasLand && !TarPoolDiagnostics.GridCoversPoint(r.V, r.Land)) { s.Valid = false; s.InvalidReason = "the landing point is outside the observed pool's grid"; }
         float t = Time.time - r.T0;
@@ -47,7 +49,7 @@ internal static class PoolObserver
             sb.Append(" SNAPSHOT_INVALID reason=\"").Append(s.InvalidReason).Append("\"");
             Out(sb.ToString());
             r.Last = s; r.PouredAtLast = r.Poured;
-            return s;
+            { var returnedAt52 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Obs.Sample: returns {returnedAt52} (line 52)"); return returnedAt52; }
         }
         long own, zdo; int bytes, hash;
         PoolDebug.Revisions(r.V, out own, out zdo, out bytes, out hash);
@@ -75,15 +77,16 @@ internal static class PoolObserver
         sb.Append(ev);
         Out(sb.ToString());
         r.Last = s; r.PouredAtLast = r.Poured;
-        return s;
+        { var returnedAt80 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Obs.Sample: returns {returnedAt80} (line 80)"); return returnedAt80; }
     }
 
     /// Sum of the volumes of every loaded water pool with a valid grid (m3): liquid that moved into another pool still shows up here.
     internal static float AllWater()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"Obs.AllWater: local player present={(Player.m_localPlayer != null)}");
         double sum = 0d;
         foreach (var v in TarPits.All)
             if (v != null && v.m_liquidType == LiquidType.Water && TarPoolDiagnostics.GridIsValid(v)) sum += TarPits.TotalVolume(v);
-        return (float)sum;
+        { var returnedAt90 = (float)sum; if (RuleLog.IsOn()) ModLog.Verbose($"Obs.AllWater: returns {returnedAt90} (line 90)"); return returnedAt90; }
     }
 }

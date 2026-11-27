@@ -7,6 +7,7 @@ using UnityEngine;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -19,6 +20,7 @@ internal static class TarPoolDiagnostics
     /// Test-log explanation of every loaded water-volume candidate at a landing point. Each candidate is a separate log line.
     internal static List<string> DescribeWaterSelection(Vector3 p, LiquidVolume selected)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.DescribeWaterSelection(p={p}, selected={selected})");
         var lines = new List<string>();
         int water = 0;
         int other = 0;
@@ -44,25 +46,28 @@ internal static class TarPoolDiagnostics
         }
         lines.Insert(0, "pool selection scan: landing=" + p.ToString("0.00") + " waterCandidates=" + water + " nonWaterVolumesIgnored=" + other +
             " selected=" + (selected != null ? "poolId=" + selected.GetInstanceID() : "none (a fresh pump pool would be spawned unless the point is sea/lake water)"));
-        return lines;
+        { var returnedAt49 = lines; if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.DescribeWaterSelection: returns {returnedAt49} (line 49)"); return returnedAt49; }
     }
 
     internal static bool HasUsableGridGeometry(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.HasUsableGridGeometry", 2d, $"TarPoolDiagnostics.HasUsableGridGeometry(v={v})");
         return v != null && v.m_width > 0 && v.m_width <= 512 &&
                v.m_scale > 0f && !float.IsNaN(v.m_scale) && !float.IsInfinity(v.m_scale);
     }
 
     internal static bool GridCoversPoint(LiquidVolume v, Vector3 p)
     {
-        if (!HasUsableGridGeometry(v)) return false;
-        return TarPits.InGrid(v, TarPits.ToGrid(v, p));
+        if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.GridCoversPoint(v={v}, p={p})");
+        if (!HasUsableGridGeometry(v)) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.GridCoversPoint: returns false (line 62) - inputs (v={v}, p={p})"); return false; }
+        { var returnedAt63 = TarPits.InGrid(v, TarPits.ToGrid(v, p)); if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.GridCoversPoint: returns {returnedAt63} (line 63)"); return returnedAt63; }
     }
 
     /// Diagnostic identity for test and verbose deposit logs. Instance ID is stable for the lifetime of this Unity object (not across game sessions).
     internal static string DescribeVolume(LiquidVolume v)
     {
-        if (v == null) return "pool=<none/destroyed>";
+        if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.DescribeVolume", 2d, $"TarPoolDiagnostics.DescribeVolume(v={v})");
+        if (v == null) { if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.DescribeVolume:70", 2d, $"TarPoolDiagnostics.DescribeVolume: returns \"pool=<none/destroyed>\" (line 70) - inputs (v={v})"); return "pool=<none/destroyed>"; }
         int w = v.m_width;
         long expected = w >= 0 ? ((long)w + 1L) * ((long)w + 1L) : -1L;
         int depths = -1, heights = -1;
@@ -79,7 +84,7 @@ internal static class TarPoolDiagnostics
                 heights = h != null ? h.Count : -1;
             }
         }
-        catch (System.Exception e) { gridError = e.GetType().Name; }
+        catch (System.Exception e) { gridError = e.GetType().Name; if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics: grid of {v} not readable: {e.GetType().FullName}: {e.Message}"); }
         bool scaleValid = v.m_scale > 0f && !float.IsNaN(v.m_scale) && !float.IsInfinity(v.m_scale);
         bool valid = ready && w > 0 && scaleValid && expected > 0 && depths >= expected && heights >= expected && gridError == null;
         return "poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" + v.transform.position.ToString("0.00") +
@@ -90,18 +95,19 @@ internal static class TarPoolDiagnostics
 
     internal static bool GridIsValid(LiquidVolume v)
     {
-        if (v == null || v.m_width <= 0 || v.m_width > 512 || v.m_scale <= 0f || float.IsNaN(v.m_scale) || float.IsInfinity(v.m_scale)) return false;
+        if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.GridIsValid", 2d, $"TarPoolDiagnostics.GridIsValid(v={v})");
+        if (v == null || v.m_width <= 0 || v.m_width > 512 || v.m_scale <= 0f || float.IsNaN(v.m_scale) || float.IsInfinity(v.m_scale)) { if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.GridIsValid:99", 2d, $"TarPoolDiagnostics.GridIsValid: returns false (line 99) - inputs (v={v})"); return false; }
         long expected = ((long)v.m_width + 1L) * ((long)v.m_width + 1L);
-        if (expected <= 0 || expected > int.MaxValue) return false;
+        if (expected <= 0 || expected > int.MaxValue) { if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.GridIsValid:101", 2d, $"TarPoolDiagnostics.GridIsValid: returns false (line 101) - inputs (v={v})"); return false; }
         try
         {
-            if (!PoolDebug.Ready(v)) return false;
+            if (!PoolDebug.Ready(v)) { if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.GridIsValid:104", 2d, $"TarPoolDiagnostics.GridIsValid: returns false (line 104) - inputs (v={v})"); return false; }
             using (PoolDebug.Lock(v))
             {
                 var d = PoolDebug.DepthList(v); var h = PoolDebug.HeightList(v);
-                return d != null && h != null && d.Count >= expected && h.Count >= expected;
+                { var returnedAt108 = d != null && h != null && d.Count >= expected && h.Count >= expected; if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.GridIsValid:108", 2d, $"TarPoolDiagnostics.GridIsValid: returns {returnedAt108} (line 108)"); return returnedAt108; }
             }
         }
-        catch { return false; }
+        catch (System.Exception ex) { { if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.GridIsValid:111", 2d, $"TarPoolDiagnostics.GridIsValid: returns false (line 111) - inputs (v={v}), {ex.GetType().FullName}: {ex.Message}"); return false; } }
     }
 }

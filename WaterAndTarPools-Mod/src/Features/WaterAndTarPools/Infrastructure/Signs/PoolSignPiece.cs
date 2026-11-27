@@ -1,13 +1,12 @@
 using DrainTarPit;
 using DrainTarPit.Drain;
-using Jotunn.Configs;
-using Jotunn.Entities;
-using Jotunn.Managers;
 using KydlCore.Common;
+using KydlCore.Features.Items.Contracts;
 using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
@@ -26,8 +25,8 @@ internal static class PoolSignPiece
     {
         try
         {
-            var prefab = PrefabManager.Instance.CreateClonedPrefab(PrefabName, "sign");
-            if (prefab == null) { ModLog.Error("PoolSignPiece: the game's 'sign' prefab was not found - no pool sign"); return; }
+            var prefab = KyPrefabs.Clone(PrefabName, "sign");
+            if (prefab == null) { ModLog.Error($"PoolSignPiece.Register: the game's 'sign' prefab was not found (clone {PrefabName}) - no pool sign"); return; }
             var vanilla = prefab.GetComponent<Sign>();
             if (vanilla != null) Object.DestroyImmediate(vanilla);
             prefab.AddComponent<PoolSign>();
@@ -42,16 +41,21 @@ internal static class PoolSignPiece
             {
                 piece.m_groundOnly = false; piece.m_notOnFloor = false; piece.m_onlyInTeleportArea = false; piece.m_noInWater = false;
                 piece.m_canRotate = true;
+                piece.m_name = Loc.Token("wtp_piece_sign");
+                piece.m_description = Loc.Token("wtp_piece_sign_desc");
             }
-            var cfg = new PieceConfig
+            // KydlCore 1.2.0: adds the prefab to the game, puts the piece into the Hammer's KY-Items category (T-66: the user's own build menu category) and fills the requirements
+            KyResult added = KyItems.Contribute(new KyContribution
             {
-                Name = Loc.Token("wtp_piece_sign"),
-                Description = Loc.Token("wtp_piece_sign_desc"),
-                PieceTable = PieceTables.Hammer,
-                Category = KyCategory.For(PrefabName),     // T-66: the user's own build menu category
-                Requirements = new[] { new RequirementConfig("Wood", 3, 0, true), new RequirementConfig("Coal", 1, 0, true) },
-            };
-            PieceManager.Instance.AddPiece(new CustomPiece(prefab, true, cfg));
+                Id = "waterandtarpools:" + PrefabName,
+                ModGuid = Plugin.ModGuid,
+                DisplayName = Loc.Token("wtp_piece_sign"),
+                Prefab = prefab,
+                Kind = KyKind.Piece,
+                Recipe = new KyRecipe { Resources = new[] { new KyResource("Wood", 3), new KyResource("Coal", 1) } },
+                RegisterInGame = true,
+            });
+            if (!added.Accepted) { ModLog.Warn("PoolSignPiece: KyItems did not accept " + PrefabName + ": " + added.Reason); return; }
             ModLog.Info("Registered piece " + PrefabName + " (board half height " + boardHalf.ToString("0.00") + " m, lifted " + lift.ToString("0.00") + " m, post " + PostHeight + " m)");
         }
         catch (System.Exception e) { ModLog.Error("PoolSignPiece: registering the pool sign failed: " + e); }
@@ -64,7 +68,7 @@ internal static class PoolSignPiece
         Bounds b;
         int n = MeshBounds(prefab.transform, prefab.transform, out b);
         if (n == 0 || b.extents.y < 0.05f || b.extents.y > 0.6f)
-        { ModLog.VerboseWarn("PoolSignPiece: board size not usable (" + n + " mesh(es), " + b.size.ToString("0.00") + " m), 0.55 m assumed"); return 0.275f; }
+        { if (RuleLog.IsOn()) ModLog.Warn("PoolSignPiece: board size not usable (" + n + " mesh(es), " + b.size.ToString("0.00") + " m), 0.55 m assumed"); return 0.275f; }
         ModLog.Verbose("PoolSignPiece: board " + b.size.ToString("0.00") + " m from " + n + " mesh(es), centre " + b.center.ToString("0.00"));
         return b.extents.y;
     }
@@ -72,6 +76,7 @@ internal static class PoolSignPiece
     /// Bounds of every mesh under `under`, in the space of `space`. Returns the number of meshes measured.
     static int MeshBounds(Transform under, Transform space, out Bounds b)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPiece.MeshBounds(under={under}, space={space})");
         b = new Bounds();
         int n = 0;
         foreach (var mf in under.GetComponentsInChildren<MeshFilter>(true))
@@ -81,18 +86,19 @@ internal static class PoolSignPiece
             if (n == 0) b = one; else b.Encapsulate(one);
             n++;
         }
-        return n;
+        { var returnedAt89 = n; if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPiece.MeshBounds: returns {returnedAt89} (line 89)"); return returnedAt89; }
     }
 
     static Bounds Corners(Bounds mb, Matrix4x4 m)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPiece.Corners(mb={mb}, m={m})");
         var r = new Bounds(m.MultiplyPoint3x4(mb.min), Vector3.zero);
         for (int i = 0; i < 8; i++)
         {
             var p = new Vector3((i & 1) == 0 ? mb.min.x : mb.max.x, (i & 2) == 0 ? mb.min.y : mb.max.y, (i & 4) == 0 ? mb.min.z : mb.max.z);
             r.Encapsulate(m.MultiplyPoint3x4(p));
         }
-        return r;
+        { var returnedAt101 = r; if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPiece.Corners: returns {returnedAt101} (line 101)"); return returnedAt101; }
     }
 
     /// The post: the tallest mesh of the game's wood_pole (its log; the snow cap and the broken version are skipped), copied with its own
@@ -106,7 +112,7 @@ internal static class PoolSignPiece
         fit.transform.SetParent(post.transform, false);
         fit.layer = prefab.layer;
 
-        var pole = PrefabManager.Instance.GetPrefab("wood_pole");
+        var pole = KyPrefabs.Get("wood_pole");
         MeshFilter best = null; float bestH = 0f;
         if (pole != null)
             foreach (var mf in pole.GetComponentsInChildren<MeshFilter>(true))
@@ -135,7 +141,7 @@ internal static class PoolSignPiece
             cube.transform.SetParent(fit.transform, false);
             var boardR = prefab.GetComponentInChildren<MeshRenderer>(true);
             if (boardR != null) cube.GetComponent<MeshRenderer>().sharedMaterials = boardR.sharedMaterials;
-            ModLog.VerboseWarn("PoolSignPiece: wood_pole mesh not found" + (pole == null ? " (no wood_pole prefab)" : "") + ", the post is a box with the board's material");
+            if (RuleLog.IsOn()) ModLog.Warn("PoolSignPiece: wood_pole mesh not found" + (pole == null ? " (no wood_pole prefab)" : "") + ", the post is a box with the board's material");
         }
 
         Bounds raw;

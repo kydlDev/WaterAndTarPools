@@ -5,6 +5,7 @@ using KydlCore.Common;
 using UnityEngine;
 using static DrainTarPit.Drain.TarPits;
 using static WaterAndTarPools.Drain.TarPitStats;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -25,12 +26,13 @@ internal static class PoolFilms
 
     internal static void ShedFilms(LiquidVolume v, float dt)
     {
-        if (!ModSettings.PoolShedFilm.Value || !IsLiquid(v) || !IsPumpPool(v) || !HeightsReady(v)) return;
+        if (RuleLog.IsOn()) ModLog.Every("PoolFilms.ShedFilms", 2d, $"PoolFilms.ShedFilms(v={v}, dt={dt})");
+        if (!ModSettings.PoolShedFilm.Value || !IsLiquid(v) || !IsPumpPool(v) || !HeightsReady(v)) { if (RuleLog.IsOn()) ModLog.Every("PoolFilms.ShedFilms:30", 2d, $"PoolFilms.ShedFilms: returns (line 30) - inputs (v={v}, dt={dt})"); return; }
         var nv = Nview(v);
-        if (nv == null || !nv.IsValid() || !nv.IsOwner()) return;
+        if (nv == null || !nv.IsValid() || !nv.IsOwner()) { if (RuleLog.IsOn()) ModLog.Every("PoolFilms.ShedFilms:32", 2d, $"PoolFilms.ShedFilms: returns (line 32) - inputs (v={v}, dt={dt})"); return; }
         var d = Depths(v); var h = Heights(v);
         int w = v.m_width, stride = w + 1, n = stride * stride;
-        if (d == null || h == null || d.Count < n || h.Count < n) return;
+        if (d == null || h == null || d.Count < n || h.Count < n) { if (RuleLog.IsOn()) ModLog.Every("PoolFilms.ShedFilms:35", 2d, $"PoolFilms.ShedFilms: returns (line 35) - inputs (v={v}, dt={dt})"); return; }
         float film = ModSettings.PoolFilmDepth.Value;
         if (_filmGot.Length < n) _filmGot = new bool[n];
         bool changed = false;

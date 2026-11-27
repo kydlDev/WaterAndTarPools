@@ -8,6 +8,7 @@ using UnityEngine;
 using static DrainTarPit.Drain.TarPits;
 using static DrainTarPit.Drain.TarPitTracking;
 using static WaterAndTarPools.Drain.TarPitStats;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -38,7 +39,7 @@ internal static class PoolDebug
         if (ZNetScene.instance == null)
         {
             report.Add("dtp cleanpools: ABORTED — no ZNetScene; no pool instances were destroyed");
-            return report;
+            { var returnedAt42 = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveJunkPools: returns {returnedAt42} (line 42)"); return returnedAt42; }
         }
 
         foreach (var v in new List<LiquidVolume>(All))
@@ -109,14 +110,14 @@ internal static class PoolDebug
             {
                 retainedUnsafe++;
                 report.Add("dtp cleanpools: KEEP " + id + " reason=exception before safe removal: " + e.GetType().Name + ": " + e.Message);
-                ModLog.VerboseWarn("RemoveJunkPools: " + e);
+                if (RuleLog.IsOn()) ModLog.Warn("RemoveJunkPools: " + e);
             }
         }
 
         report.Add("dtp cleanpools summary: waterCandidates=" + waterCandidates + " removeRequests=" + requested + " retainedPumpPools=" + retainedPump +
             " retainedPopulated=" + retainedPopulated + " retainedUnsafe=" + retainedUnsafe + " prunedDeadRegistryRefs=" + deadRefs +
             ". REMOVE_REQUESTED means destruction was submitted to ZNetScene; confirm disappearance with dtp pits.");
-        return report;
+        { var returnedAt120 = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveJunkPools: returns {returnedAt120} (line 120)"); return returnedAt120; }
     }
 
     /// Console `dtp cleanpools small [m3]` (user, 2026-10-20): removes PUMP pools (water or tar) that hold less than `maxM3` (default 1 m3), e.g. the
@@ -125,7 +126,7 @@ internal static class PoolDebug
     internal static List<string> RemoveSmallPumpPools(float maxM3)
     {
         var report = new List<string>();
-        if (ZNetScene.instance == null) { report.Add("dtp cleanpools small: ABORTED - no ZNetScene"); return report; }
+        if (ZNetScene.instance == null) { report.Add("dtp cleanpools small: ABORTED - no ZNetScene"); { var returnedAt129 = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {returnedAt129} (line 129)"); return returnedAt129; } }
         int removed = 0, kept = 0;
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         foreach (var v in new List<LiquidVolume>(All))
@@ -144,30 +145,32 @@ internal static class PoolDebug
                 removed++;
                 report.Add("dtp cleanpools small: REMOVE_REQUESTED " + id + " held " + volume.ToString("0.000", inv) + " m3 (< " + maxM3.ToString("0.###", inv) + ")");
             }
-            catch (System.Exception e) { kept++; report.Add("dtp cleanpools small: KEEP " + id + " reason=" + e.GetType().Name + ": " + e.Message); }
+            catch (System.Exception e) { kept++; report.Add("dtp cleanpools small: KEEP " + id + " reason=" + e.GetType().Name + ": " + e.Message); if (RuleLog.IsOn()) ModLog.Warn($"PoolDebug.RemoveSmallPumpPools: keeping {id} after {e.GetType().FullName}: {e.Message}"); }
         }
         report.Add("dtp cleanpools small summary: removed " + removed + ", kept " + kept + " pump pool(s) (limit " + maxM3.ToString("0.###", inv) + " m3). Confirm with dtp pits.");
-        return report;
+        { var returnedAt151 = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {returnedAt151} (line 151)"); return returnedAt151; }
     }
 
     /// Test button: removes all the liquid from a pool (owner only).
     internal static bool DebugEmpty(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.DebugEmpty(v={v})");
         var nv = Nview(v);
-        if (v == null || nv == null || !nv.IsValid() || !nv.IsOwner()) return false;
+        if (v == null || nv == null || !nv.IsValid() || !nv.IsOwner()) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.DebugEmpty: returns false (line 159) - inputs (v={v})"); return false; }
         var d = Depths(v);
         using (Hold(v))
         {
             for (int i = 0; i < d.Count; i++) d[i] = 0f;
             FDirty.SetValue(v, true); FNeedsSaving.SetValue(v, true);
         }
-        return true;
+        { if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.DebugEmpty: returns true (line 166) - inputs (v={v})"); return true; }
     }
 
     /// Editor button "Empty pool at crosshair" (user, 2026-10-20): empties the PUMP pool (tar or water) whose grid holds the point the crosshair hits;
     /// the closest centre wins where grids overlap. Vanilla tar pits are never emptied here. Takes the ownership first, so it works in multiplayer.
     internal static string EmptyPumpPoolAt(Vector3 p)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt(p={p})");
         LiquidVolume best = null; float bd = float.MaxValue;
         foreach (var v in All)
         {
@@ -175,18 +178,19 @@ internal static class PoolDebug
             float dd = (v.transform.position - p).sqrMagnitude;
             if (dd < bd) { bd = dd; best = v; }
         }
-        if (best == null) return "no pump pool (tar or water) covers the point the crosshair hits";
+        if (best == null) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt: returns \"no pump pool (tar or water) covers the point the crosshair hits\" (line 181) - inputs (p={p})"); return "no pump pool (tar or water) covers the point the crosshair hits"; }
         var nv = Nview(best);
-        if (nv == null || !nv.IsValid()) return "the pool is not ready";
+        if (nv == null || !nv.IsValid()) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt: returns \"the pool is not ready\" (line 183) - inputs (p={p})"); return "the pool is not ready"; }
         nv.ClaimOwnership();
         float before = TotalVolume(best);
-        if (!DebugEmpty(best)) return "could not empty it (not the owner yet - try again)";
-        return "emptied '" + best.name + "' @ " + best.transform.position.ToString("0") + ": " + before.ToString("0.00") + " m3 removed (remove the empty pool with dtp cleanpools small)";
+        if (!DebugEmpty(best)) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt: returns \"could not empty it (not the owner yet - try again)\" (line 186) - inputs (p={p})"); return "could not empty it (not the owner yet - try again)"; }
+        { var returnedAt187 = "emptied '" + best.name + "' @ " + best.transform.position.ToString("0") + ": " + before.ToString("0.00") + " m3 removed (remove the empty pool with dtp cleanpools small)"; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt: returns {returnedAt187} (line 187)"); return returnedAt187; }
     }
 
     /// Makes every loaded volume of this liquid rebuild its mesh (PoolMesh settings changed). Same flag the drain / deposit code sets after a depth change.
     internal static void MarkMeshDirty(LiquidType type)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolDebug.MarkMeshDirty", 2d, $"PoolDebug.MarkMeshDirty(type={type})");
         foreach (var v in All)
             if (v != null && v.m_liquidType == type) FDirty.SetValue(v, true);
     }
@@ -213,17 +217,17 @@ internal static class PoolDebug
         {
             if (FLastRev != null) own = System.Convert.ToInt64(FLastRev.GetValue(v));
             var nv = Nview(v);
-            if (nv == null || !nv.IsValid()) return;
+            if (nv == null || !nv.IsValid()) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.Revisions: returns (line 220) - inputs (v={v})"); return; }
             var z = nv.GetZDO();
             zdo = System.Convert.ToInt64(z.DataRevision);
-            if (FLiquidDataHash == null || MGetBytes == null) return;
+            if (FLiquidDataHash == null || MGetBytes == null) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.Revisions: returns (line 223) - inputs (v={v})"); return; }
             var bytes = MGetBytes.Invoke(z, new object[] { (int)FLiquidDataHash.GetValue(null), null }) as byte[];
-            if (bytes == null) { savedBytes = 0; return; }
+            if (bytes == null) { savedBytes = 0; { if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.Revisions: returns (line 225) - inputs (v={v})"); return; } }
             savedBytes = bytes.Length;
             int h = 17;
             for (int i = 0; i < bytes.Length; i++) h = h * 31 + bytes[i];
             savedHash = h;
         }
-        catch (System.Exception e) { ModLog.VerboseWarn("Revisions: " + e.Message); }
+        catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Warn("Revisions: " + e.Message); }
     }
 }

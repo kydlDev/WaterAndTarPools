@@ -12,6 +12,7 @@ using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
+using WaterAndTarPools.Core;
 
 
 namespace WaterAndTarPools.Debug;
@@ -28,7 +29,7 @@ internal static class PoolTestOut
         var d = DrainTarPit.ModSettings.TestOutDir.Value;
         try
         {
-            if (!string.IsNullOrEmpty(d)) { Directory.CreateDirectory(d); return d; }
+            if (!string.IsNullOrEmpty(d)) { Directory.CreateDirectory(d); { var returnedAt32 = d; if (RuleLog.IsOn()) ModLog.Every("PoolTestOut.OutDir:32", 2d, $"PoolTestOut.OutDir: returns {returnedAt32} (line 32)"); return returnedAt32; } }
         }
         catch (System.Exception e) { ModLog.Warn("ptest: cannot use TestOutDir '" + d + "': " + e.Message); }
         return BepInEx.Paths.ConfigPath;
@@ -38,12 +39,13 @@ internal static class PoolTestOut
     {
         ModLog.Info("[ptest] " + line);
         try { File.AppendAllText(Path.Combine(OutDir(), ReportFile), System.DateTime.Now.ToString("HH:mm:ss.fff", Inv) + " " + line + "\n"); }
-        catch (System.Exception e) { ModLog.VerboseWarn("ptest: report not written: " + e.Message); }
+        catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Warn("ptest: report not written: " + e.Message); }
     }
 
     /// Short text for the console as well as the report.
     internal static void Say(string line)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.Say(line={line})");
         Out(line);
         if (global::Console.instance != null) global::Console.instance.Print(line);
     }
@@ -53,6 +55,7 @@ internal static class PoolTestOut
 
     internal static string ConfigLine()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.ConfigLine: WaterFlow={ModSettings.WaterFlow.Value}");
         return "cfg: WaterFlow=" + F2(ModSettings.WaterFlow.Value) + " PitFlowBoost=" + F2(DrainTarPit.ModSettings.PitFlowBoost.Value) + "/" + F2(DrainTarPit.ModSettings.PitFlowBoostSeconds.Value) + "s" +
                " PoolWalls=" + ModSettings.PoolWalls.Value + " PoolOverflow=" + ModSettings.PoolOverflow.Value + " PoolRimDisappear=" + ModSettings.PoolRimDisappear.Value + " PoolShedFilm=" + ModSettings.PoolShedFilm.Value +
                " PoolFilmDepth=" + F2(ModSettings.PoolFilmDepth.Value) + " PoolFilmEvaporates=" + ModSettings.PoolFilmEvaporates.Value + " PoolRunoff=" + ModSettings.PoolRunoff.Value +
@@ -61,16 +64,19 @@ internal static class PoolTestOut
 
     internal static string EnvLine(Vector3 at)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.EnvLine(at={at})");
         float sea = 30f;
         var f = HarmonyLib.AccessTools.Field(typeof(ZoneSystem), "m_waterLevel");
         if (f != null && ZoneSystem.instance != null) sea = (float)f.GetValue(ZoneSystem.instance);
         float ground = ZoneSystem.instance != null ? ZoneSystem.instance.GetGroundHeight(at) : at.y;
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.EnvLine: returns the env line (ground {ground}, sea {sea}, at {at})");
         return "env: at " + at.ToString("0.0") + " terrain y " + F2(ground) + " sea level " + F2(sea) + " (terrain " + F2(ground - sea) + " m above the sea); " + RuntimeDllLine();
     }
 
     /// Fingerprint of the assembly actually loaded by this game process, not the DLL merely present in the source tree.
     internal static string RuntimeDllLine()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.RuntimeDllLine: assembly {Assembly.GetExecutingAssembly().GetName().Name}");
         var assembly = Assembly.GetExecutingAssembly();
         string path = assembly.Location;
         string version = assembly.GetName().Version != null ? assembly.GetName().Version.ToString() : "unknown";
@@ -81,27 +87,29 @@ internal static class PoolTestOut
             using (var sha = System.Security.Cryptography.SHA256.Create())
             using (var stream = File.OpenRead(path))
                 hash = System.BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
-            return "runtimeDll path=\"" + path + "\" version=" + version + " bytes=" + info.Length + " modified=" + info.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss", Inv) + " sha256=" + hash;
+            { var returnedAt89 = "runtimeDll path=\"" + path + "\" version=" + version + " bytes=" + info.Length + " modified=" + info.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss", Inv) + " sha256=" + hash; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.RuntimeDllLine: returns {returnedAt89} (line 89)"); return returnedAt89; }
         }
         catch (System.Exception e)
         {
-            return "runtimeDll path=\"" + path + "\" version=" + version + " fingerprintError=" + e.GetType().Name + ": " + e.Message;
+            { var returnedAt93 = "runtimeDll path=\"" + path + "\" version=" + version + " fingerprintError=" + e.GetType().Name + ": " + e.Message; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.RuntimeDllLine: returns {returnedAt93} (line 93)"); return returnedAt93; }
         }
     }
 
     internal static bool Crosshair(out Vector3 point)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.Crosshair: main camera present={(Camera.main != null)}");
         point = Vector3.zero;
         var cam = Camera.main;
-        if (cam == null) return false;
+        if (cam == null) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.Crosshair: returns false (line 102) - when cam == null: cam={(cam)}"); return false; }
         RaycastHit hit;
-        if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, 80f, ~0, QueryTriggerInteraction.Ignore)) return false;
+        if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, 80f, ~0, QueryTriggerInteraction.Ignore)) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.Crosshair: returns false (line 104) - when !Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, 8: hit={(hit)}, QueryTriggerInteraction.Ignore={(QueryTriggerInteraction.Ignore)}"); return false; }
         point = hit.point;
-        return true;
+        { if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.Crosshair: returns true (line 106), point={point}"); return true; }
     }
 
     internal static LiquidVolume NearestPool(Vector3 p)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.NearestPool(p={p})");
         // Watch / fields may inspect the nearest pump pool even when the player stands outside its grid, but never an unflagged water volume.
         LiquidVolume best = null;
         float bestDistance = float.MaxValue;
@@ -112,6 +120,6 @@ internal static class PoolTestOut
             float distance = (v.transform.position - p).sqrMagnitude;
             if (distance < bestDistance) { bestDistance = distance; best = v; }
         }
-        return best;
+        { var returnedAt122 = best; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.NearestPool: returns {returnedAt122} (line 122)"); return returnedAt122; }
     }
 }

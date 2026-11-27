@@ -2,6 +2,7 @@ using BepInEx.Configuration;
 using KydlCore.Common;
 using KydlCore.Features.Hub.Contracts;
 using WaterAndTarPools.Signs;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Presentation.Hub.Registration;
 
@@ -21,9 +22,10 @@ internal static class HubTabs
 
     internal static bool UnregisterModPage()
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"HubTabs.UnregisterModPage: settings tab {SettingsId}, pools tab {PoolMenu.TabId}");
         KyHub.RemoveTab(Plugin.ModGuid, SettingsId);
         KyHub.RemoveTab(Plugin.ModGuid, PoolMenu.TabId);
         PoolMenu.Unregister();
-        return !KyHub.HasTab(Plugin.ModGuid, SettingsId) && !KyHub.HasTab(Plugin.ModGuid, PoolMenu.TabId);
+        { var returnedAt29 = !KyHub.HasTab(Plugin.ModGuid, SettingsId) && !KyHub.HasTab(Plugin.ModGuid, PoolMenu.TabId); if (RuleLog.IsOn()) ModLog.Verbose($"HubTabs.UnregisterModPage: returns {returnedAt29} (line 29)"); return returnedAt29; }
     }
 }

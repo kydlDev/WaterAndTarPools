@@ -7,6 +7,7 @@ using UnityEngine;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Ui;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Visuals;
 
@@ -56,6 +57,7 @@ internal static partial class PoolMesh
 
     public static void Refresh()
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolMesh.Refresh", 2d, $"PoolMesh.Refresh: fix setting present={(ModSettings.PoolMeshFix != null)}");
         if (ModSettings.PoolMeshFix != null) _enabled = ModSettings.PoolMeshFix.Value;
         if (ModSettings.PoolMeshReach != null) _reach = Mathf.Clamp(ModSettings.PoolMeshReach.Value, 1, 24);
         WaterAndTarPools.Drain.PoolDebug.MarkMeshDirty(LiquidType.Water);       // the pools rebuild their mesh with the new setting
@@ -66,18 +68,20 @@ internal static partial class PoolMesh
     /// (NaN = the game's own vertex). Expected outcome: one value per grid point; null when the pool has no usable grid.
     internal static float[] Explain(LiquidVolume v, List<float> d, List<float> h)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolMesh.Explain", 2d, $"PoolMesh.Explain(v={v}, d={d}, h={h})");
         Build(v, d, h);
         int n = (v.m_width + 1) * (v.m_width + 1);
-        if (_fix == null || _fix.Length < n) return null;
+        if (_fix == null || _fix.Length < n) { if (RuleLog.IsOn()) ModLog.Every("PoolMesh.Explain:74", 2d, $"PoolMesh.Explain: returns null (line 74) - inputs (v={v}, d={d}, h={h})"); return null; }
         var copy = new float[n];
         System.Array.Copy(_fix, copy, n);
-        return copy;
+        { var returnedAt77 = copy; if (RuleLog.IsOn()) ModLog.Every("PoolMesh.Explain:77", 2d, $"PoolMesh.Explain: returns {returnedAt77} (line 77)"); return returnedAt77; }
     }
 
     static void Build(LiquidVolume v, List<float> d, List<float> h)
     {
+        if (RuleLog.IsOn()) ModLog.Every("PoolMesh.Build", 2d, $"PoolMesh.Build(v={v}, d={d}, h={h})");
         int w = v.m_width, stride = w + 1, n = stride * stride;
-        if (d == null || h == null || d.Count < n || h.Count < n) { _fixFor = null; return; }
+        if (d == null || h == null || d.Count < n || h.Count < n) { _fixFor = null; { if (RuleLog.IsOn()) ModLog.Every("PoolMesh.Build:84", 2d, $"PoolMesh.Build: returns (line 84) - inputs (v={v}, d={d}, h={h})"); return; } }
         if (_fix == null || _fix.Length < n) { _fix = new float[n]; _bufA = new float[n]; _bufB = new float[n]; }
         int r = _reach;
         float[] a = _bufA, b = _bufB;

@@ -8,6 +8,7 @@ using WaterAndTarPools.Ui;
 using WaterAndTarPools.Visuals;
 using static DrainTarPit.Drain.TarPits;
 using static WaterAndTarPools.Drain.TarPitWalls;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
@@ -31,15 +32,17 @@ internal static class TarPitStats
 
     internal static Budget BudgetOf(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Every("Budget.BudgetOf", 2d, $"Budget.BudgetOf(v={v})");
         Budget b;
         if (!Budgets.TryGetValue(v, out b)) Budgets[v] = b = new Budget();
-        return b;
+        { var returnedAt38 = b; if (RuleLog.IsOn()) ModLog.Every("Budget.BudgetOf:38", 2d, $"Budget.BudgetOf: returns {returnedAt38} (line 38)"); return returnedAt38; }
     }
 
     internal static string BudgetText(LiquidVolume v)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"Budget.BudgetText(v={v})");
         Budget b;
-        if (v == null || !Budgets.TryGetValue(v, out b)) return "nothing poured into this pool on this machine yet";
+        if (v == null || !Budgets.TryGetValue(v, out b)) { if (RuleLog.IsOn()) ModLog.Verbose($"Budget.BudgetText: returns \"nothing poured into this pool on this machine yet\" (line 45) - inputs (v={v})"); return "nothing poured into this pool on this machine yet"; }
         return "poured " + b.Poured.ToString("0.0") + " m3 -> stayed " + b.Stayed.ToString("0.0") + " (inner dips " + b.Inner.ToString("0.0") + ", outside the rim " + b.OutsideRim.ToString("0.0") + "), reached the grid edge " + b.Edge.ToString("0.0") +
                ", removed at the rim " + b.RimRemoved.ToString("0.0") + ", ran over the rim (thin, not tracked) " + b.Thin.ToString("0.0") + ", unplaced " + b.Lost.ToString("0.0") +
                "   |   later: films run off the grid border " + b.ShedEdge.ToString("0.0") + ", evaporated " + b.Evap.ToString("0.0") +
@@ -50,11 +53,12 @@ internal static class TarPitStats
 
     internal static bool Stats(LiquidVolume v, out PoolStats s)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolStats.Stats(v={v})");
         s = default(PoolStats);
-        if (v == null) return false;
+        if (v == null) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolStats.Stats: returns false (line 58) - inputs (v={v})"); return false; }
         var d = Depths(v);
         int w = v.m_width, n = (w + 1) * (w + 1);
-        if (d == null || d.Count < n) return false;
+        if (d == null || d.Count < n) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolStats.Stats: returns false (line 61) - inputs (v={v})"); return false; }
         float film = ModSettings.PoolFilmDepth.Value, sum = 0f;
         using (Hold(v))
         {
@@ -72,12 +76,13 @@ internal static class TarPitStats
         s.Owner = nv != null && nv.IsValid() && nv.IsOwner();
         s.Pump = IsPumpPool(v);
         s.WallCells = WallCellCount(v);
-        return true;
+        { if (RuleLog.IsOn()) ModLog.Verbose($"PoolStats.Stats: returns true (line 79) - inputs (v={v})"); return true; }
     }
 
     /// The loaded volume of this type whose grid centre is closest (in x / z) to p.
     internal static LiquidVolume Nearest(Vector3 p, LiquidType type)
     {
+        if (RuleLog.IsOn()) ModLog.Verbose($"PoolStats.Nearest(p={p}, type={type})");
         LiquidVolume best = null; float bd = float.MaxValue;
         foreach (var v in All)
         {
@@ -85,6 +90,6 @@ internal static class TarPitStats
             var o = v.transform.position; float dx = o.x - p.x, dz = o.z - p.z, dd = dx * dx + dz * dz;
             if (dd < bd) { bd = dd; best = v; }
         }
-        return best;
+        { var returnedAt93 = best; if (RuleLog.IsOn()) ModLog.Verbose($"PoolStats.Nearest: returns {returnedAt93} (line 93)"); return returnedAt93; }
     }
 }
