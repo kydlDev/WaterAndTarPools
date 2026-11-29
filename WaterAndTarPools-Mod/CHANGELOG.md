@@ -10,12 +10,14 @@
 - The FAQ has 12 questions.
 
 ### Testing
-- Unit tests: 135 passed. Integration tests: 53 passed.
+- Unit tests: 135 passed.
+- Integration tests: 53 passed.
 - Property-based tests (FsCheck, included in the unit tests above): 4 property checks with generated inputs.
 - Coverage of the testable code: 100%. Mutation testing (Stryker): 82.5% of the mutants are caught by the tests.
 - Performance benchmarks (BenchmarkDotNet): 2.
 - Static analysis (SonarQube): no Medium or High issues.
-- In game with DrakesTestLab: the full suite of 4 tests per run (1 of them visual tests that check screenshots), run 3 times in a row on the release build, all green (the release requirement).
+- TestLab tests (in game with DrakesTestLab): the full suite of 4 tests per run, run 3 times in a row on the release build, all green (the release requirement).
+- Visual tests: 1 (screenshots of icons and views, looked at in the test run).
 
 ## 2.0.1
 
