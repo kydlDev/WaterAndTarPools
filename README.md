@@ -38,11 +38,11 @@ Press **F6** to open the KY hub, the one menu of all KydlDev mods, and pick **Wa
 
 | Section | Settings |
 |---|---|
-| General | `Enable Mod` - switch the mod off while playing (pools stay), `Tar Storage`, `Water Storage` |
+| General | `Enable Mod` - switch the mod off while playing (pools stay), `Enable Effects` (all effects and sounds), `Enable Pools` (the pools themselves), `Enable Visuals`, `Tar Storage`, `Water Storage` |
 | DebugLog | `Enable` - detailed log lines for bug reports |
-| Effects | `Enable` (all effects and sounds), `EffectsVolume` (water splash), `WaterSplashSound`, `WaterSlugFlow` (water visible in see-through hoses) |
-| Pools | `Enable` (the pools themselves), `MinWaterDepth`, `PoolWalls`, `PoolRimDisappear`, `PoolOverflow`, `PoolRunoff`, `PoolShedFilm`, `PoolFilmEvaporates`, `PoolFishStayIn`, `PoolJumpBoost`, `PoolJumpPresses`, `PoolJumpHeight`, `WaterPoolSize`, `LiquidCellSize`, `WaterFlow` |
-| Visuals | `Enable`, `WaterDepthLook` (Game style only) |
+| Effects | `EffectsVolume` (water splash), `WaterSplashSound`, `WaterSlugFlow` (water visible in see-through hoses) |
+| Pools | `MinWaterDepth`, `PoolWalls`, `PoolRimDisappear`, `PoolOverflow`, `PoolRunoff`, `PoolShedFilm`, `PoolFilmEvaporates`, `PoolFishStayIn`, `PoolJumpBoost`, `PoolJumpPresses`, `PoolJumpHeight`, `WaterPoolSize`, `LiquidCellSize`, `WaterFlow` |
+| Visuals | `WaterDepthLook` (Game style only) |
 
 ## Requirements
 
