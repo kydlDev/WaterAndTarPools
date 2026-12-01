@@ -6,21 +6,250 @@
       "check": "hook",
       "name": "kc.errorsThisTest",
       "expect": "errors 0"
-    }, { "check": "noErrors", "source": "WaterAndTarPools" } ],
+    },
+    {
+      "check": "noErrors",
+      "source": "WaterAndTarPools"
+    }
+  ],
   "steps": [
-    { "do": "hook", "name": "waterandtarpools.arena", "contains": "arena at", "label": "start on the arena spot" },
-    { "do": "wait", "until": { "check": "hook", "name": "kc.itemsReady", "args": {}, "expect": true }, "timeout": 20 },
-    { "do": "hook", "name": "kc.itemsIcons", "args": { "mod": "com.kydldev.WaterAndTarPools", "minPx": 64 }, "regex": "^entries ([1-9][0-9]*), with icon \\1, smallest [0-9]+x[0-9]+, below 64 0$", "label": "every item of the mod has an icon of at least 64 px (the game's own sign icon)" },
-    { "do": "hook", "name": "kc.kyItemsFilter", "args": { "mod": "com.kydldev.WaterAndTarPools" }, "regex": "^[1-9][0-9]*$", "label": "the KY-Items page lists only this mod's items" },
-    { "do": "hook", "name": "kc.kyItemsView", "args": { "grid": true }, "contains": "grid", "label": "the grid view is on" },
-    { "do": "hook", "name": "kc.hubOpen", "args": { "mod": "com.kydldev.KydlCore", "tab": "ky-items" }, "expect": true, "label": "open the KY-Items page" },
-    { "do": "wait", "seconds": 2 },
-    { "do": "invoke", "method": "Kydl.GameProbe.ProbeApi.Screenshot", "label": "GameProbe shot of the mod's icons in the grid" },
-    { "do": "wait", "seconds": 1.5 },
-    { "do": "hook", "name": "kc.hubClose", "expect": false, "label": "close the hub" },
-    { "do": "hook", "name": "kc.kyItemsFilter", "args": { "mod": "" }, "regex": "^[0-9]+$", "label": "all mods are listed again" },
-    { "do": "hook", "name": "kc.kyItemsView", "args": { "grid": false }, "contains": "list", "label": "back to the list view" },
-    { "do": "console", "command": "killall" }
+    {
+      "do": "hook",
+      "name": "waterandtarpools.arena",
+      "contains": "arena at",
+      "label": "start on the arena spot"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "kc.itemsReady",
+        "args": {},
+        "expect": true
+      },
+      "timeout": 20
+    },
+    {
+      "do": "hook",
+      "name": "kc.itemsIcons",
+      "args": {
+        "mod": "com.kydldev.WaterAndTarPools",
+        "minPx": 64
+      },
+      "regex": "^entries ([1-9][0-9]*), with icon \\1, smallest [0-9]+x[0-9]+, below 64 0$",
+      "label": "every item of the mod has an icon of at least 64 px (the game's own sign icon)"
+    },
+    {
+      "do": "hook",
+      "name": "kc.itemsLook",
+      "args": {
+        "mod": "com.kydldev.WaterAndTarPools"
+      },
+      "regex": "^entries [1-9][0-9]*, names bad 0, descriptions bad 0, icons bad 0, icons shared 0$",
+      "label": "every item: a real name and description (no [key]) and an icon of its own"
+    },
+    {
+      "do": "hook",
+      "name": "kc.pickupFor",
+      "args": {
+        "mod": "com.kydldev.WaterAndTarPools"
+      },
+      "regex": "^nocost off, picked up [1-9]",
+      "label": "nocost off; the ingredients, stations and a Hammer are spawned and picked up like a player does"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "kc.unlockPopups",
+      "regex": ".*",
+      "label": "the game's unlock popup state after the pickup (logged)"
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "popup shot at about 1 s after the pickup"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "popup shot at about 3 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "popup shot at about 6 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "popup shot at about 9 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "popup shot at about 12 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "popup shot at about 16 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "popup shot at about 20 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "popup shot at about 24 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "popup shot at about 29 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "popup shot at about 34 s"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "kc.popupsIdle",
+        "args": {},
+        "expect": true
+      },
+      "timeout": 120
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "after the last unlock popup has disappeared (queue empty, no popup on screen)"
+    },
+    {
+      "do": "hook",
+      "name": "kc.itemsKnown",
+      "args": {
+        "mod": "com.kydldev.WaterAndTarPools"
+      },
+      "regex": "^known ([0-9]+) of \\1$",
+      "label": "every item and piece a player can learn is known after the pickup (the game learned it with its popup)"
+    },
+    {
+      "do": "hook",
+      "name": "kc.kyItemsFilter",
+      "args": {
+        "mod": "com.kydldev.WaterAndTarPools"
+      },
+      "regex": "^[1-9][0-9]*$",
+      "label": "the KY-Items page lists only this mod's items"
+    },
+    {
+      "do": "hook",
+      "name": "kc.kyItemsView",
+      "args": {
+        "grid": true
+      },
+      "contains": "grid",
+      "label": "the grid view is on"
+    },
+    {
+      "do": "hook",
+      "name": "kc.hubOpen",
+      "args": {
+        "mod": "com.kydldev.KydlCore",
+        "tab": "ky-items"
+      },
+      "expect": true,
+      "label": "open the KY-Items page"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "invoke",
+      "method": "Kydl.GameProbe.ProbeApi.Screenshot",
+      "label": "GameProbe shot of the mod's icons in the grid"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "hook",
+      "name": "kc.hubClose",
+      "expect": false,
+      "label": "close the hub"
+    },
+    {
+      "do": "hook",
+      "name": "kc.kyItemsFilter",
+      "args": {
+        "mod": ""
+      },
+      "regex": "^[0-9]+$",
+      "label": "all mods are listed again"
+    },
+    {
+      "do": "hook",
+      "name": "kc.kyItemsView",
+      "args": {
+        "grid": false
+      },
+      "contains": "list",
+      "label": "back to the list view"
+    },
+    {
+      "do": "console",
+      "command": "killall"
+    }
   ],
   "timeout": 90
 }
