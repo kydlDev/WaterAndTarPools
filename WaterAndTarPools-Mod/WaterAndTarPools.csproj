@@ -15,8 +15,6 @@
     <BundleName>waterandtarpools</BundleName>
     <!-- spec layout (MIGRATION_DECISIONS A8): the DLL goes to assets\ only, no build\ folder -->
     <KydlBuildFolder>false</KydlBuildFolder>
-    <!-- KydlCore 1.2.0: built without Jotunn.dll; the network check comes from src\Configuration\ModSync.cs (KyNetwork) -->
-    <KydlNoJotunn>true</KydlNoJotunn>
     <!-- CS0436: a referenced mod of the user (InternalsVisibleTo) also compiles the shared internal Kydl.Common types; this assembly's own copy wins, which is intended -->
     <NoWarn>$(NoWarn);CS0436</NoWarn>
     <!-- DrainTarPit's build output (this mod needs it: hard dependency) -->

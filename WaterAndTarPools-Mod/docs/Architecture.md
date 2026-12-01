@@ -8,7 +8,7 @@ KydlDev spec layout (Claude\MIGRATION_DECISIONS.md). One feature, `WaterAndTarPo
 | `src\Configuration` | `ModSettings` - the player config and the Tunables |
 | `src\Core` | `Architecture` (marker the lab wrapper looks for), `Functions` (the IsOn rule) |
 | `src\Features\WaterAndTarPools\Domain` | Pure logic without the game: `HeightField` (the liquid simulation grid) |
-| `src\Features\WaterAndTarPools\Infrastructure` | Everything that touches Unity, the game or Jotunn: `Drain` (pools, deposits, walls, ledger, runoff, fish, jump), `Signs` (pool sign, menu, registry, placement, styles), `Visuals` (mesh, water shader, tint, look), `Ui` (sign menu view, sign style), `Debug` (pool probes and tests), `WtpText` |
+| `src\Features\WaterAndTarPools\Infrastructure` | Everything that touches Unity or the game: `Drain` (pools, deposits, walls, ledger, runoff, fish, jump), `Signs` (pool sign, menu, registry, placement, styles), `Visuals` (mesh, water shader, tint, look), `Ui` (sign menu view, sign style), `Debug` (pool probes and tests), `WtpText` |
 | `src\Presentation\Hub` | The Pools page and the Settings tab in the KY hub (F6) |
 | `src\Integrations\Harmony` | ALL Harmony patches (rule A5), as partials of the classes they belong to: `PoolFishPatches`, `PoolJumpPatches`, `PoolVolumeHooksPatches`, `TarPoolPatches`, `PoolMeshPatches`, `PoolWaterPatches`, `PoolSignPlacementPatches`, `PatchInstaller` |
 | `src\Testing` | `InGameTests` (found by Kydl.GameProbe by name) and `TestHooks\ModTestHooks` |

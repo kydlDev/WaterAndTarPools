@@ -26,7 +26,7 @@ namespace WaterAndTarPools;
 [BepInPlugin(ModGuid, ModName, ModVersion)]
 [BepInDependency(KydlCore.Bootstrap.Plugin.ModGuid, "1.2.0")]
 [BepInDependency(DrainTarPit.Plugin.ModGuid, BepInDependency.DependencyFlags.HardDependency)]
-// Network check: ModSync.cs (KydlCore 1.2.0 KyNetwork, EveryoneMustHave; no Jotunn - MIGRATION_PLAN part 0).
+// Network check: ModSync.cs (KydlCore 1.2.0 KyNetwork, EveryoneMustHave - MIGRATION_PLAN part 0).
 public class Plugin : BaseUnityPlugin
 {
     public const string ModGuid = "com.kydldev.WaterAndTarPools";
