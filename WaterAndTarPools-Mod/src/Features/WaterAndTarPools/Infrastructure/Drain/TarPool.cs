@@ -27,8 +27,8 @@ namespace WaterAndTarPools.Drain;
 ///
 ///   1) Every time the game scene is created (ZNetScene.Awake postfix) runtime clones of a vanilla tar volume prefab are registered as
 ///      `DTP_TarPool`, `DTP_WaterPool2` (and `DTP_WaterPool`, the older coarse-grid one, only so saved pools keep loading) (found in ZNetScene.m_prefabs: the prefab 'TarLiquid', or any prefab with a Tar LiquidVolume;
-///      the grids are smaller, empty). Nothing is shipped in the asset bundle for them. (0.6.1 did this from Jotunn's
-///      OnVanillaPrefabsAvailable, which fires in the MAIN MENU where ZNetScene does not exist yet -> nothing was ever found.)
+///      the grids are smaller, empty). Nothing is shipped in the asset bundle for them.
+///      (0.6.1 did this from the main menu, where ZNetScene does not exist yet -> nothing was ever found.)
 ///   2) Every stroke the point where the nozzle stream lands is worked out (same exit speed / gravity arc as the visible stream).
 ///   3) If a volume of that liquid (a vanilla pit or one of ours) already covers that point, the liquid goes into it; otherwise a new pool
 ///      is spawned there, its origin at rim height so its ground-height rays see a hole dug with the pickaxe.
