@@ -96,7 +96,7 @@ internal static class PoolTests
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Arg(a={a}, i={i}, def={def})");
         float f;
-        { var returnedAt99 = a.Length > i && float.TryParse(a[i], NumberStyles.Float, Inv, out f) ? f : def; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Arg: returns {returnedAt99} (line 99)"); return returnedAt99; }
+        { var arg = a.Length > i && float.TryParse(a[i], NumberStyles.Float, Inv, out f) ? f : def; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTests.Arg: returns {arg} (line 99)"); return arg; }
     }
 
     internal static void Start(IEnumerator routine)

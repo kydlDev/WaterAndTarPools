@@ -74,7 +74,7 @@ internal static partial class HeightField
         foreach (int c in popped)
             if (key[c] < b.Rim - 1e-4f) { b.Inside[c] = true; b.Cells++; }
         b.Enclosed = b.Rim - b.Floor >= EnclosureMinDepth;
-        { var returnedAt77 = b; if (RuleLog.IsOn()) RuleLog.Every("Basin.FindBasin:77", 2d, $"Basin.FindBasin: returns {returnedAt77} (line 77)"); return returnedAt77; }
+        { var findBasin = b; if (RuleLog.IsOn()) RuleLog.Every("Basin.FindBasin:77", 2d, $"Basin.FindBasin: returns {findBasin} (line 77)"); return findBasin; }
     }
 
     /// Steepest descent over the surfaces, 4-neighbour like the flood (8-neighbour slipped through the corner of a diagonal wall).
@@ -99,7 +99,7 @@ internal static partial class HeightField
             if (next == cur) break;
             cur = next;
         }
-        { var returnedAt102 = cur; if (RuleLog.IsOn()) RuleLog.Every("Basin.Descend:102", 2d, $"Basin.Descend: returns {returnedAt102} (line 102)"); return returnedAt102; }
+        { var descend = cur; if (RuleLog.IsOn()) RuleLog.Every("Basin.Descend:102", 2d, $"Basin.Descend: returns {descend} (line 102)"); return descend; }
     }
 
     // ------------------------------------------------------------------------------------------------ pouring
@@ -155,7 +155,7 @@ internal static partial class HeightField
                     int i = y * stride + x;
                     if (h[i] > o.Buried && dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = i; }
                 }
-            if (best < 0) { r.Unplaced = volume; r.Path = "no reachable cell near the landing point"; { var returnedAt158 = r; if (RuleLog.IsOn()) RuleLog.Every("FillResult.Fill:158", 2d, $"FillResult.Fill: returns {returnedAt158} (line 158)"); return returnedAt158; } }
+            if (best < 0) { r.Unplaced = volume; r.Path = "no reachable cell near the landing point"; { var fill = r; if (RuleLog.IsOn()) RuleLog.Every("FillResult.Fill:158", 2d, $"FillResult.Fill: returns {fill} (line 158)"); return fill; } }
             cur = best;
         }
         r.Start = cur;
@@ -202,7 +202,7 @@ internal static partial class HeightField
         }
         if (left > 1e-6f) { r.Unplaced += left; path.Append(" | ").Append(F(left)).Append(" left after ").Append(r.Passes).Append(" basins"); }
         r.Path = path.ToString();
-        { var returnedAt205 = r; if (RuleLog.IsOn()) RuleLog.Every("FillResult.Fill:205", 2d, $"FillResult.Fill: returns {returnedAt205} (line 205)"); return returnedAt205; }
+        { var fillResult = r; if (RuleLog.IsOn()) RuleLog.Every("FillResult.Fill:205", 2d, $"FillResult.Fill: returns {fillResult} (line 205)"); return fillResult; }
     }
 
     /// <summary>What one flood pass is for: a spill pass after the first basin, outside the rim (film dropped) and the level it must not pass.</summary>
@@ -296,7 +296,7 @@ internal static partial class HeightField
             // Nothing else of this pass counts, so nothing is counted twice.
             p.Thin = remaining; p.EdgeLeft = 0f; p.EdgeCell = -1; p.Capped = 0f; p.Spill = -1;
             remaining = 0f;
-            { var returnedAt299 = p; if (RuleLog.IsOn()) RuleLog.Every("Pass.FloodPass:299", 2d, $"Pass.FloodPass: returns {returnedAt299} (line 299)"); return returnedAt299; }
+            { var floodPass = p; if (RuleLog.IsOn()) RuleLog.Every("Pass.FloodPass:299", 2d, $"Pass.FloodPass: returns {floodPass} (line 299)"); return floodPass; }
         }
         float consumed = remaining - rem, added = 0f, clipped = 0f;
         foreach (int i in region)
@@ -309,7 +309,7 @@ internal static partial class HeightField
         p.Added = added; p.Clipped = clipped;
         p.Numeric = consumed - p.EdgeLeft - p.Capped - added - clipped;
         remaining = rem;
-        { var returnedAt312 = p; if (RuleLog.IsOn()) RuleLog.Every("Pass.FloodPass:312", 2d, $"Pass.FloodPass: returns {returnedAt312} (line 312)"); return returnedAt312; }
+        { var floodPassResult = p; if (RuleLog.IsOn()) RuleLog.Every("Pass.FloodPass:312", 2d, $"Pass.FloodPass: returns {floodPassResult} (line 312)"); return floodPassResult; }
     }
 
     // ------------------------------------------------------------------------------------------------ built pieces (wall pass)

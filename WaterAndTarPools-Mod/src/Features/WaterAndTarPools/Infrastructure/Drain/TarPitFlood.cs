@@ -43,7 +43,7 @@ internal static class TarPitFlood
         var r = HeightField.Fill(d, h, w, cur, volume / cell2, opt);
         Diag = "landing cell: ground y " + (v.transform.position.y + landGround).ToString("0.00") + ", liquid " + landDepth.ToString("0.00") + " m deep; heights below are relative to the pool origin y " +
                v.transform.position.y.ToString("0.00") + "; rim switch " + (opt.RimDisappear ? "ON (excess disappears at the rim)" : "OFF (fill, then over the rim)") + " | " + r.Path;
-        { var returnedAt46 = r; if (RuleLog.IsOn()) ModLog.Every("TarPitFlood.FillBasin:46", 2d, $"TarPitFlood.FillBasin: returns {returnedAt46} (line 46)"); return returnedAt46; }
+        { var fillBasin = r; if (RuleLog.IsOn()) ModLog.Every("TarPitFlood.FillBasin:46", 2d, $"TarPitFlood.FillBasin: returns {fillBasin} (line 46)"); return fillBasin; }
     }
 
     /// World position of a grid cell (ground height).
@@ -54,6 +54,6 @@ internal static class TarPitFlood
         var o = v.transform.position; float half = v.m_width * v.m_scale * -0.5f;
         var h = Heights(v);
         float y = h != null && cell >= 0 && cell < h.Count ? h[cell] : 0f;
-        { var returnedAt57 = new Vector3(o.x + half + (cell % stride) * v.m_scale, o.y + y, o.z + half + (cell / stride) * v.m_scale); if (RuleLog.IsOn()) ModLog.Every("TarPitFlood.CellWorld:57", 2d, $"TarPitFlood.CellWorld: returns {returnedAt57} (line 57)"); return returnedAt57; }
+        { var cellWorld = new Vector3(o.x + half + (cell % stride) * v.m_scale, o.y + y, o.z + half + (cell / stride) * v.m_scale); if (RuleLog.IsOn()) ModLog.Every("TarPitFlood.CellWorld:57", 2d, $"TarPitFlood.CellWorld: returns {cellWorld} (line 57)"); return cellWorld; }
     }
 }

@@ -46,7 +46,7 @@ internal static class TarPoolDiagnostics
         }
         lines.Insert(0, "pool selection scan: landing=" + p.ToString("0.00") + " waterCandidates=" + water + " nonWaterVolumesIgnored=" + other +
             " selected=" + (selected != null ? "poolId=" + selected.GetInstanceID() : "none (a fresh pump pool would be spawned unless the point is sea/lake water)"));
-        { var returnedAt49 = lines; if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.DescribeWaterSelection: returns {returnedAt49} (line 49)"); return returnedAt49; }
+        { var describeWaterSelection = lines; if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.DescribeWaterSelection: returns {describeWaterSelection} (line 49)"); return describeWaterSelection; }
     }
 
     internal static bool HasUsableGridGeometry(LiquidVolume v)
@@ -60,7 +60,7 @@ internal static class TarPoolDiagnostics
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.GridCoversPoint(v={v}, p={p})");
         if (!HasUsableGridGeometry(v)) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.GridCoversPoint: returns false (line 62) - inputs (v={v}, p={p})"); return false; }
-        { var returnedAt63 = TarPits.InGrid(v, TarPits.ToGrid(v, p)); if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.GridCoversPoint: returns {returnedAt63} (line 63)"); return returnedAt63; }
+        { var inGrid = TarPits.InGrid(v, TarPits.ToGrid(v, p)); if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDiagnostics.GridCoversPoint: returns {inGrid} (line 63)"); return inGrid; }
     }
 
     /// Diagnostic identity for test and verbose deposit logs. Instance ID is stable for the lifetime of this Unity object (not across game sessions).
@@ -105,7 +105,7 @@ internal static class TarPoolDiagnostics
             using (PoolDebug.Lock(v))
             {
                 var d = PoolDebug.DepthList(v); var h = PoolDebug.HeightList(v);
-                { var returnedAt108 = d != null && h != null && d.Count >= expected && h.Count >= expected; if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.GridIsValid:108", 2d, $"TarPoolDiagnostics.GridIsValid: returns {returnedAt108} (line 108)"); return returnedAt108; }
+                { var gridIsValid = d != null && h != null && d.Count >= expected && h.Count >= expected; if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.GridIsValid:108", 2d, $"TarPoolDiagnostics.GridIsValid: returns {gridIsValid} (line 108)"); return gridIsValid; }
             }
         }
         catch (System.Exception ex) { { if (RuleLog.IsOn()) ModLog.Every("TarPoolDiagnostics.GridIsValid:111", 2d, $"TarPoolDiagnostics.GridIsValid: returns false (line 111) - inputs (v={v}), {ex.GetType().FullName}: {ex.Message}"); return false; } }

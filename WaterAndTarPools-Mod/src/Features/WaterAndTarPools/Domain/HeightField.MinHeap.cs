@@ -40,7 +40,7 @@ internal static partial class HeightField
                 _k[i] = _k[c]; _v[i] = _v[c]; i = c;
             }
             if (_n > 0) { _k[i] = k; _v[i] = v; }
-            { var returnedAt43 = top; if (RuleLog.IsOn()) RuleLog.Every("MinHeap.Pop:43", 2d, $"MinHeap.Pop: returns {returnedAt43} (line 43)"); return returnedAt43; }
+            { var popResult = top; if (RuleLog.IsOn()) RuleLog.Every("MinHeap.Pop:43", 2d, $"MinHeap.Pop: returns {popResult} (line 43)"); return popResult; }
         }
     }
 }

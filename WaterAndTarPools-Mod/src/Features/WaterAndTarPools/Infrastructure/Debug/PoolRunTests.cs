@@ -152,6 +152,6 @@ internal static class PoolRunTests
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"PoolRunTests.DescribeTarget(p={p})");
         var t = TarPool.FindVolume(p, PumpLiquid.Water);
-        { var returnedAt154 = t == null ? "none (a new pool would be spawned)" : TarPoolDiagnostics.DescribeVolume(t); if (RuleLog.IsOn()) ModLog.Verbose($"PoolRunTests.DescribeTarget: returns {returnedAt154} (line 154)"); return returnedAt154; }
+        { var describeTarget = t == null ? "none (a new pool would be spawned)" : TarPoolDiagnostics.DescribeVolume(t); if (RuleLog.IsOn()) ModLog.Verbose($"PoolRunTests.DescribeTarget: returns {describeTarget} (line 154)"); return describeTarget; }
     }
 }

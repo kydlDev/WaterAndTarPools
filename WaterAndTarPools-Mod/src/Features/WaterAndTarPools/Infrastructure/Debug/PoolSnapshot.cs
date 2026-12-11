@@ -44,22 +44,22 @@ internal static class PoolSnapshot
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take(v={v}, tank={tank})");
         var s = new Snap();
-        if (v == null) { s.InvalidReason = "pool object is null or destroyed"; { var returnedAt47 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {returnedAt47} (line 47)"); return returnedAt47; } }
-        if (!TarPits.All.Contains(v)) { s.InvalidReason = "pool is not in the registry any more (stale / unloaded / replaced)"; { var returnedAt48 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {returnedAt48} (line 48)"); return returnedAt48; } }
+        if (v == null) { s.InvalidReason = "pool object is null or destroyed"; { var take = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {take} (line 47)"); return take; } }
+        if (!TarPits.All.Contains(v)) { s.InvalidReason = "pool is not in the registry any more (stale / unloaded / replaced)"; { var takeResult = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {takeResult} (line 48)"); return takeResult; } }
         int w = v.m_width;
         s.Width = w; s.CellScale = v.m_scale;
         try
         {
-            if (!PoolDebug.Ready(v)) { s.InvalidReason = "game reports height grid not ready"; { var returnedAt53 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {returnedAt53} (line 53)"); return returnedAt53; } }
+            if (!PoolDebug.Ready(v)) { s.InvalidReason = "game reports height grid not ready"; { var takeValue = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {takeValue} (line 53)"); return takeValue; } }
         }
-        catch (System.Exception e) { s.InvalidReason = "could not read height-ready flag: " + e.GetType().Name; { var returnedAt55 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {returnedAt55} (line 55)"); return returnedAt55; } }
+        catch (System.Exception e) { s.InvalidReason = "could not read height-ready flag: " + e.GetType().Name; { var take2 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {take2} (line 55)"); return take2; } }
         if (w <= 0 || w > 512 || v.m_scale <= 0f || float.IsNaN(v.m_scale) || float.IsInfinity(v.m_scale))
         {
             s.InvalidReason = "invalid dimensions or cell scale (width=" + w + ", scale=" + v.m_scale + "; allowed width 1..512)";
-            { var returnedAt59 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {returnedAt59} (line 59)"); return returnedAt59; }
+            { var take3 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {take3} (line 59)"); return take3; }
         }
         long nLong = ((long)w + 1L) * ((long)w + 1L);
-        if (nLong > int.MaxValue) { s.InvalidReason = "grid is too large"; { var returnedAt62 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {returnedAt62} (line 62)"); return returnedAt62; } }
+        if (nLong > int.MaxValue) { s.InvalidReason = "grid is too large"; { var take4 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {take4} (line 62)"); return take4; } }
         int stride = w + 1, n = (int)nLong;
         if (_d.Length < n) { _d = new float[n]; _h = new float[n]; _seen = new bool[n]; _q = new int[n]; }
         try
@@ -72,7 +72,7 @@ internal static class PoolSnapshot
                 if (dl == null || hl == null || dl.Count < n || hl.Count < n)
                 {
                     s.InvalidReason = "depth/height grids are null or shorter than expected " + n + " cells (depths=" + s.DepthCount + ", heights=" + s.HeightCount + ")";
-                    { var returnedAt75 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {returnedAt75} (line 75)"); return returnedAt75; }
+                    { var take5 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {take5} (line 75)"); return take5; }
                 }
                 dl.CopyTo(0, _d, 0, n); hl.CopyTo(0, _h, 0, n);
             }
@@ -80,7 +80,7 @@ internal static class PoolSnapshot
         catch (System.Exception e)
         {
             s.InvalidReason = "failed to read grid: " + e.GetType().Name + ": " + e.Message;
-            { var returnedAt83 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {returnedAt83} (line 83)"); return returnedAt83; }
+            { var take6 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {take6} (line 83)"); return take6; }
         }
         s.Valid = true;
         s.InvalidReason = "";
@@ -104,7 +104,7 @@ internal static class PoolSnapshot
         s.CentreH = _h[cc * stride + cc];
         if (tank != null) s.RingH = _h[cc * stride + cc + tank.R + 1];
         s.Walls = TarPitWalls.WallCellCount(v);
-        if (deep < 0) { var returnedAt107 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {returnedAt107} (line 107)"); return returnedAt107; }
+        if (deep < 0) { var take7 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {take7} (line 107)"); return take7; }
 
         float surf = _h[deep] + _d[deep];
         s.Level = o.y + surf;
@@ -130,7 +130,7 @@ internal static class PoolSnapshot
         s.Spill4 = o.y + SpillLevel(deep, w, stride, false, out pass);
         s.Spill8 = o.y + SpillLevel(deep, w, stride, true, out pass);
         s.Pass = pass >= 0 ? "(" + F2(o.x + (pass % stride - w / 2) * v.m_scale) + ", " + F2(o.y + _h[pass]) + ", " + F2(o.z + (pass / stride - w / 2) * v.m_scale) + ")" : "-";
-        { var returnedAt133 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {returnedAt133} (line 133)"); return returnedAt133; }
+        { var take8 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Take: returns {take8} (line 133)"); return take8; }
     }
 
     // The lowest level at which water standing at `seed` would run out over the border of the grid: the smallest L for which cells lower than L connect the seed
@@ -141,7 +141,7 @@ internal static class PoolSnapshot
         if (RuleLog.IsOn()) ModLog.Verbose($"Snap.SpillLevel(seed={seed}, w={w}, stride={stride}, diag={diag})");
         pass = -1;
         float lo = _h[seed], hi = MaxLevelProbe;
-        if (!Escapes(seed, w, stride, hi, diag, null)) { var returnedAt144 = hi; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.SpillLevel: returns {returnedAt144} (line 144)"); return returnedAt144; }
+        if (!Escapes(seed, w, stride, hi, diag, null)) { var spillLevel = hi; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.SpillLevel: returns {spillLevel} (line 144)"); return spillLevel; }
         for (int it = 0; it < 24; it++)
         {
             float mid = (lo + hi) * 0.5f;
@@ -162,7 +162,7 @@ internal static class PoolSnapshot
                 if (!_seen[j] && _h[j] >= lo && _h[j] <= hi + 0.03f) { pass = j; break; }
             }
         }
-        { var returnedAt165 = hi; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.SpillLevel: returns {returnedAt165} (line 165)"); return returnedAt165; }
+        { var spillLevelResult = hi; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.SpillLevel: returns {spillLevelResult} (line 165)"); return spillLevelResult; }
     }
 
     // flood from seed through cells lower than `level`; true when it reaches the grid's border zone. Leaves the visited cells in _seen when `keep` != null.
@@ -188,6 +188,6 @@ internal static class PoolSnapshot
                 _seen[j] = true; q[tail++] = j;
             }
         }
-        { var returnedAt191 = out_; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Escapes: returns {returnedAt191} (line 191)"); return returnedAt191; }
+        { var escapes = out_; if (RuleLog.IsOn()) ModLog.Verbose($"Snap.Escapes: returns {escapes} (line 191)"); return escapes; }
     }
 }

@@ -39,7 +39,7 @@ internal static class PoolDebug
         if (ZNetScene.instance == null)
         {
             report.Add("dtp cleanpools: ABORTED — no ZNetScene; no pool instances were destroyed");
-            { var returnedAt42 = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveJunkPools: returns {returnedAt42} (line 42)"); return returnedAt42; }
+            { var removeJunkPools = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveJunkPools: returns {removeJunkPools} (line 42)"); return removeJunkPools; }
         }
 
         foreach (var v in new List<LiquidVolume>(All))
@@ -117,7 +117,7 @@ internal static class PoolDebug
         report.Add("dtp cleanpools summary: waterCandidates=" + waterCandidates + " removeRequests=" + requested + " retainedPumpPools=" + retainedPump +
             " retainedPopulated=" + retainedPopulated + " retainedUnsafe=" + retainedUnsafe + " prunedDeadRegistryRefs=" + deadRefs +
             ". REMOVE_REQUESTED means destruction was submitted to ZNetScene; confirm disappearance with dtp pits.");
-        { var returnedAt120 = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveJunkPools: returns {returnedAt120} (line 120)"); return returnedAt120; }
+        { var removeJunkPoolsResult = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveJunkPools: returns {removeJunkPoolsResult} (line 120)"); return removeJunkPoolsResult; }
     }
 
     /// Console `dtp cleanpools small [m3]` (user, 2026-10-20): removes PUMP pools (water or tar) that hold less than `maxM3` (default 1 m3), e.g. the
@@ -126,7 +126,7 @@ internal static class PoolDebug
     internal static List<string> RemoveSmallPumpPools(float maxM3)
     {
         var report = new List<string>();
-        if (ZNetScene.instance == null) { report.Add("dtp cleanpools small: ABORTED - no ZNetScene"); { var returnedAt129 = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {returnedAt129} (line 129)"); return returnedAt129; } }
+        if (ZNetScene.instance == null) { report.Add("dtp cleanpools small: ABORTED - no ZNetScene"); { var removeSmallPumpPools = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {removeSmallPumpPools} (line 129)"); return removeSmallPumpPools; } }
         int removed = 0, kept = 0;
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         foreach (var v in new List<LiquidVolume>(All))
@@ -148,7 +148,7 @@ internal static class PoolDebug
             catch (System.Exception e) { kept++; report.Add("dtp cleanpools small: KEEP " + id + " reason=" + e.GetType().Name + ": " + e.Message); if (RuleLog.IsOn()) ModLog.Warn($"PoolDebug.RemoveSmallPumpPools: keeping {id} after {e.GetType().FullName}: {e.Message}"); }
         }
         report.Add("dtp cleanpools small summary: removed " + removed + ", kept " + kept + " pump pool(s) (limit " + maxM3.ToString("0.###", inv) + " m3). Confirm with dtp pits.");
-        { var returnedAt151 = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {returnedAt151} (line 151)"); return returnedAt151; }
+        { var removeSmallPumpPoolsResult = report; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {removeSmallPumpPoolsResult} (line 151)"); return removeSmallPumpPoolsResult; }
     }
 
     /// Test button: removes all the liquid from a pool (owner only).
@@ -184,7 +184,7 @@ internal static class PoolDebug
         nv.ClaimOwnership();
         float before = TotalVolume(best);
         if (!DebugEmpty(best)) { if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt: returns \"could not empty it (not the owner yet - try again)\" (line 186) - inputs (p={p})"); return "could not empty it (not the owner yet - try again)"; }
-        { var returnedAt187 = "emptied '" + best.name + "' @ " + best.transform.position.ToString("0") + ": " + before.ToString("0.00") + " m3 removed (remove the empty pool with dtp cleanpools small)"; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt: returns {returnedAt187} (line 187)"); return returnedAt187; }
+        { var emptyPumpPoolAt = "emptied '" + best.name + "' @ " + best.transform.position.ToString("0") + ": " + before.ToString("0.00") + " m3 removed (remove the empty pool with dtp cleanpools small)"; if (RuleLog.IsOn()) ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt: returns {emptyPumpPoolAt} (line 187)"); return emptyPumpPoolAt; }
     }
 
     /// Makes every loaded volume of this liquid rebuild its mesh (PoolMesh settings changed). Same flag the drain / deposit code sets after a depth change.

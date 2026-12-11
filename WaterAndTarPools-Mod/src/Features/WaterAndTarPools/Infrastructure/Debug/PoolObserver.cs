@@ -49,7 +49,7 @@ internal static class PoolObserver
             sb.Append(" SNAPSHOT_INVALID reason=\"").Append(s.InvalidReason).Append("\"");
             Out(sb.ToString());
             r.Last = s; r.PouredAtLast = r.Poured;
-            { var returnedAt52 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Obs.Sample: returns {returnedAt52} (line 52)"); return returnedAt52; }
+            { var sampleResult = s; if (RuleLog.IsOn()) ModLog.Verbose($"Obs.Sample: returns {sampleResult} (line 52)"); return sampleResult; }
         }
         long own, zdo; int bytes, hash;
         PoolDebug.Revisions(r.V, out own, out zdo, out bytes, out hash);
@@ -77,7 +77,7 @@ internal static class PoolObserver
         sb.Append(ev);
         Out(sb.ToString());
         r.Last = s; r.PouredAtLast = r.Poured;
-        { var returnedAt80 = s; if (RuleLog.IsOn()) ModLog.Verbose($"Obs.Sample: returns {returnedAt80} (line 80)"); return returnedAt80; }
+        { var sampleValue = s; if (RuleLog.IsOn()) ModLog.Verbose($"Obs.Sample: returns {sampleValue} (line 80)"); return sampleValue; }
     }
 
     /// Sum of the volumes of every loaded water pool with a valid grid (m3): liquid that moved into another pool still shows up here.
@@ -87,6 +87,6 @@ internal static class PoolObserver
         double sum = 0d;
         foreach (var v in TarPits.All)
             if (v != null && v.m_liquidType == LiquidType.Water && TarPoolDiagnostics.GridIsValid(v)) sum += TarPits.TotalVolume(v);
-        { var returnedAt90 = (float)sum; if (RuleLog.IsOn()) ModLog.Verbose($"Obs.AllWater: returns {returnedAt90} (line 90)"); return returnedAt90; }
+        { var allWater = (float)sum; if (RuleLog.IsOn()) ModLog.Verbose($"Obs.AllWater: returns {allWater} (line 90)"); return allWater; }
     }
 }

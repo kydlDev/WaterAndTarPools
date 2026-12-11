@@ -77,7 +77,7 @@ internal static partial class PoolJump
             }
         }
         if (n > 0) { dir.y = 0f; dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.zero; }
-        { var returnedAt80 = n; if (RuleLog.IsOn()) ModLog.Every("PoolJump.DryAround:80", 2d, $"PoolJump.DryAround: returns {returnedAt80} (line 80)"); return returnedAt80; }
+        { var dryAround = n; if (RuleLog.IsOn()) ModLog.Every("PoolJump.DryAround:80", 2d, $"PoolJump.DryAround: returns {dryAround} (line 80)"); return dryAround; }
     }
 
     /// After the game's motion step of the local player: keeps the upward speed at what reaches the target height. Returns 1 while lifting.

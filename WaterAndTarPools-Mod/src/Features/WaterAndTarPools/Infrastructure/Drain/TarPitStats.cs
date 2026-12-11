@@ -35,7 +35,7 @@ internal static class TarPitStats
         if (RuleLog.IsOn()) ModLog.Every("Budget.BudgetOf", 2d, $"Budget.BudgetOf(v={v})");
         Budget b;
         if (!Budgets.TryGetValue(v, out b)) Budgets[v] = b = new Budget();
-        { var returnedAt38 = b; if (RuleLog.IsOn()) ModLog.Every("Budget.BudgetOf:38", 2d, $"Budget.BudgetOf: returns {returnedAt38} (line 38)"); return returnedAt38; }
+        { var budgetOf = b; if (RuleLog.IsOn()) ModLog.Every("Budget.BudgetOf:38", 2d, $"Budget.BudgetOf: returns {budgetOf} (line 38)"); return budgetOf; }
     }
 
     internal static string BudgetText(LiquidVolume v)
@@ -90,6 +90,6 @@ internal static class TarPitStats
             var o = v.transform.position; float dx = o.x - p.x, dz = o.z - p.z, dd = dx * dx + dz * dz;
             if (dd < bd) { bd = dd; best = v; }
         }
-        { var returnedAt93 = best; if (RuleLog.IsOn()) ModLog.Verbose($"PoolStats.Nearest: returns {returnedAt93} (line 93)"); return returnedAt93; }
+        { var nearest = best; if (RuleLog.IsOn()) ModLog.Verbose($"PoolStats.Nearest: returns {nearest} (line 93)"); return nearest; }
     }
 }

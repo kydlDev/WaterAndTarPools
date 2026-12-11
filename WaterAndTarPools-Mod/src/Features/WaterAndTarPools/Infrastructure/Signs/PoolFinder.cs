@@ -64,7 +64,7 @@ internal static class PoolFinder
                 {
                     float a = i * Mathf.PI * 2f / Dirs;
                     float dep = DepthAt(v, d, p + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r));
-                    if (dep > Wet) { depth = dep; { var returnedAt67 = r; if (RuleLog.IsOn()) ModLog.Every("PoolFinder.Distance:67", 2d, $"PoolFinder.Distance: returns {returnedAt67} (line 67)"); return returnedAt67; } }
+                    if (dep > Wet) { depth = dep; { var distanceResult = r; if (RuleLog.IsOn()) ModLog.Every("PoolFinder.Distance:67", 2d, $"PoolFinder.Distance: returns {distanceResult} (line 67)"); return distanceResult; } }
                 }
         }
         { if (RuleLog.IsOn()) ModLog.Every("PoolFinder.Distance:70", 2d, $"PoolFinder.Distance: returns -1f (line 70) - inputs (v={v}, p={p}, reach={reach})"); return -1f; }
@@ -74,7 +74,7 @@ internal static class PoolFinder
     {
         if (RuleLog.IsOn()) ModLog.Every("PoolFinder.DepthAt", 2d, $"PoolFinder.DepthAt(v={v}, d={d}, w={w})");
         var g = TarPits.ToGrid(v, w);
-        { var returnedAt77 = TarPits.InGrid(v, g) ? TarPits.DepthAt(v, d, g.x, g.y) : 0f; if (RuleLog.IsOn()) ModLog.Every("PoolFinder.DepthAt:77", 2d, $"PoolFinder.DepthAt: returns {returnedAt77} (line 77)"); return returnedAt77; }
+        { var depthAt = TarPits.InGrid(v, g) ? TarPits.DepthAt(v, d, g.x, g.y) : 0f; if (RuleLog.IsOn()) ModLog.Every("PoolFinder.DepthAt:77", 2d, $"PoolFinder.DepthAt: returns {depthAt} (line 77)"); return depthAt; }
     }
 
     /// "tar" / "water" for the sign's ZDO (the pool menu greys out the water style of tar pools), "" = no pool.

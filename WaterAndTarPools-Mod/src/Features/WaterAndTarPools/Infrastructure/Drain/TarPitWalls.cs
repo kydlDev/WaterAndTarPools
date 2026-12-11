@@ -25,7 +25,7 @@ internal static class TarPitWalls
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"TarPitWalls.WallCellCount(v={v})");
         WallMemo m;
-        { var returnedAt28 = Memos.TryGetValue(v, out m) ? m.Cells.Count : 0; if (RuleLog.IsOn()) ModLog.Verbose($"TarPitWalls.WallCellCount: returns {returnedAt28} (line 28)"); return returnedAt28; }
+        { var wallCellCount = Memos.TryGetValue(v, out m) ? m.Cells.Count : 0; if (RuleLog.IsOn()) ModLog.Verbose($"TarPitWalls.WallCellCount: returns {wallCellCount} (line 28)"); return wallCellCount; }
     }
 
     // --- stale ground heights: tar floating over a hole that was dug deeper -------------------------------------------------
@@ -113,7 +113,7 @@ internal static class TarPitWalls
     static WallMemo MemoOf(LiquidVolume v)
     {
         WallMemo m;
-        if (Memos.TryGetValue(v, out m)) { var returnedAt116 = m; if (RuleLog.IsOn()) ModLog.Every("WallMemo.MemoOf:116", 2d, $"WallMemo.MemoOf: returns {returnedAt116} (line 116)"); return returnedAt116; }
+        if (Memos.TryGetValue(v, out m)) { var memoOf = m; if (RuleLog.IsOn()) ModLog.Every("WallMemo.MemoOf:116", 2d, $"WallMemo.MemoOf: returns {memoOf} (line 116)"); return memoOf; }
         m = new WallMemo { GraceUntil = Time.time + WallGraceSeconds };
         Memos[v] = m;
         try
@@ -160,11 +160,11 @@ internal static class TarPitWalls
     {
         if (RuleLog.IsOn()) ModLog.Every("WallMemo.IsWallCollider", 2d, $"WallMemo.IsWallCollider(c={c})");
         bool ok;
-        if (WallOk.TryGetValue(c, out ok)) { var returnedAt162 = ok; if (RuleLog.IsOn()) ModLog.Every("WallMemo.IsWallCollider:162", 2d, $"WallMemo.IsWallCollider: returns {returnedAt162} (line 162)"); return returnedAt162; }
+        if (WallOk.TryGetValue(c, out ok)) { var isWallCollider = ok; if (RuleLog.IsOn()) ModLog.Every("WallMemo.IsWallCollider:162", 2d, $"WallMemo.IsWallCollider: returns {isWallCollider} (line 162)"); return isWallCollider; }
         ok = !c.isTrigger && c.GetComponentInParent<DtpPiece>() == null && c.GetComponentInParent<Character>() == null &&
              c.GetComponentInParent<ItemDrop>() == null && c.GetComponentInParent<LiquidVolume>() == null;
         WallOk[c] = ok;
-        { var returnedAt166 = ok; if (RuleLog.IsOn()) ModLog.Every("WallMemo.IsWallCollider:166", 2d, $"WallMemo.IsWallCollider: returns {returnedAt166} (line 166)"); return returnedAt166; }
+        { var isWallColliderResult = ok; if (RuleLog.IsOn()) ModLog.Every("WallMemo.IsWallCollider:166", 2d, $"WallMemo.IsWallCollider: returns {isWallColliderResult} (line 166)"); return isWallColliderResult; }
     }
 
     internal static void ApplyWalls(LiquidVolume v)

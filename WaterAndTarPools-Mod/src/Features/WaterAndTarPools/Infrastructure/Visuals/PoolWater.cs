@@ -99,7 +99,7 @@ internal static partial class PoolWater
     public static Material ClearLook(Material tar)
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"PoolWater.ClearLook(tar={tar})");
-        if (_clear != null) { var returnedAt102 = _clear; if (RuleLog.IsOn()) ModLog.Verbose($"PoolWater.ClearLook: returns {returnedAt102} (line 102)"); return returnedAt102; }
+        if (_clear != null) { var clearLook = _clear; if (RuleLog.IsOn()) ModLog.Verbose($"PoolWater.ClearLook: returns {clearLook} (line 102)"); return clearLook; }
         var tint = new Color(0.20f, 0.50f, 0.62f, 0.38f);
         Material m = null;
         var sh = Shader.Find("Standard");
@@ -129,7 +129,7 @@ internal static partial class PoolWater
         m.name = "DTP_WaterClear";
         m.color = tint;
         Object.DontDestroyOnLoad(m);
-        { var returnedAt132 = _clear = m; if (RuleLog.IsOn()) ModLog.Verbose($"PoolWater.ClearLook: returns {returnedAt132} (line 132)"); return returnedAt132; }
+        { var clearLookResult = _clear = m; if (RuleLog.IsOn()) ModLog.Verbose($"PoolWater.ClearLook: returns {clearLookResult} (line 132)"); return clearLookResult; }
     }
 
     // --- the game's ocean ---------------------------------------------------------------------------------------------
@@ -138,7 +138,7 @@ internal static partial class PoolWater
         try
         {
             var list = PInstances != null ? PInstances.GetValue(null, null) as System.Collections.IEnumerable : null;
-            if (list == null) { var returnedAt141 = FromLoadedMaterials(); if (RuleLog.IsOn()) ModLog.Every("PoolWater.BuildVanilla:141", 2d, $"PoolWater.BuildVanilla: returns {returnedAt141} (line 141)"); return returnedAt141; }
+            if (list == null) { var buildVanilla = FromLoadedMaterials(); if (RuleLog.IsOn()) ModLog.Every("PoolWater.BuildVanilla:141", 2d, $"PoolWater.BuildVanilla: returns {buildVanilla} (line 141)"); return buildVanilla; }
             foreach (var o in list)
             {
                 var wv = o as WaterVolume;
@@ -193,7 +193,7 @@ internal static partial class PoolWater
     static Material StyleMaterial(WaterStyleOption style)
     {
         Material m;
-        if (StyleMats.TryGetValue(style, out m) && m != null) { var returnedAt196 = m; if (RuleLog.IsOn()) ModLog.Every("PoolWater.StyleMaterial:196", 2d, $"PoolWater.StyleMaterial: returns {returnedAt196} (line 196)"); return returnedAt196; }
+        if (StyleMats.TryGetValue(style, out m) && m != null) { var styleMaterial = m; if (RuleLog.IsOn()) ModLog.Every("PoolWater.StyleMaterial:196", 2d, $"PoolWater.StyleMaterial: returns {styleMaterial} (line 196)"); return styleMaterial; }
         if (StyleMissing.Contains(style)) { if (RuleLog.IsOn()) ModLog.Every("PoolWater.StyleMaterial:197", 2d, $"PoolWater.StyleMaterial: returns null (line 197) - inputs (style={style})"); return null; }
         string asset = "assets/materials/water/dtp_water_" + style.ToString().ToLowerInvariant() + ".mat";
         try
@@ -222,9 +222,9 @@ internal static partial class PoolWater
         if (style != WaterStyleOption.Game)
         {
             var sm = StyleMaterial(style);
-            if (sm != null) { var returnedAt225 = sm; if (RuleLog.IsOn()) ModLog.Every("PoolWater.Current:225", 2d, $"PoolWater.Current: returns {returnedAt225} (line 225)"); return returnedAt225; }
+            if (sm != null) { var current = sm; if (RuleLog.IsOn()) ModLog.Every("PoolWater.Current:225", 2d, $"PoolWater.Current: returns {current} (line 225)"); return current; }
         }
-        { var returnedAt227 = GameWater(); if (RuleLog.IsOn()) ModLog.Every("PoolWater.Current:227", 2d, $"PoolWater.Current: returns {returnedAt227} (line 227)"); return returnedAt227; }
+        { var gameWater = GameWater(); if (RuleLog.IsOn()) ModLog.Every("PoolWater.Current:227", 2d, $"PoolWater.Current: returns {gameWater} (line 227)"); return gameWater; }
     }
 
     static Material GameWater()
@@ -244,9 +244,9 @@ internal static partial class PoolWater
         if (_vanilla != null)
         {
             if (_configuredGen != _gen) { Configure(_vanilla); _configuredGen = _gen; }
-            { var returnedAt247 = _vanilla; if (RuleLog.IsOn()) ModLog.Every("PoolWater.GameWater:247", 2d, $"PoolWater.GameWater: returns {returnedAt247} (line 247)"); return returnedAt247; }
+            { var gameWater = _vanilla; if (RuleLog.IsOn()) ModLog.Every("PoolWater.GameWater:247", 2d, $"PoolWater.GameWater: returns {gameWater} (line 247)"); return gameWater; }
         }
-        { var returnedAt249 = _clear; if (RuleLog.IsOn()) ModLog.Every("PoolWater.GameWater:249", 2d, $"PoolWater.GameWater: returns {returnedAt249} (line 249)"); return returnedAt249; }
+        { var gameWaterResult = _clear; if (RuleLog.IsOn()) ModLog.Every("PoolWater.GameWater:249", 2d, $"PoolWater.GameWater: returns {gameWaterResult} (line 249)"); return gameWaterResult; }
     }
 
     // `_WaterTime` is what makes the ripples move; the game only feeds the materials of its own WaterVolumes

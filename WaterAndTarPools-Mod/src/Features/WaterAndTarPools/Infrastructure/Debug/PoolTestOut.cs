@@ -29,7 +29,7 @@ internal static class PoolTestOut
         var d = DrainTarPit.ModSettings.TestOutDir.Value;
         try
         {
-            if (!string.IsNullOrEmpty(d)) { Directory.CreateDirectory(d); { var returnedAt32 = d; if (RuleLog.IsOn()) ModLog.Every("PoolTestOut.OutDir:32", 2d, $"PoolTestOut.OutDir: returns {returnedAt32} (line 32)"); return returnedAt32; } }
+            if (!string.IsNullOrEmpty(d)) { Directory.CreateDirectory(d); { var outDir = d; if (RuleLog.IsOn()) ModLog.Every("PoolTestOut.OutDir:32", 2d, $"PoolTestOut.OutDir: returns {outDir} (line 32)"); return outDir; } }
         }
         catch (System.Exception e) { ModLog.Warn("ptest: cannot use TestOutDir '" + d + "': " + e.Message); }
         return BepInEx.Paths.ConfigPath;
@@ -87,11 +87,11 @@ internal static class PoolTestOut
             using (var sha = System.Security.Cryptography.SHA256.Create())
             using (var stream = File.OpenRead(path))
                 hash = System.BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
-            { var returnedAt89 = "runtimeDll path=\"" + path + "\" version=" + version + " bytes=" + info.Length + " modified=" + info.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss", Inv) + " sha256=" + hash; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.RuntimeDllLine: returns {returnedAt89} (line 89)"); return returnedAt89; }
+            { var runtimeDllLine = "runtimeDll path=\"" + path + "\" version=" + version + " bytes=" + info.Length + " modified=" + info.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss", Inv) + " sha256=" + hash; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.RuntimeDllLine: returns {runtimeDllLine} (line 89)"); return runtimeDllLine; }
         }
         catch (System.Exception e)
         {
-            { var returnedAt93 = "runtimeDll path=\"" + path + "\" version=" + version + " fingerprintError=" + e.GetType().Name + ": " + e.Message; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.RuntimeDllLine: returns {returnedAt93} (line 93)"); return returnedAt93; }
+            { var runtimeDllLineResult = "runtimeDll path=\"" + path + "\" version=" + version + " fingerprintError=" + e.GetType().Name + ": " + e.Message; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.RuntimeDllLine: returns {runtimeDllLineResult} (line 93)"); return runtimeDllLineResult; }
         }
     }
 
@@ -120,6 +120,6 @@ internal static class PoolTestOut
             float distance = (v.transform.position - p).sqrMagnitude;
             if (distance < bestDistance) { bestDistance = distance; best = v; }
         }
-        { var returnedAt122 = best; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.NearestPool: returns {returnedAt122} (line 122)"); return returnedAt122; }
+        { var nearestPool = best; if (RuleLog.IsOn()) ModLog.Verbose($"PoolTestOut.NearestPool: returns {nearestPool} (line 122)"); return nearestPool; }
     }
 }

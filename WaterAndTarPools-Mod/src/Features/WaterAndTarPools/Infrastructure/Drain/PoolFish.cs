@@ -78,7 +78,7 @@ internal static partial class PoolFish
         string pool; float floor;
         if (!PoolSurface(new Vector3(x, surfaceHint, z), out surface, out pool)) { if (RuleLog.IsOn()) ModLog.Every("State.PoolDepth:79", 2d, $"State.PoolDepth: returns -1f (line 79) - inputs (x={x}, z={z}, surfaceHint={surfaceHint})"); return -1f; }
         if (ZoneSystem.instance == null || !ZoneSystem.instance.GetSolidHeight(new Vector3(x, surface, z), out floor, 1)) { if (RuleLog.IsOn()) ModLog.Every("State.PoolDepth:80", 2d, $"State.PoolDepth: returns -1f (line 80) - inputs (x={x}, z={z}, surfaceHint={surfaceHint})"); return -1f; }  // ray from 1 m over the surface: hoses / roofs above do not count
-        { var returnedAt81 = surface - floor; if (RuleLog.IsOn()) ModLog.Every("State.PoolDepth:81", 2d, $"State.PoolDepth: returns {returnedAt81} (line 81)"); return returnedAt81; }
+        { var poolDepth = surface - floor; if (RuleLog.IsOn()) ModLog.Every("State.PoolDepth:81", 2d, $"State.PoolDepth: returns {poolDepth} (line 81)"); return poolDepth; }
     }
 
     /// A swim target in the pool for this fish (the game's rules, the pool's depth). Expected outcome: true exactly when the fish has a target
@@ -87,7 +87,7 @@ internal static partial class PoolFish
     {
         if (RuleLog.IsOn()) ModLog.Every("State.PickTarget", 2d, $"State.PickTarget(f={f}, st={st}, timeNow={timeNow})");
         st.WaypointTries++;
-        if (IsJumping(f)) { st.LastTry = "jumping"; { var returnedAt90 = HaveWaypoint(f) && Waypoint(f) == st.OurTarget; if (RuleLog.IsOn()) ModLog.Every("State.PickTarget:90", 2d, $"State.PickTarget: returns {returnedAt90} (line 90)"); return returnedAt90; } }
+        if (IsJumping(f)) { st.LastTry = "jumping"; { var haveWaypoint = HaveWaypoint(f) && Waypoint(f) == st.OurTarget; if (RuleLog.IsOn()) ModLog.Every("State.PickTarget:90", 2d, $"State.PickTarget: returns {haveWaypoint} (line 90)"); return haveWaypoint; } }
         var pos = f.transform.position; var spawn = SpawnPoint(f);
         for (int i = 0; i < TargetTries; i++)
         {
@@ -103,10 +103,10 @@ internal static partial class PoolFish
             SwimTimer(f) = Random.Range(f.m_wpDurationMin, f.m_wpDurationMax);
             BlockChange(f) = timeNow + Random.Range(f.m_blockChangeDurationMin, f.m_blockChangeDurationMax);
             st.OurTarget = wp; st.WaypointOk++;
-            { var returnedAt106 = HaveWaypoint(f) && Waypoint(f) == st.OurTarget; if (RuleLog.IsOn()) ModLog.Every("State.PickTarget:106", 2d, $"State.PickTarget: returns {returnedAt106} (line 106)"); return returnedAt106; }
+            { var pickTarget = HaveWaypoint(f) && Waypoint(f) == st.OurTarget; if (RuleLog.IsOn()) ModLog.Every("State.PickTarget:106", 2d, $"State.PickTarget: returns {pickTarget} (line 106)"); return pickTarget; }
         }
         HaveWaypoint(f) = false;                                      // an old / foreign target would lead out of the water: hold still instead
-        { var returnedAt109 = HaveWaypoint(f); if (RuleLog.IsOn()) ModLog.Every("State.PickTarget:109", 2d, $"State.PickTarget: returns {returnedAt109} (line 109)"); return returnedAt109; }
+        { var pickTargetResult = HaveWaypoint(f); if (RuleLog.IsOn()) ModLog.Every("State.PickTarget:109", 2d, $"State.PickTarget: returns {pickTargetResult} (line 109)"); return pickTargetResult; }
     }
 
     // T-45 (log 20:15): even with RandomizeWaypoint patched, the fish's own update kept calling the game's original (its targets had the spawn
@@ -161,9 +161,9 @@ internal static partial class PoolFish
             else if (s >= p.y - AboveSurface && s > jumpS) { jumpS = s; jump = v; } // the fish is a little above this surface (a jump)
         }
         if (best == null && jump != null) { best = jump; bestS = jumpS; }
-        if (best == null) { var returnedAt164 = best != null; if (RuleLog.IsOn()) ModLog.Every("State.PoolSurface:164", 2d, $"State.PoolSurface: returns {returnedAt164} (line 164)"); return returnedAt164; }
+        if (best == null) { var poolSurface = best != null; if (RuleLog.IsOn()) ModLog.Every("State.PoolSurface:164", 2d, $"State.PoolSurface: returns {poolSurface} (line 164)"); return poolSurface; }
         surface = bestS; pool = best.name;
-        { var returnedAt166 = best != null; if (RuleLog.IsOn()) ModLog.Every("State.PoolSurface:166", 2d, $"State.PoolSurface: returns {returnedAt166} (line 166)"); return returnedAt166; }
+        { var poolSurfaceResult = best != null; if (RuleLog.IsOn()) ModLog.Every("State.PoolSurface:166", 2d, $"State.PoolSurface: returns {poolSurfaceResult} (line 166)"); return poolSurfaceResult; }
     }
 
     // T-61 (user: "is there a way to block fishes from going through the walls of pool and landing outside? also from jumping out of the pool"):
@@ -239,7 +239,7 @@ internal static partial class PoolFish
                 float surface, depth = PoolDepth(q.x, q.z, surfaceHint, out surface);
                 if (depth < 0.2f) continue;
                 at = new Vector3(q.x, surface - Mathf.Min(1f, depth * 0.5f), q.z);
-                { var returnedAt242 = r; if (RuleLog.IsOn()) ModLog.Every("State.FindWater:242", 2d, $"State.FindWater: returns {returnedAt242} (line 242)"); return returnedAt242; }
+                { var findWater = r; if (RuleLog.IsOn()) ModLog.Every("State.FindWater:242", 2d, $"State.FindWater: returns {findWater} (line 242)"); return findWater; }
             }
         { if (RuleLog.IsOn()) ModLog.Every("State.FindWater:244", 2d, $"State.FindWater: returns -1f (line 244) - inputs (p={p}, surfaceHint={surfaceHint}, radius={radius})"); return -1f; }
     }

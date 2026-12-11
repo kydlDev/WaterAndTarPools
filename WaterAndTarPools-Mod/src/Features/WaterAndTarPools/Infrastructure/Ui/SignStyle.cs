@@ -29,7 +29,7 @@ public sealed class SignStyle
         if (RuleLog.IsOn()) RuleLog.Verbose($"SignStyle.Clone: letter colours={Letters.Count}");
         var copy = new SignStyle { Font = Font, Size = Size, Bold = Bold, Italic = Italic, Underline = Underline, Strike = Strike, Upper = Upper, Align = Align, Color = Color, Spacing = Spacing };
         foreach (var kv in Letters) copy.Letters[kv.Key] = kv.Value;
-        { var returnedAt33 = copy; if (RuleLog.IsOn()) RuleLog.Verbose($"SignStyle.Clone: returns {returnedAt33} (line 33)"); return returnedAt33; }
+        { var clone = copy; if (RuleLog.IsOn()) RuleLog.Verbose($"SignStyle.Clone: returns {clone} (line 33)"); return clone; }
     }
 
     // --- text form (stored in the sign's ZDO and in the preferred-style file) ---------------------------------------
@@ -48,7 +48,7 @@ public sealed class SignStyle
         var lc = new StringBuilder();
         foreach (var kv in Letters) { if (lc.Length > 0) lc.Append(','); lc.Append(kv.Key).Append(':').Append(kv.Value); }
         Add(sb, "lc", lc.ToString());
-        { var returnedAt52 = sb.ToString(); if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Serialize:52", 2d, $"SignStyle.Serialize: returns {returnedAt52} (line 52)"); return returnedAt52; }
+        { var serialize = sb.ToString(); if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Serialize:52", 2d, $"SignStyle.Serialize: returns {serialize} (line 52)"); return serialize; }
     }
 
     static void Add(StringBuilder sb, string key, string value) { sb.Append('|').Append(key).Append('=').Append(Uri.EscapeDataString(value ?? "")); }
@@ -58,9 +58,9 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Parse", 2d, $"SignStyle.Parse(text={text}, problems={problems})");
         var s = new SignStyle();
-        if (string.IsNullOrEmpty(text)) { var returnedAt62 = s; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Parse:62", 2d, $"SignStyle.Parse: returns {returnedAt62} (line 62)"); return returnedAt62; }
+        if (string.IsNullOrEmpty(text)) { var parse = s; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Parse:62", 2d, $"SignStyle.Parse: returns {parse} (line 62)"); return parse; }
         var parts = text.Split('|');
-        if (!parts[0].StartsWith("v")) { problems?.Add("no version tag"); { var returnedAt64 = s; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Parse:64", 2d, $"SignStyle.Parse: returns {returnedAt64} (line 64)"); return returnedAt64; } }
+        if (!parts[0].StartsWith("v")) { problems?.Add("no version tag"); { var parseResult = s; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Parse:64", 2d, $"SignStyle.Parse: returns {parseResult} (line 64)"); return parseResult; } }
         for (int i = 1; i < parts.Length; i++)
         {
             int eq = parts[i].IndexOf('=');
@@ -88,7 +88,7 @@ public sealed class SignStyle
             }
         }
         s.Clamp();
-        { var returnedAt92 = s; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Parse:92", 2d, $"SignStyle.Parse: returns {returnedAt92} (line 92)"); return returnedAt92; }
+        { var parseValue = s; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Parse:92", 2d, $"SignStyle.Parse: returns {parseValue} (line 92)"); return parseValue; }
     }
 
     static void ReadLetters(SignStyle s, string val, List<string> problems)
@@ -110,9 +110,9 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Num", 2d, $"SignStyle.Num(v={v}, fallback={fallback}, problems={problems}, key={key})");
         float f;
-        if (float.TryParse(v.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out f)) { var returnedAt114 = f; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Num:114", 2d, $"SignStyle.Num: returns {returnedAt114} (line 114)"); return returnedAt114; }
+        if (float.TryParse(v.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out f)) { var num = f; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Num:114", 2d, $"SignStyle.Num: returns {num} (line 114)"); return num; }
         problems?.Add("bad number for '" + key + "': '" + v + "'");
-        { var returnedAt116 = fallback; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Num:116", 2d, $"SignStyle.Num: returns {returnedAt116} (line 116)"); return returnedAt116; }
+        { var numResult = fallback; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Num:116", 2d, $"SignStyle.Num: returns {numResult} (line 116)"); return numResult; }
     }
 
     /// "#RRGGBB" (upper case) from "#rgb", "rgb", "#rrggbb" or "rrggbb"; null when it is not a colour.
@@ -124,7 +124,7 @@ public sealed class SignStyle
         if (v.Length == 3) v = new string(new[] { v[0], v[0], v[1], v[1], v[2], v[2] });
         if (v.Length != 6) { if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Hex:126", 2d, $"SignStyle.Hex: returns null (line 126) - inputs (v={v})"); return null; }
         foreach (char ch in v) if (!Uri.IsHexDigit(ch)) { if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Hex:127", 2d, $"SignStyle.Hex: returns null (line 127) - inputs (v={v})"); return null; }
-        { var returnedAt128 = "#" + v.ToUpperInvariant(); if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Hex:128", 2d, $"SignStyle.Hex: returns {returnedAt128} (line 128)"); return returnedAt128; }
+        { var hexResult = "#" + v.ToUpperInvariant(); if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Hex:128", 2d, $"SignStyle.Hex: returns {hexResult} (line 128)"); return hexResult; }
     }
 
     /// Keeps the numbers in range (a hand-edited or old value must not make the sign unreadable).
@@ -144,10 +144,10 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn()) RuleLog.Every("SignStyle.SplitLetters", 2d, $"SignStyle.SplitLetters(name={name})");
         var list = new List<string>();
-        if (string.IsNullOrEmpty(name)) { var returnedAt148 = list; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.SplitLetters:148", 2d, $"SignStyle.SplitLetters: returns {returnedAt148} (line 148)"); return returnedAt148; }
+        if (string.IsNullOrEmpty(name)) { var splitLetters = list; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.SplitLetters:148", 2d, $"SignStyle.SplitLetters: returns {splitLetters} (line 148)"); return splitLetters; }
         var e = StringInfo.GetTextElementEnumerator(name);
         while (e.MoveNext()) list.Add((string)e.Current);
-        { var returnedAt151 = list; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.SplitLetters:151", 2d, $"SignStyle.SplitLetters: returns {returnedAt151} (line 151)"); return returnedAt151; }
+        { var splitLettersResult = list; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.SplitLetters:151", 2d, $"SignStyle.SplitLetters: returns {splitLettersResult} (line 151)"); return splitLettersResult; }
     }
 
     /// Colours from `from` to `to` over the letters first..last (inclusive). Returns the number of letters coloured.
@@ -161,7 +161,7 @@ public sealed class SignStyle
             float t = last == first ? 0f : (i - first) / (float)(last - first);
             Letters[i] = Mix(a, b, t);
         }
-        { var returnedAt165 = last - first + 1; if (RuleLog.IsOn()) RuleLog.Verbose($"SignStyle.Gradient: returns {returnedAt165} (line 165)"); return returnedAt165; }
+        { var gradient = last - first + 1; if (RuleLog.IsOn()) RuleLog.Verbose($"SignStyle.Gradient: returns {gradient} (line 165)"); return gradient; }
     }
 
     static int Channel(string hex, int k) { return Convert.ToInt32(hex.Substring(1 + k * 2, 2), 16); }
@@ -171,7 +171,7 @@ public sealed class SignStyle
         if (RuleLog.IsOn()) RuleLog.Verbose($"SignStyle.Mix(a={a}, b={b}, t={t})");
         var sb = new StringBuilder("#");
         for (int k = 0; k < 3; k++) sb.Append(((int)Math.Round(Channel(a, k) + (Channel(b, k) - Channel(a, k)) * t)).ToString("X2"));
-        { var returnedAt175 = sb.ToString(); if (RuleLog.IsOn()) RuleLog.Verbose($"SignStyle.Mix: returns {returnedAt175} (line 175)"); return returnedAt175; }
+        { var toString = sb.ToString(); if (RuleLog.IsOn()) RuleLog.Verbose($"SignStyle.Mix: returns {toString} (line 175)"); return toString; }
     }
 
     // --- rich text for the sign's TextMeshPro text (font and size are set on the text object itself) --------------------
@@ -210,7 +210,7 @@ public sealed class SignStyle
             else sb.Append(letter);
         }
         sb.Append("</color>");
-        { var returnedAt214 = sb.ToString(); if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Render:214", 2d, $"SignStyle.Render: returns {returnedAt214} (line 214)"); return returnedAt214; }
+        { var toString = sb.ToString(); if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Render:214", 2d, $"SignStyle.Render: returns {toString} (line 214)"); return toString; }
     }
 
     /// The name for a UI Toolkit label (the pool menu): the same colours, bold, italic, underline, strike and upper case; alignment, letter
@@ -236,7 +236,7 @@ public sealed class SignStyle
         if (Underline) sb.Append("</u>");
         if (Italic) sb.Append("</i>");
         if (Bold) sb.Append("</b>");
-        { var returnedAt240 = sb.ToString(); if (RuleLog.IsOn()) RuleLog.Every("SignStyle.RenderForUi:240", 2d, $"SignStyle.RenderForUi: returns {returnedAt240} (line 240)"); return returnedAt240; }
+        { var toString = sb.ToString(); if (RuleLog.IsOn()) RuleLog.Every("SignStyle.RenderForUi:240", 2d, $"SignStyle.RenderForUi: returns {toString} (line 240)"); return toString; }
     }
 
     static string Safe(string letter)
@@ -244,7 +244,7 @@ public sealed class SignStyle
         if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Safe", 2d, $"SignStyle.Safe(letter={letter})");
         if (letter == "<") { if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Safe:246", 2d, $"SignStyle.Safe: returns \"<noparse><</noparse>\" (line 246) - inputs (letter={letter})"); return "<noparse><</noparse>"; }
         if (letter == ">") { if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Safe:247", 2d, $"SignStyle.Safe: returns \"<noparse>></noparse>\" (line 247) - inputs (letter={letter})"); return "<noparse>></noparse>"; }
-        { var returnedAt248 = letter; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Safe:248", 2d, $"SignStyle.Safe: returns {returnedAt248} (line 248)"); return returnedAt248; }
+        { var safe = letter; if (RuleLog.IsOn()) RuleLog.Every("SignStyle.Safe:248", 2d, $"SignStyle.Safe: returns {safe} (line 248)"); return safe; }
     }
 
     /// Short form for the debug log.

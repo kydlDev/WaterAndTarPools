@@ -86,7 +86,7 @@ internal static class PoolSignPiece
             if (n == 0) b = one; else b.Encapsulate(one);
             n++;
         }
-        { var returnedAt89 = n; if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPiece.MeshBounds: returns {returnedAt89} (line 89)"); return returnedAt89; }
+        { var meshBounds = n; if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPiece.MeshBounds: returns {meshBounds} (line 89)"); return meshBounds; }
     }
 
     static Bounds Corners(Bounds mb, Matrix4x4 m)
@@ -98,7 +98,7 @@ internal static class PoolSignPiece
             var p = new Vector3((i & 1) == 0 ? mb.min.x : mb.max.x, (i & 2) == 0 ? mb.min.y : mb.max.y, (i & 4) == 0 ? mb.min.z : mb.max.z);
             r.Encapsulate(m.MultiplyPoint3x4(p));
         }
-        { var returnedAt101 = r; if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPiece.Corners: returns {returnedAt101} (line 101)"); return returnedAt101; }
+        { var corners = r; if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPiece.Corners: returns {corners} (line 101)"); return corners; }
     }
 
     /// The post: the tallest mesh of the game's wood_pole (its log; the snow cap and the broken version are skipped), copied with its own

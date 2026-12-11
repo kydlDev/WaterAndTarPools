@@ -40,14 +40,14 @@ internal static class TarPitLedger
         if (RuleLog.IsOn()) ModLog.Every("Book.Of", 2d, $"Book.Of(v={v})");
         Book b;
         if (!Books.TryGetValue(v, out b)) Books[v] = b = new Book();
-        { var returnedAt43 = b; if (RuleLog.IsOn()) ModLog.Every("Book.Of:43", 2d, $"Book.Of: returns {returnedAt43} (line 43)"); return returnedAt43; }
+        { var ofResult = b; if (RuleLog.IsOn()) ModLog.Every("Book.Of:43", 2d, $"Book.Of: returns {ofResult} (line 43)"); return ofResult; }
     }
 
     internal static bool Active(LiquidVolume v)
     {
         if (RuleLog.IsOn()) ModLog.Every("Book.Active", 2d, $"Book.Active(v={v})");
         Book b;
-        { var returnedAt50 = v != null && Books.TryGetValue(v, out b) && Time.time - b.LastDeposit < ActiveSeconds; if (RuleLog.IsOn()) ModLog.Every("Book.Active:50", 2d, $"Book.Active: returns {returnedAt50} (line 50)"); return returnedAt50; }
+        { var activeResult = v != null && Books.TryGetValue(v, out b) && Time.time - b.LastDeposit < ActiveSeconds; if (RuleLog.IsOn()) ModLog.Every("Book.Active:50", 2d, $"Book.Active: returns {activeResult} (line 50)"); return activeResult; }
     }
 
     static string F(float x) { return x.ToString("0.000", CultureInfo.InvariantCulture); }
@@ -116,7 +116,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.StageDelta(v={v}, stage={stage})");
         Book b; double d;
-        { var returnedAt119 = v != null && Books.TryGetValue(v, out b) && b.StageDelta.TryGetValue(stage, out d) ? d : 0.0; if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.StageDelta: returns {returnedAt119} (line 119)"); return returnedAt119; }
+        { var stageDelta = v != null && Books.TryGetValue(v, out b) && b.StageDelta.TryGetValue(stage, out d) ? d : 0.0; if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.StageDelta: returns {stageDelta} (line 119)"); return stageDelta; }
     }
 
     internal static void Tick(LiquidVolume v)
@@ -148,9 +148,9 @@ internal static class TarPitLedger
         if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.LinesSince(v={v}, since={since})");
         var list = new List<string>();
         Book b;
-        if (v == null || !Books.TryGetValue(v, out b)) { var returnedAt151 = list; if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.LinesSince: returns {returnedAt151} (line 151)"); return returnedAt151; }
+        if (v == null || !Books.TryGetValue(v, out b)) { var linesSince = list; if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.LinesSince: returns {linesSince} (line 151)"); return linesSince; }
         foreach (var kv in b.Lines) if (kv.Key >= since) list.Add("t=" + kv.Key.ToString("0.00", CultureInfo.InvariantCulture) + " " + kv.Value);
-        { var returnedAt153 = list; if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.LinesSince: returns {returnedAt153} (line 153)"); return returnedAt153; }
+        { var linesSinceResult = list; if (RuleLog.IsOn()) ModLog.Verbose($"StrokeAmounts.LinesSince: returns {linesSinceResult} (line 153)"); return linesSinceResult; }
     }
 
     /// Patch_OnDestroy: a pool that disappears while it is being measured is a stage of its own (pool replacement / unload, step 10).
