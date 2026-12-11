@@ -74,7 +74,7 @@ internal static partial class PoolMesh
         if (_fix == null || _fix.Length < n) { if (RuleLog.IsOn()) ModLog.Every("PoolMesh.Explain:74", 2d, $"PoolMesh.Explain: returns null (line 74) - inputs (v={v}, d={d}, h={h})"); return null; }
         var copy = new float[n];
         System.Array.Copy(_fix, copy, n);
-        { var returnedAt77 = copy; if (RuleLog.IsOn()) ModLog.Every("PoolMesh.Explain:77", 2d, $"PoolMesh.Explain: returns {returnedAt77} (line 77)"); return returnedAt77; }
+        { var explain = copy; if (RuleLog.IsOn()) ModLog.Every("PoolMesh.Explain:77", 2d, $"PoolMesh.Explain: returns {explain} (line 77)"); return explain; }
     }
 
     static void Build(LiquidVolume v, List<float> d, List<float> h)

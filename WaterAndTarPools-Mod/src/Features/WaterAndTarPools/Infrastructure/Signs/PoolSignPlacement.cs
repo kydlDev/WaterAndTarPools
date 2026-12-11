@@ -53,7 +53,7 @@ internal static class PoolSignPlacement
         FStatus.SetValue(p, System.Enum.ToObject(FStatus.FieldType, StatusInvalid));
         if (MGhostValid != null) MGhostValid.Invoke(p, new object[] { false });
         _blocked = reason;
-        { var returnedAt56 = reason; if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPlacement.Check: returns {returnedAt56} (line 56)"); return returnedAt56; }
+        { var check = reason; if (RuleLog.IsOn()) ModLog.Verbose($"PoolSignPlacement.Check: returns {check} (line 56)"); return check; }
     }
 
     /// Before the game tries to place a piece: says why a pool sign is refused (the game itself only says "invalid placement").

@@ -26,7 +26,7 @@ internal static class SignFonts
     {
         if (RuleLog.IsOn()) ModLog.Every("SignFonts.All", 2d, $"SignFonts.All: cached names={Names.Count}");
         if (Names.Count == 0) Refresh();
-        { var returnedAt29 = Names; if (RuleLog.IsOn()) ModLog.Every("SignFonts.All:29", 2d, $"SignFonts.All: returns {returnedAt29} (line 29)"); return returnedAt29; }
+        { var allResult = Names; if (RuleLog.IsOn()) ModLog.Every("SignFonts.All:29", 2d, $"SignFonts.All: returns {allResult} (line 29)"); return allResult; }
     }
 
     internal static int Refresh()
@@ -40,7 +40,7 @@ internal static class SignFonts
         Names.Sort(System.StringComparer.OrdinalIgnoreCase);
         ModLog.Verbose("SignFonts: " + Names.Count + " TextMeshPro font(s) loaded: " + string.Join(", ", Names));
         if (_reported++ == 0) ReportEmoji();
-        { var returnedAt43 = Names.Count; if (RuleLog.IsOn()) ModLog.Every("SignFonts.Refresh:43", 2d, $"SignFonts.Refresh: returns {returnedAt43} (line 43)"); return returnedAt43; }
+        { var refresh = Names.Count; if (RuleLog.IsOn()) ModLog.Every("SignFonts.Refresh:43", 2d, $"SignFonts.Refresh: returns {refresh} (line 43)"); return refresh; }
     }
 
     /// T-56R (user: "force emoji display font to be their normal font"): the game's emoji font. Registered with TextMeshPro so a
@@ -111,6 +111,6 @@ internal static class SignFonts
         }
         string baseBefore = "#" + ColorUtility.ToHtmlStringRGBA(text.color);
         text.color = Color.white;
-        { var returnedAt114 = "face colour " + before + ", base colour " + baseBefore + " -> white (material '" + (m != null ? m.name : "none") + "', shader '" + (m != null && m.shader != null ? m.shader.name : "?") + "')"; if (RuleLog.IsOn()) ModLog.Every("SignFonts.NeutralFace:114", 2d, $"SignFonts.NeutralFace: returns {returnedAt114} (line 114)"); return returnedAt114; }
+        { var neutralFace = "face colour " + before + ", base colour " + baseBefore + " -> white (material '" + (m != null ? m.name : "none") + "', shader '" + (m != null && m.shader != null ? m.shader.name : "?") + "')"; if (RuleLog.IsOn()) ModLog.Every("SignFonts.NeutralFace:114", 2d, $"SignFonts.NeutralFace: returns {neutralFace} (line 114)"); return neutralFace; }
     }
 }

@@ -79,9 +79,9 @@ internal static class PoolRegistry
     static long ServerId()
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"PoolRegistry.ServerId: ZNet present={(ZNet.instance != null)}");
-        if (ZNet.instance == null || ZNet.instance.IsServer()) { var returnedAt82 = ZNet.GetUID(); if (RuleLog.IsOn()) ModLog.Verbose($"Entry.ServerId: returns {returnedAt82} (line 82)"); return returnedAt82; }
+        if (ZNet.instance == null || ZNet.instance.IsServer()) { var uID = ZNet.GetUID(); if (RuleLog.IsOn()) ModLog.Verbose($"Entry.ServerId: returns {uID} (line 82)"); return uID; }
         var p = ZNet.instance.GetServerPeer();
-        { var returnedAt84 = p != null ? p.m_uid : ZNet.GetUID(); if (RuleLog.IsOn()) ModLog.Verbose($"Entry.ServerId: returns {returnedAt84} (line 84)"); return returnedAt84; }
+        { var serverId = p != null ? p.m_uid : ZNet.GetUID(); if (RuleLog.IsOn()) ModLog.Verbose($"Entry.ServerId: returns {serverId} (line 84)"); return serverId; }
     }
 
     static void OnList(long sender, ZPackage pkg)
@@ -136,22 +136,22 @@ internal static class PoolRegistry
     {
         if (RuleLog.IsOn()) ModLog.Every("Entry.All", 2d, $"Entry.All(prefab={prefab})");
         var list = new List<ZDO>();
-        if (ZDOMan.instance == null) { var returnedAt139 = list; if (RuleLog.IsOn()) ModLog.Every("Entry.All:139", 2d, $"Entry.All: returns {returnedAt139} (line 139)"); return returnedAt139; }
+        if (ZDOMan.instance == null) { var all = list; if (RuleLog.IsOn()) ModLog.Every("Entry.All:139", 2d, $"Entry.All: returns {all} (line 139)"); return all; }
         int index = 0, guard = 0;
         while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(prefab, list, ref index) && guard++ < 100000) { }
-        { var returnedAt142 = list; if (RuleLog.IsOn()) ModLog.Every("Entry.All:142", 2d, $"Entry.All: returns {returnedAt142} (line 142)"); return returnedAt142; }
+        { var allResult = list; if (RuleLog.IsOn()) ModLog.Every("Entry.All:142", 2d, $"Entry.All: returns {allResult} (line 142)"); return allResult; }
     }
 
     /// The game's portal prefabs (everything with a TeleportWorld component), found once per session.
     static List<string> PortalPrefabs()
     {
         if (RuleLog.IsOn()) ModLog.Every("Entry.PortalPrefabs", 2d, $"PoolRegistry.PortalPrefabs: cached={(_portalPrefabs != null)}");
-        if (_portalPrefabs != null) { var returnedAt149 = _portalPrefabs; if (RuleLog.IsOn()) ModLog.Every("Entry.PortalPrefabs:149", 2d, $"Entry.PortalPrefabs: returns {returnedAt149} (line 149)"); return returnedAt149; }
+        if (_portalPrefabs != null) { var portalPrefabs = _portalPrefabs; if (RuleLog.IsOn()) ModLog.Every("Entry.PortalPrefabs:149", 2d, $"Entry.PortalPrefabs: returns {portalPrefabs} (line 149)"); return portalPrefabs; }
         _portalPrefabs = new List<string>();
         if (ZNetScene.instance != null)
             foreach (var p in ZNetScene.instance.m_prefabs)
                 if (p != null && p.GetComponent<TeleportWorld>() != null) _portalPrefabs.Add(p.name);
-        { var returnedAt154 = _portalPrefabs; if (RuleLog.IsOn()) ModLog.Every("Entry.PortalPrefabs:154", 2d, $"Entry.PortalPrefabs: returns {returnedAt154} (line 154)"); return returnedAt154; }
+        { var portalPrefabsResult = _portalPrefabs; if (RuleLog.IsOn()) ModLog.Every("Entry.PortalPrefabs:154", 2d, $"Entry.PortalPrefabs: returns {portalPrefabsResult} (line 154)"); return portalPrefabsResult; }
     }
 
     static void OnSetWorldStyle(long sender, string style)
@@ -176,7 +176,7 @@ internal static class PoolRegistry
     /// The host itself, or a peer whose platform id is in the server's admin list.
     static bool SenderIsAdmin(long sender)
     {
-        if (sender == ZNet.GetUID()) { var returnedAt179 = ZNet.instance.IsServer(); if (RuleLog.IsOn()) ModLog.Verbose($"Entry.SenderIsAdmin: returns {returnedAt179} (line 179)"); return returnedAt179; }
+        if (sender == ZNet.GetUID()) { var isServer = ZNet.instance.IsServer(); if (RuleLog.IsOn()) ModLog.Verbose($"Entry.SenderIsAdmin: returns {isServer} (line 179)"); return isServer; }
         var peer = ZNet.instance.GetPeer(sender);
         int admin = 0;
         string host = "?";

@@ -24,7 +24,7 @@ internal sealed class WaterAndTarPoolsFeature : IFeature
         bool any = (ModSettings.PoolsEnable != null && ModSettings.PoolsEnable.Value)
             || (ModSettings.EffectsEnable != null && ModSettings.EffectsEnable.Value)
             || (ModSettings.VisualsEnable != null && ModSettings.VisualsEnable.Value);
-        { var returnedAt27 = Functions.IsOn(all, any); if (RuleLog.IsOn()) ModLog.Verbose($"WaterAndTarPoolsFeature.IsEnabled: returns {returnedAt27} (line 27)"); return returnedAt27; }
+        { var isEnabled = Functions.IsOn(all, any); if (RuleLog.IsOn()) ModLog.Verbose($"WaterAndTarPoolsFeature.IsEnabled: returns {isEnabled} (line 27)"); return isEnabled; }
     }
 
     public bool Start()

@@ -30,10 +30,10 @@ internal static class WaterTint
         if (style == null)
         {
             Note("Game", body, glow, "fixed blue (" + wanted + " style" + (wanted == WaterStyleOption.Game ? "" : ", its material is not usable") + ")");
-            { var returnedAt33 = WaterStyleOption.Game; if (RuleLog.IsOn()) ModLog.Every("WaterTint.Current:33", 2d, $"WaterTint.Current: returns {returnedAt33} (line 33)"); return returnedAt33; }
+            { var current = WaterStyleOption.Game; if (RuleLog.IsOn()) ModLog.Every("WaterTint.Current:33", 2d, $"WaterTint.Current: returns {current} (line 33)"); return current; }
         }
         Derive(style, out body, out glow);
-        { var returnedAt36 = wanted; if (RuleLog.IsOn()) ModLog.Every("WaterTint.Current:36", 2d, $"WaterTint.Current: returns {returnedAt36} (line 36)"); return returnedAt36; }
+        { var currentResult = wanted; if (RuleLog.IsOn()) ModLog.Every("WaterTint.Current:36", 2d, $"WaterTint.Current: returns {currentResult} (line 36)"); return currentResult; }
     }
 
     /// T-60 (user: "water in pipe does not follow the user's style"): the style of the water one pump moves, as THIS player sees the pools:
@@ -57,7 +57,7 @@ internal static class WaterTint
         var style = source == null && pump != null && dest.HasValue ? ForPump(pump, dest.Value) : StyleFor(source, dest);
         Color body, glow;
         var from = Current(style, out body, out glow);
-        { var returnedAt60 = new WaterColour { Key = from.ToString(), Body = body, Glow = glow }; if (RuleLog.IsOn()) ModLog.Verbose($"WaterTint.ColourFor: returns {returnedAt60} (line 60)"); return returnedAt60; }
+        { var colourFor = new WaterColour { Key = from.ToString(), Body = body, Glow = glow }; if (RuleLog.IsOn()) ModLog.Verbose($"WaterTint.ColourFor: returns {colourFor} (line 60)"); return colourFor; }
     }
 
     /// StyleFor a pump: its strainer tip (followed through the intake hoses) and the nozzle position.
@@ -79,7 +79,7 @@ internal static class WaterTint
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"WaterTint.WaterPoolAt(p={p})");
         LiquidVolume v; float depth, surface;
-        { var returnedAt82 = TarPits.TrySample(p, out v, out depth, out surface, LiquidType.Water) && TarPits.IsPumpPool(v) ? v : null; if (RuleLog.IsOn()) ModLog.Verbose($"WaterTint.WaterPoolAt: returns {returnedAt82} (line 82)"); return returnedAt82; }
+        { var waterPoolAt = TarPits.TrySample(p, out v, out depth, out surface, LiquidType.Water) && TarPits.IsPumpPool(v) ? v : null; if (RuleLog.IsOn()) ModLog.Verbose($"WaterTint.WaterPoolAt: returns {waterPoolAt} (line 82)"); return waterPoolAt; }
     }
 
     /// The colour a short look into the style's water gives: light that went through 1 m of it (absorption) plus its own scattered colour,

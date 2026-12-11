@@ -52,7 +52,7 @@ internal static class PoolMenu
         var list = new List<KyChoice>();
         if (withEmpty) list.Add(new KyChoice("", emptyText));
         foreach (var s in Styles) list.Add(new KyChoice(s, StyleName(s)));
-        { var returnedAt55 = list; if (RuleLog.IsOn()) ModLog.Every("PoolMenu.Choices:55", 2d, $"PoolMenu.Choices: returns {returnedAt55} (line 55)"); return returnedAt55; }
+        { var choices = list; if (RuleLog.IsOn()) ModLog.Every("PoolMenu.Choices:55", 2d, $"PoolMenu.Choices: returns {choices} (line 55)"); return choices; }
     }
 
     /// The tab's page: the world style, then one table row per named pool.
@@ -82,8 +82,8 @@ internal static class PoolMenu
         list.Value(Loc.T("wtp_ui_pools_count", pools.Count.ToString()), "");
         list.Button(Loc.T("wtp_ui_refresh"), Refresh);
         list.Note(Loc.T("wtp_ui_pools_note"));
-        if (Waiting && pools.Count == 0) { list.Note(Loc.T("wtp_ui_pools_loading")); { var returnedAt85 = page; if (RuleLog.IsOn()) ModLog.Every("PoolMenu.Build:85", 2d, $"PoolMenu.Build: returns {returnedAt85} (line 85)"); return returnedAt85; } }
-        if (pools.Count == 0) { list.Note(Loc.T("wtp_ui_pools_none")); { var returnedAt86 = page; if (RuleLog.IsOn()) ModLog.Every("PoolMenu.Build:86", 2d, $"PoolMenu.Build: returns {returnedAt86} (line 86)"); return returnedAt86; } }
+        if (Waiting && pools.Count == 0) { list.Note(Loc.T("wtp_ui_pools_loading")); { var build = page; if (RuleLog.IsOn()) ModLog.Every("PoolMenu.Build:85", 2d, $"PoolMenu.Build: returns {build} (line 85)"); return build; } }
+        if (pools.Count == 0) { list.Note(Loc.T("wtp_ui_pools_none")); { var buildResult = page; if (RuleLog.IsOn()) ModLog.Every("PoolMenu.Build:86", 2d, $"PoolMenu.Build: returns {buildResult} (line 86)"); return buildResult; } }
 
         var rows = new List<IList<KyCell>>();
         string def = Loc.T("wtp_ui_style_default", StyleName(DefaultStyle));
@@ -113,7 +113,7 @@ internal static class PoolMenu
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"PoolMenu.DescribeForTest: pools received={PoolRegistry.Received.Count}");
         var page = Build();
-        { var returnedAt116 = "pools: " + PoolRegistry.Received.Count + " pool(s), " + page.Sections.Count + " section(s), admin " + IsAdmin; if (RuleLog.IsOn()) ModLog.Verbose($"PoolMenu.DescribeForTest: returns {returnedAt116} (line 116)"); return returnedAt116; }
+        { var describeForTest = "pools: " + PoolRegistry.Received.Count + " pool(s), " + page.Sections.Count + " section(s), admin " + IsAdmin; if (RuleLog.IsOn()) ModLog.Verbose($"PoolMenu.DescribeForTest: returns {describeForTest} (line 116)"); return describeForTest; }
     }
 
     static void SetWorldStyle(string style)

@@ -33,7 +33,7 @@ internal static class PoolStyles
         if (RuleLog.IsOn()) ModLog.Every("PoolStyles.World", 2d, $"PoolStyles.World: world state ready={(ZoneSystem.instance != null)}");
         string v;
         WaterStyleOption s;
-        if (ZoneSystem.instance != null && ZoneSystem.instance.GetGlobalKey(PoolRegistry.WorldKey, out v) && System.Enum.TryParse(v, true, out s)) { var returnedAt36 = s; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.World:36", 2d, $"PoolStyles.World: returns {returnedAt36} (line 36)"); return returnedAt36; }
+        if (ZoneSystem.instance != null && ZoneSystem.instance.GetGlobalKey(PoolRegistry.WorldKey, out v) && System.Enum.TryParse(v, true, out s)) { var worldResult = s; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.World:36", 2d, $"PoolStyles.World: returns {worldResult} (line 36)"); return worldResult; }
         { if (RuleLog.IsOn()) ModLog.Every("PoolStyles.World:37", 2d, $"PoolStyles.World: returns null (line 37), world state ready={(ZoneSystem.instance != null)}"); return null; }
     }
 
@@ -67,7 +67,7 @@ internal static class PoolStyles
         var w = ZNet.World;
         string world = w != null ? w.m_name + "_" + w.m_uid : "unknown";
         foreach (char c in Path.GetInvalidFileNameChars()) world = world.Replace(c, '_');
-        { var returnedAt70 = Path.Combine(Path.Combine(Paths.ConfigPath, "WaterAndTarPools.PoolStyles"), world + ".txt"); if (RuleLog.IsOn()) ModLog.Every("PoolStyles.FileFor:70", 2d, $"PoolStyles.FileFor: returns {returnedAt70} (line 70)"); return returnedAt70; }
+        { var combine = Path.Combine(Path.Combine(Paths.ConfigPath, "WaterAndTarPools.PoolStyles"), world + ".txt"); if (RuleLog.IsOn()) ModLog.Every("PoolStyles.FileFor:70", 2d, $"PoolStyles.FileFor: returns {combine} (line 70)"); return combine; }
     }
 
     static void Load()
@@ -97,7 +97,7 @@ internal static class PoolStyles
         if (RuleLog.IsOn()) ModLog.Every("PoolStyles.MineFor", 2d, $"PoolStyles.MineFor(signId={signId})");
         Load();
         WaterStyleOption s;
-        { var returnedAt100 = signId != null && Mine.TryGetValue(signId, out s) ? s : (WaterStyleOption?)null; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.MineFor:100", 2d, $"PoolStyles.MineFor: returns {returnedAt100} (line 100)"); return returnedAt100; }
+        { var mineFor = signId != null && Mine.TryGetValue(signId, out s) ? s : (WaterStyleOption?)null; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.MineFor:100", 2d, $"PoolStyles.MineFor: returns {mineFor} (line 100)"); return mineFor; }
     }
 
     /// Sets (or with null clears) this player's choice for a pool and saves the file. Returns the number of personal choices now.
@@ -117,7 +117,7 @@ internal static class PoolStyles
         catch (IOException e) { ModLog.Warn("PoolStyles: could not save " + file + ": " + e.Message); }
         catch (System.UnauthorizedAccessException e) { ModLog.Warn("PoolStyles: no permission to save " + file + ": " + e.Message); }
         PoolWater.RequestRefresh();
-        { var returnedAt120 = Mine.Count; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.SetMine:120", 2d, $"PoolStyles.SetMine: returns {returnedAt120} (line 120)"); return returnedAt120; }
+        { var setMine = Mine.Count; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.SetMine:120", 2d, $"PoolStyles.SetMine: returns {setMine} (line 120)"); return setMine; }
     }
 
     // --- what a pool shows ----------------------------------------------------------------------------------------------------
@@ -127,7 +127,7 @@ internal static class PoolStyles
         if (RuleLog.IsOn()) ModLog.Every("PoolStyles.For", 2d, $"PoolStyles.For(v={v})");
         var sign = SignFor(v);
         var mine = sign != null ? MineFor(sign.Id) : null;
-        { var returnedAt130 = mine ?? Default; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.For:130", 2d, $"PoolStyles.For: returns {returnedAt130} (line 130)"); return returnedAt130; }
+        { var result = mine ?? Default; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.For:130", 2d, $"PoolStyles.For: returns {result} (line 130)"); return result; }
     }
 
     /// The loaded named sign standing on / next to the pool (cached until a sign loads, unloads or is renamed).
@@ -135,7 +135,7 @@ internal static class PoolStyles
     {
         if (_signGen != PoolSign.Generation) { SignOf.Clear(); _signGen = PoolSign.Generation; }
         PoolSign found;
-        if (SignOf.TryGetValue(v, out found)) { var returnedAt138 = found; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.SignFor:138", 2d, $"PoolStyles.SignFor: returns {returnedAt138} (line 138)"); return returnedAt138; }
+        if (SignOf.TryGetValue(v, out found)) { var signFor = found; if (RuleLog.IsOn()) ModLog.Every("PoolStyles.SignFor:138", 2d, $"PoolStyles.SignFor: returns {signFor} (line 138)"); return signFor; }
         found = null;
         foreach (var s in PoolSign.Loaded)
             if (s != null && !string.IsNullOrEmpty(s.SignName) && s.Pool() == v) { found = s; break; }

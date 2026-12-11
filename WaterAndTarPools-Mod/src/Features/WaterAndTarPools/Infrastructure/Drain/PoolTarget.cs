@@ -31,7 +31,7 @@ internal static class PoolTarget
             float d = (v.transform.position - p).sqrMagnitude;
             if (d < bd) { bd = d; best = v; }
         }
-        { var returnedAt34 = best; if (RuleLog.IsOn()) ModLog.Every("PoolTarget.Find:34", 2d, $"PoolTarget.Find: returns {returnedAt34} (line 34)"); return returnedAt34; }
+        { var find = best; if (RuleLog.IsOn()) ModLog.Every("PoolTarget.Find:34", 2d, $"PoolTarget.Find: returns {find} (line 34)"); return find; }
     }
 
     // User, 2026-10-20: tar poured into a hole dug ~28 m from a vanilla tar pit, walls built up from the hole's edge, stopped at the edge of the
@@ -46,7 +46,7 @@ internal static class PoolTarget
     {
         if (RuleLog.IsOn()) ModLog.Every("PoolTarget.VanillaTakes", 2d, $"PoolTarget.VanillaTakes(v={v}, p={p})");
         var c = v.transform.position;
-        { var returnedAt49 = new Vector2(p.x - c.x, p.z - c.z).magnitude <= VanillaReach && HasTarNear(v, p); if (RuleLog.IsOn()) ModLog.Every("PoolTarget.VanillaTakes:49", 2d, $"PoolTarget.VanillaTakes: returns {returnedAt49} (line 49)"); return returnedAt49; }
+        { var vanillaTakes = new Vector2(p.x - c.x, p.z - c.z).magnitude <= VanillaReach && HasTarNear(v, p); if (RuleLog.IsOn()) ModLog.Every("PoolTarget.VanillaTakes:49", 2d, $"PoolTarget.VanillaTakes: returns {vanillaTakes} (line 49)"); return vanillaTakes; }
     }
 
     internal static bool HasTarNear(LiquidVolume v, Vector3 p)

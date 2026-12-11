@@ -46,10 +46,10 @@ internal static class MeshDump
             float dd = (v.transform.position - hit.point).sqrMagnitude;
             if (dd < best) { best = dd; pool = v; }
         }
-        if (pool == null) { var returnedAt49 = "meshdump: no pump pool covers " + hit.point.ToString("0.00"); if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {returnedAt49} (line 49)"); return returnedAt49; }
-        try { { var returnedAt50 = Dump(pool, hit.point, radius); if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {returnedAt50} (line 50)"); return returnedAt50; } }
-        catch (IOException e) { { var returnedAt51 = "meshdump: could not write " + FileName + " (" + e.Message + ") - is the file open in another program?"; if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {returnedAt51} (line 51)"); return returnedAt51; } }
-        catch (System.ArgumentOutOfRangeException e) { { var returnedAt52 = "meshdump: grid changed while reading (" + e.Message + ") - run it again"; if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {returnedAt52} (line 52)"); return returnedAt52; } }
+        if (pool == null) { var runResult = "meshdump: no pump pool covers " + hit.point.ToString("0.00"); if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {runResult} (line 49)"); return runResult; }
+        try { { var runValue = Dump(pool, hit.point, radius); if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {runValue} (line 50)"); return runValue; } }
+        catch (IOException e) { { var run2 = "meshdump: could not write " + FileName + " (" + e.Message + ") - is the file open in another program?"; if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {run2} (line 51)"); return run2; } }
+        catch (System.ArgumentOutOfRangeException e) { { var run3 = "meshdump: grid changed while reading (" + e.Message + ") - run it again"; if (RuleLog.IsOn()) ModLog.Verbose($"MeshDump.Run: returns {run3} (line 52)"); return run3; } }
         catch (System.Exception e) { ModLog.Warn("meshdump failed: " + e); return "meshdump failed: " + e.GetType().Name + ": " + e.Message; }
     }
 
@@ -119,8 +119,8 @@ internal static class MeshDump
     static float GameY(LiquidVolume v, int x, int y)
     {
         if (RuleLog.IsOn()) ModLog.Every("MeshDump.GameY", 2d, $"MeshDump.GameY(v={v}, x={x}, y={y})");
-        if (MCalcVertex == null) { var returnedAt122 = float.NaN; if (RuleLog.IsOn()) ModLog.Every("MeshDump.GameY:122", 2d, $"MeshDump.GameY: returns {returnedAt122} (line 122)"); return returnedAt122; }
+        if (MCalcVertex == null) { var gameYResult = float.NaN; if (RuleLog.IsOn()) ModLog.Every("MeshDump.GameY:122", 2d, $"MeshDump.GameY: returns {gameYResult} (line 122)"); return gameYResult; }
         var r = MCalcVertex.Invoke(v, new object[] { x, y, false });
-        { var returnedAt124 = r is Vector3 p ? p.y : float.NaN; if (RuleLog.IsOn()) ModLog.Every("MeshDump.GameY:124", 2d, $"MeshDump.GameY: returns {returnedAt124} (line 124)"); return returnedAt124; }
+        { var gameYValue = r is Vector3 p ? p.y : float.NaN; if (RuleLog.IsOn()) ModLog.Every("MeshDump.GameY:124", 2d, $"MeshDump.GameY: returns {gameYValue} (line 124)"); return gameYValue; }
     }
 }

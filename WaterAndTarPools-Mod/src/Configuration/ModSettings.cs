@@ -81,7 +81,7 @@ internal static class ModSettings
             bool b;
             if (dict.Contains(def) && bool.TryParse((dict[def] as string ?? "").Trim(), out b))
             {
-                { var returnedAt84 = b; if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Old: returns {returnedAt84} (line 84)"); return returnedAt84; }
+                { var old = b; if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Old: returns {old} (line 84)"); return old; }
             }
         }
 
@@ -175,6 +175,6 @@ internal static class ModSettings
         DrainTarPit.ModSettings.WaterSlugFlow.Value = EffectsEnable.Value && WaterSlugFlow.Value;
         ModLog.Verbose("ModSettings: DrainTarPit water values set (water pumping " + (On ? "on" : "off") + ", min depth " + MinWaterDepth.Value.ToString("0.00") +
             " m, splash " + WaterSplashSound.Value + " at " + EffectsVolume.Value.ToString("0.00") + ", water slug " + WaterSlugFlow.Value + ")");
-        { var returnedAt178 = DrainTarPit.ModSettings.AllowWater.Value ? 1 : 0; if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Sync: returns {returnedAt178} (line 178)"); return returnedAt178; }
+        { var sync = DrainTarPit.ModSettings.AllowWater.Value ? 1 : 0; if (RuleLog.IsOn()) ModLog.Verbose($"ModSettings.Sync: returns {sync} (line 178)"); return sync; }
     }
 }

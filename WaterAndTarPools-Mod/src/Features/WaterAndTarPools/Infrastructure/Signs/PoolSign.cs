@@ -40,14 +40,14 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         if (RuleLog.IsOn()) ModLog.Every("PoolSign.KeyOf", 2d, $"PoolSign.KeyOf(z={z})");
         if (z == null) { if (RuleLog.IsOn()) ModLog.Every("PoolSign.KeyOf:41", 2d, $"PoolSign.KeyOf: returns \"\" (line 41) - inputs (z={z})"); return ""; }
         string k = z.GetString(KeyId, "");
-        { var returnedAt43 = k.Length > 0 ? k : PosKey(z.GetPosition()); if (RuleLog.IsOn()) ModLog.Every("PoolSign.KeyOf:43", 2d, $"PoolSign.KeyOf: returns {returnedAt43} (line 43)"); return returnedAt43; }
+        { var keyOf = k.Length > 0 ? k : PosKey(z.GetPosition()); if (RuleLog.IsOn()) ModLog.Every("PoolSign.KeyOf:43", 2d, $"PoolSign.KeyOf: returns {keyOf} (line 43)"); return keyOf; }
     }
 
     static string PosKey(Vector3 p)
     {
         if (RuleLog.IsOn()) ModLog.Every("PoolSign.PosKey", 2d, $"PoolSign.PosKey(p={p})");
         var c = System.Globalization.CultureInfo.InvariantCulture;
-        { var returnedAt50 = "p" + p.x.ToString("0.0", c) + "_" + p.y.ToString("0.0", c) + "_" + p.z.ToString("0.0", c); if (RuleLog.IsOn()) ModLog.Every("PoolSign.PosKey:50", 2d, $"PoolSign.PosKey: returns {returnedAt50} (line 50)"); return returnedAt50; }
+        { var posKey = "p" + p.x.ToString("0.0", c) + "_" + p.y.ToString("0.0", c) + "_" + p.z.ToString("0.0", c); if (RuleLog.IsOn()) ModLog.Every("PoolSign.PosKey:50", 2d, $"PoolSign.PosKey: returns {posKey} (line 50)"); return posKey; }
     }
 
     /// The owner writes the key (once) and the liquid of the pool (when it changed) into the ZDO. Returns the number of values written.
@@ -142,7 +142,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"PoolSign.BrightnessChanged: loaded signs={Loaded.Count}");
         foreach (var s in Loaded) { if (s == null) continue; s.Brighten(); s.Draw(s._previewName ?? s.SignName, s._previewStyle ?? s.Style); }
-        { var returnedAt145 = Loaded.Count; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.BrightnessChanged: returns {returnedAt145} (line 145)"); return returnedAt145; }
+        { var brightnessChanged = Loaded.Count; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.BrightnessChanged: returns {brightnessChanged} (line 145)"); return brightnessChanged; }
     }
 
     /// Reads name + style from the ZDO when it changed (another player saved it) and redraws.
@@ -209,7 +209,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         foreach (char ch in name) if (!char.IsControl(ch)) sb.Append(ch);
         var letters = SignStyle.SplitLetters(sb.ToString().Trim());
         if (letters.Count > MaxName) letters.RemoveRange(MaxName, letters.Count - MaxName);
-        { var returnedAt212 = string.Concat(letters); if (RuleLog.IsOn()) ModLog.Every("BoardMat.Clean:212", 2d, $"BoardMat.Clean: returns {returnedAt212} (line 212)"); return returnedAt212; }
+        { var concat = string.Concat(letters); if (RuleLog.IsOn()) ModLog.Every("BoardMat.Clean:212", 2d, $"BoardMat.Clean: returns {concat} (line 212)"); return concat; }
     }
 
     /// T-62: the loaded pool sign that names pool `v` (null = none): one sign per pool.
@@ -217,7 +217,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.SignOn(v={v})");
         if (v == null) { if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.SignOn: returns null (line 219) - inputs (v={v})"); return null; }
-        foreach (var s in Loaded) if (s != null && s.Pool() == v) { var returnedAt220 = s; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.SignOn: returns {returnedAt220} (line 220)"); return returnedAt220; }
+        foreach (var s in Loaded) if (s != null && s.Pool() == v) { var signOn = s; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.SignOn: returns {signOn} (line 220)"); return signOn; }
         { if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.SignOn: returns null (line 221) - inputs (v={v})"); return null; }
     }
 
@@ -228,7 +228,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn()) ModLog.Every("BoardMat.PoolLabel", 2d, $"PoolSign.PoolLabel: pool known={(_pool != null)}");
         var v = _pool;
-        { var returnedAt231 = v == null ? "none within " + PoolReach + " m" : v.name + " (" + PoolFinder.LiquidName(v) + ") at " + v.transform.position.ToString("0.0") + (_poolDist > 0f ? ", " + _poolDist.ToString("0.0") + " m away" : ", under the sign"); if (RuleLog.IsOn()) ModLog.Every("BoardMat.PoolLabel:231", 2d, $"BoardMat.PoolLabel: returns {returnedAt231} (line 231)"); return returnedAt231; }
+        { var poolLabel = v == null ? "none within " + PoolReach + " m" : v.name + " (" + PoolFinder.LiquidName(v) + ") at " + v.transform.position.ToString("0.0") + (_poolDist > 0f ? ", " + _poolDist.ToString("0.0") + " m away" : ", under the sign"); if (RuleLog.IsOn()) ModLog.Every("BoardMat.PoolLabel:231", 2d, $"BoardMat.PoolLabel: returns {poolLabel} (line 231)"); return poolLabel; }
     }
 
     // --- Hoverable / Interactable --------------------------------------------------------------------------------------
@@ -241,7 +241,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         string title = string.IsNullOrEmpty(SignName) ? Loc.T("wtp_sign_unnamed") : "\"" + SignName + "\"";
         string pool = Pool() != null ? Loc.T("wtp_sign_pool_ok") : Loc.T("wtp_sign_pool_none");
         string text = title + "\n" + pool + "\n[<color=yellow><b>$KEY_Use</b></color>] " + Loc.T("wtp_sign_edit");
-        { var returnedAt244 = Localization.instance != null ? Localization.instance.Localize(text) : text; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.GetHoverText: returns {returnedAt244} (line 244)"); return returnedAt244; }    // the game only fills $KEY_Use through Localize
+        { var getHoverText = Localization.instance != null ? Localization.instance.Localize(text) : text; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.GetHoverText: returns {getHoverText} (line 244)"); return getHoverText; }    // the game only fills $KEY_Use through Localize
     }
 
     /// E: opens the sign menu (holding E does nothing). Returns whether the menu is open now.
@@ -254,7 +254,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
             ModLog.Verbose("PoolSign: E on '" + SignName + "' by " + (user != null ? user.GetHoverName() : "?") + ", pool " + PoolLabel());
             open = PoolSignMenu.Open(this);
         }
-        { var returnedAt257 = open == 1; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.Interact: returns {returnedAt257} (line 257)"); return returnedAt257; }
+        { var interact = open == 1; if (RuleLog.IsOn()) ModLog.Verbose($"BoardMat.Interact: returns {interact} (line 257)"); return interact; }
     }
 
     const int ItemsAccepted = 0;            // nothing can be used on the sign

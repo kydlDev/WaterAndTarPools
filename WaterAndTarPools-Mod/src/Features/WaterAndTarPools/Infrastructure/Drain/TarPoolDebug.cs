@@ -23,7 +23,7 @@ internal static class TarPoolDebug
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDebug.DebugPour(land={land}, volume={volume}, liquid={liquid})");
         LiquidVolume ignored;
-        { var returnedAt343 = DebugPour(land, volume, liquid, out ignored); if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDebug.DebugPour: returns {returnedAt343} (line 343)"); return returnedAt343; }
+        { var debugPour = DebugPour(land, volume, liquid, out ignored); if (RuleLog.IsOn()) ModLog.Verbose($"TarPoolDebug.DebugPour: returns {debugPour} (line 343)"); return debugPour; }
     }
 
     /// Same as DebugPour, and returns the exact pool selected before RequestDeposit so the observer can sample that instance rather than re-selecting a nearby one.

@@ -43,7 +43,7 @@ internal static class HeightWalls
                 target[j] = target[i]; queue.Add(j);
             }
         }
-        { var returnedAt424 = target; if (RuleLog.IsOn()) RuleLog.Verbose($"HeightWalls.NearestOpenCells: returns {returnedAt424} (line 424)"); return returnedAt424; }
+        { var nearestOpenCells = target; if (RuleLog.IsOn()) RuleLog.Verbose($"HeightWalls.NearestOpenCells: returns {nearestOpenCells} (line 424)"); return nearestOpenCells; }
     }
 
     internal static double Sum(IList<float> d, int n)
@@ -51,6 +51,6 @@ internal static class HeightWalls
         if (RuleLog.IsOn()) RuleLog.Every("HeightWalls.Sum", 2d, $"HeightWalls.Sum(d={d}, n={n})");
         double s = 0d;
         for (int i = 0; i < n; i++) s += d[i];
-        { var returnedAt432 = s; if (RuleLog.IsOn()) RuleLog.Every("HeightWalls.Sum:432", 2d, $"HeightWalls.Sum: returns {returnedAt432} (line 432)"); return returnedAt432; }
+        { var sum = s; if (RuleLog.IsOn()) RuleLog.Every("HeightWalls.Sum:432", 2d, $"HeightWalls.Sum: returns {sum} (line 432)"); return sum; }
     }
 }

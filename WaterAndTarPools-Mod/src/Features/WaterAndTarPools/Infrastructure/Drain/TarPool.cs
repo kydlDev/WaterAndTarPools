@@ -206,7 +206,7 @@ internal static partial class TarPool
     static bool HostsLiquid(GameObject host)
     {
         if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.HostsLiquid(host={host})");
-        { var returnedAt209 = host.GetComponent<LiquidVolume>() != null || host.GetComponent<LiquidSurface>() != null || host.GetComponent<MeshRenderer>() != null; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.HostsLiquid: returns {returnedAt209} (line 209)"); return returnedAt209; }
+        { var hostsLiquid = host.GetComponent<LiquidVolume>() != null || host.GetComponent<LiquidSurface>() != null || host.GetComponent<MeshRenderer>() != null; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.HostsLiquid: returns {hostsLiquid} (line 209)"); return hostsLiquid; }
     }
 
     // diagnostics for the next log when nothing was found
@@ -246,7 +246,7 @@ internal static partial class TarPool
             if (p.name == VanillaPitName) return p;
             if (best == null) best = p;
         }
-        { var returnedAt249 = best; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.FindVanillaTarVolume: returns {returnedAt249} (line 249)"); return returnedAt249; }
+        { var findVanillaTarVolume = best; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.FindVanillaTarVolume: returns {findVanillaTarVolume} (line 249)"); return findVanillaTarVolume; }
     }
 
     // --- landing point of the stream ---------------------------------------------------------------------------------
@@ -276,26 +276,26 @@ internal static partial class TarPool
                     if (h.normal.y < 0.3f) continue;
                     best = h.distance; hp = h.point;
                 }
-                if (best < float.MaxValue) { time += dt * (best / len); { var returnedAt279 = hp; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Landing: returns {returnedAt279} (line 279)"); return returnedAt279; } }
+                if (best < float.MaxValue) { time += dt * (best / len); { var landingResult = hp; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Landing: returns {landingResult} (line 279)"); return landingResult; } }
             }
             v += g * dt; p = np; time += dt;
         }
         if (ZoneSystem.instance != null) p.y = ZoneSystem.instance.GetGroundHeight(p);
-        { var returnedAt284 = p; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Landing: returns {returnedAt284} (line 284)"); return returnedAt284; }
+        { var landingValue = p; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Landing: returns {landingValue} (line 284)"); return landingValue; }
     }
 
     // highest ground around the landing point = the rim; the pool's origin sits there so its rays (MaxDepth up, 2 x MaxDepth down) see the hole
     static float RimHeight(Vector3 p)
     {
         if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight", 2d, $"TarPool.RimHeight(p={p})");
-        if (ZoneSystem.instance == null) { var returnedAt291 = p.y; if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight:291", 2d, $"TarPool.RimHeight: returns {returnedAt291} (line 291)"); return returnedAt291; }
+        if (ZoneSystem.instance == null) { var rimHeight = p.y; if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight:291", 2d, $"TarPool.RimHeight: returns {rimHeight} (line 291)"); return rimHeight; }
         float top = ZoneSystem.instance.GetGroundHeight(p);
         for (int i = 0; i < 8; i++)
         {
             float a = i * Mathf.PI * 0.25f;
             top = Mathf.Max(top, ZoneSystem.instance.GetGroundHeight(p + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 2.5f));
         }
-        { var returnedAt298 = top + 0.2f; if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight:298", 2d, $"TarPool.RimHeight: returns {returnedAt298} (line 298)"); return returnedAt298; }
+        { var rimHeightResult = top + 0.2f; if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight:298", 2d, $"TarPool.RimHeight: returns {rimHeightResult} (line 298)"); return rimHeightResult; }
     }
 
     // --- deposit ------------------------------------------------------------------------------------------------------

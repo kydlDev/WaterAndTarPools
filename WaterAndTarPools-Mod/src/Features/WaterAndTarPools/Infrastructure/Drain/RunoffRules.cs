@@ -27,7 +27,7 @@ internal static class RunoffRules
     {
         if (RuleLog.IsOn()) ModLog.Every("RunoffRules.SeaLevel", 2d, $"RunoffRules.SeaLevel: world ready={(ZoneSystem.instance != null)}");
         var o = FWaterLevel != null && ZoneSystem.instance != null ? FWaterLevel.GetValue(ZoneSystem.instance) : null;
-        { var returnedAt30 = o is float f ? f : 30f; if (RuleLog.IsOn()) ModLog.Every("RunoffRules.SeaLevel:30", 2d, $"RunoffRules.SeaLevel: returns {returnedAt30} (line 30)"); return returnedAt30; }
+        { var seaLevel = o is float f ? f : 30f; if (RuleLog.IsOn()) ModLog.Every("RunoffRules.SeaLevel:30", 2d, $"RunoffRules.SeaLevel: returns {seaLevel} (line 30)"); return seaLevel; }
     }
 
     /// `into` = where the runoff would land in the next pool, `origin` = where the stroke was poured, `prevAt` = where it landed in the pool it leaves.

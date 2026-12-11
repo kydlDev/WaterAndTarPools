@@ -26,6 +26,6 @@ internal static class HubTabs
         KyHub.RemoveTab(Plugin.ModGuid, SettingsId);
         KyHub.RemoveTab(Plugin.ModGuid, PoolMenu.TabId);
         PoolMenu.Unregister();
-        { var returnedAt29 = !KyHub.HasTab(Plugin.ModGuid, SettingsId) && !KyHub.HasTab(Plugin.ModGuid, PoolMenu.TabId); if (RuleLog.IsOn()) ModLog.Verbose($"HubTabs.UnregisterModPage: returns {returnedAt29} (line 29)"); return returnedAt29; }
+        { var unregisterModPage = !KyHub.HasTab(Plugin.ModGuid, SettingsId) && !KyHub.HasTab(Plugin.ModGuid, PoolMenu.TabId); if (RuleLog.IsOn()) ModLog.Verbose($"HubTabs.UnregisterModPage: returns {unregisterModPage} (line 29)"); return unregisterModPage; }
     }
 }

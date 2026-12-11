@@ -57,7 +57,7 @@ internal static class PoolProbe
         }
         int pass4, pass8;
         float s4 = SpillLevel(seed, w, stride, false, out pass4), s8 = SpillLevel(seed, w, stride, true, out pass8);
-        string P(int c) { { var returnedAt60 = c >= 0 ? "(" + F2(o.x + (c % stride - w / 2) * v.m_scale) + ", " + F2(o.y + _h[c]) + ", " + F2(o.z + (c / stride - w / 2) * v.m_scale) + ")" : "none"; if (RuleLog.IsOn()) ModLog.Verbose($"PoolProbe.Rim: returns {returnedAt60} (line 60)"); return returnedAt60; } }
+        string P(int c) { { var rimResult = c >= 0 ? "(" + F2(o.x + (c % stride - w / 2) * v.m_scale) + ", " + F2(o.y + _h[c]) + ", " + F2(o.z + (c / stride - w / 2) * v.m_scale) + ")" : "none"; if (RuleLog.IsOn()) ModLog.Verbose($"PoolProbe.Rim: returns {rimResult} (line 60)"); return rimResult; } }
         Say("RIM: basin around the crosshair has its floor at y " + F2(o.y + _h[seed]) + ". Water overflows at y " + F2(o.y + s4) + " (4-neighbour) / y " + F2(o.y + s8) + " (8-neighbour, diagonal) - that is " +
             F2(s4 - _h[seed]) + " m / " + F2(s8 - _h[seed]) + " m of water. Lowest wall cell near " + P(pass4) + " (diagonal: " + P(pass8) + "). Pool: " + TarPoolDiagnostics.DescribeVolume(v) + ", wall cells remembered: " + TarPitWalls.WallCellCount(v) +
             (s4 >= MaxLevelProbe - 0.01f ? ". The basin is closed up to the top of the grid's height range." : ""));

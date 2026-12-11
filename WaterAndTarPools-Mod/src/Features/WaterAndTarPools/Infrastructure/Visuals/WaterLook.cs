@@ -66,7 +66,7 @@ internal static class WaterLook
             }
         }
         foreach (var k in m.shaderKeywords) sb.AppendLine("keyword " + k);
-        { var returnedAt69 = sb.ToString(); if (RuleLog.IsOn()) ModLog.Every("WaterLook.Dump:69", 2d, $"WaterLook.Dump: returns {returnedAt69} (line 69)"); return returnedAt69; }
+        { var dump = sb.ToString(); if (RuleLog.IsOn()) ModLog.Every("WaterLook.Dump:69", 2d, $"WaterLook.Dump: returns {dump} (line 69)"); return dump; }
     }
 
     public static bool Save(Material m)
