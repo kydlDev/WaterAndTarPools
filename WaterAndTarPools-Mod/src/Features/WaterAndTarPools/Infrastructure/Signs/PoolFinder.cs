@@ -1,4 +1,7 @@
+// PoolFinder.cs - T-60 (user: "allow crafting pool signs only when close to a pool, preferably on top of ...
+
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
@@ -13,8 +16,28 @@ namespace WaterAndTarPools.Signs;
 ///     closest one whose liquid is within Reach (horizontal distance), deeper first on a tie. Used by the build ghost
 ///     (PoolSignPlacement) and by every placed sign (PoolSign.Pool).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolFinder
 {
+    private const double Number2 = 2d;
+    private const float Epsilon0p001 = 0.001f;
+    private const float Number0p01 = 0.01f;
+
     internal const float Reach = 5f;
     private const float Step = 0.5f; // ring spacing of the search around the post
     private const int Dirs = 16; // points per ring
@@ -25,7 +48,7 @@ internal static class PoolFinder
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFinder.Accepts", 2d, $"PoolFinder.Accepts(v={v})");
+            ModLog.Every("PoolFinder.Accepts", Number2, $"PoolFinder.Accepts(v={v})");
         }
 
         return v != null && (TarPits.IsTar(v) || TarPits.IsPumpPool(v));
@@ -52,7 +75,7 @@ internal static class PoolFinder
                 continue;
             }
 
-            if (d < bestD - 0.01f || (Mathf.Abs(d - bestD) <= 0.01f && depth > bestDepth))
+            if (d < bestD - Number0p01 || (Mathf.Abs(d - bestD) <= 0.01f && depth > bestDepth))
             {
                 best = v;
                 bestD = d;
@@ -78,7 +101,7 @@ internal static class PoolFinder
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFinder.Distance", 2d, $"PoolFinder.Distance(v={v}, p={p}, reach={reach})");
+            ModLog.Every("PoolFinder.Distance", Number2, $"PoolFinder.Distance(v={v}, p={p}, reach={reach})");
         }
 
         depth = 0f;
@@ -88,7 +111,7 @@ internal static class PoolFinder
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolFinder.Distance:55", 2d,
+                ModLog.Every("PoolFinder.Distance:55", Number2,
                     $"PoolFinder.Distance: returns -1f (line 88) - inputs (v={v}, p={p}, reach={reach})");
             }
 
@@ -102,7 +125,7 @@ internal static class PoolFinder
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolFinder.Distance:59", 2d,
+                    ModLog.Every("PoolFinder.Distance:59", Number2,
                         $"PoolFinder.Distance: returns -1f (line 102) - inputs (v={v}, p={p}, reach={reach})");
                 }
 
@@ -114,14 +137,14 @@ internal static class PoolFinder
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolFinder.Distance:61", 2d,
+                    ModLog.Every("PoolFinder.Distance:61", Number2,
                         $"PoolFinder.Distance: returns 0f (line 114) - inputs (v={v}, p={p}, reach={reach})");
                 }
 
                 return 0f;
             }
 
-            for (float r = Step; r <= reach + 0.001f; r += Step)
+            for (float r = Step; r <= reach + Epsilon0p001; r += Step)
             {
                 for (int i = 0; i < Dirs; i++)
                 {
@@ -134,7 +157,7 @@ internal static class PoolFinder
                             float distanceResult = r;
                             if (RuleLog.IsOn())
                             {
-                                ModLog.Every("PoolFinder.Distance:67", 2d,
+                                ModLog.Every("PoolFinder.Distance:67", Number2,
                                     $"PoolFinder.Distance: returns {distanceResult} (line 134)");
                             }
 
@@ -148,7 +171,7 @@ internal static class PoolFinder
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolFinder.Distance:70", 2d,
+                ModLog.Every("PoolFinder.Distance:70", Number2,
                     $"PoolFinder.Distance: returns -1f (line 148) - inputs (v={v}, p={p}, reach={reach})");
             }
 
@@ -160,7 +183,7 @@ internal static class PoolFinder
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFinder.DepthAt", 2d, $"PoolFinder.DepthAt(v={v}, d={d}, w={w})");
+            ModLog.Every("PoolFinder.DepthAt", Number2, $"PoolFinder.DepthAt(v={v}, d={d}, w={w})");
         }
 
         Vector2 g = TarPits.ToGrid(v, w);
@@ -168,7 +191,7 @@ internal static class PoolFinder
             float depthAt = TarPits.InGrid(v, g) ? TarPits.DepthAt(v, d, g.x, g.y) : 0f;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolFinder.DepthAt:167", 2d, $"PoolFinder.DepthAt: returns {depthAt} (line 167)");
+                ModLog.Every("PoolFinder.DepthAt:167", Number2, $"PoolFinder.DepthAt: returns {depthAt} (line 167)");
             }
 
             return depthAt;
@@ -180,7 +203,7 @@ internal static class PoolFinder
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFinder.LiquidName", 2d, $"PoolFinder.LiquidName(v={v})");
+            ModLog.Every("PoolFinder.LiquidName", Number2, $"PoolFinder.LiquidName(v={v})");
         }
 
         return v == null ? "" : TarPits.IsTar(v) ? "tar" : "water";

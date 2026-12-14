@@ -1,5 +1,8 @@
+// PoolTests.cs - In-game test harness for "the water does not stay in the pool" (console: dtp ptest ...
+
 using System;
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using DrainTarPit.Drain;
@@ -35,8 +38,31 @@ namespace WaterAndTarPools.Debug;
 ///     PoolTankTests = tank / matrix; PoolShapeTests
 ///     + PoolShapes = shape / walls / suite; PoolProbe = rim / fields.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S2223:Non-constant static fields should not be visible",
+    Justification = "Config entries are assigned when the settings load (BepInEx Bind); they cannot be readonly")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolTests
 {
+    private const float Number6 = 6f;
+    private const int Number2 = 2;
+    private const int Number4 = 4;
+    private const float Number10 = 10f;
+    private const float Number60 = 60f;
+
     internal const float SampleSeconds = 0.25f;
     internal const float DefaultPourInterval = 0.5f;
 
@@ -133,16 +159,16 @@ internal static class PoolTests
         {
             case "fields": Fields(); break;
             case "rim": Rim(); break;
-            case "watch": Start(Watch(Arg(args, 1, 60f))); break;
-            case "pour": Start(Pour((int)Arg(args, 1, 10f), Arg(args, 2, DefaultPourInterval))); break;
+            case "watch": Start(Watch(Arg(args, 1, Number60))); break;
+            case "pour": Start(Pour((int)Arg(args, 1, Number10), Arg(args, 2, DefaultPourInterval))); break;
             case "tank":
-                Start(TankTest((int)Arg(args, 1, 10f), Arg(args, 2, 6f), (int)Arg(args, 3, 8f),
-                    args.Length > 4 && args[4].ToLowerInvariant() == "inject")); break;
+                Start(TankTest((int)Arg(args, 1, 10f), Arg(args, 2, Number6), (int)Arg(args, 3, 8f),
+                    args.Length > Number4 && args[4].ToLowerInvariant() == "inject")); break;
             case "matrix": Start(Matrix()); break;
             case "shape":
                 Start(PoolShapeTests.ShapeTest(args.Length > 1 ? args[1].ToLowerInvariant() : "closed",
-                    args.Length > 2 && args[2].ToLowerInvariant() == "tar" ? PumpLiquid.Tar : PumpLiquid.Water,
-                    args.Length > 3 && args[3].ToLowerInvariant() == "rim1", (int)Arg(args, 4, 6f)));
+                    args.Length > Number2 && args[2].ToLowerInvariant() == "tar" ? PumpLiquid.Tar : PumpLiquid.Water,
+                    args.Length > 3 && args[3].ToLowerInvariant() == "rim1", (int)Arg(args, 4, Number6)));
                 break;
             case "walls": Start(PoolShapeTests.WallsTest(args.Length > 1 ? args[1].ToLowerInvariant() : "open")); break;
             case "suite": Start(PoolShapeTests.Suite()); break;

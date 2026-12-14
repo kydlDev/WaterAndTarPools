@@ -1,3 +1,5 @@
+// HeightField.MinHeap.cs - The priority queue of HeightField (split out so the file stays under the class-size limit)
+
 using System;
 using WaterAndTarPools.Core;
 
@@ -9,33 +11,36 @@ internal static partial class HeightField
     /// Binary min-heap of (key, cell); System.Collections.Generic.PriorityQueue does not exist in net48.
     private sealed class MinHeap
     {
+        private const double Number2 = 2d;
+        private const int Number22 = 2;
+
         private float[] _k;
         private int[] _v;
 
-        public MinHeap(int cap)
+        internal MinHeap(int cap)
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("MinHeap.MinHeap", 2d, $"MinHeap.MinHeap(cap={cap})");
+                RuleLog.Every("MinHeap.MinHeap", Number2, $"MinHeap.MinHeap(cap={cap})");
             }
 
             _k = new float[cap];
             _v = new int[cap];
         }
 
-        public int Count { get; private set; }
+        internal int Count { get; private set; }
 
-        public void Push(float k, int v)
+        internal void Push(float k, int v)
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("MinHeap.Push", 2d, $"MinHeap.Push(k={k}, v={v})");
+                RuleLog.Every("MinHeap.Push", Number2, $"MinHeap.Push(k={k}, v={v})");
             }
 
             if (Count == _k.Length)
             {
-                Array.Resize(ref _k, Count * 2);
-                Array.Resize(ref _v, Count * 2);
+                Array.Resize(ref _k, Count * Number22);
+                Array.Resize(ref _v, Count * Number22);
             }
 
             int i = Count++;
@@ -56,11 +61,11 @@ internal static partial class HeightField
             _v[i] = v;
         }
 
-        public int Pop(out float key)
+        internal int Pop(out float key)
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("MinHeap.Pop", 2d, $"MinHeap.Pop: entries before the pop={Count}");
+                RuleLog.Every("MinHeap.Pop", Number2, $"MinHeap.Pop: entries before the pop={Count}");
             }
 
             key = _k[0];
@@ -97,7 +102,7 @@ internal static partial class HeightField
                 int popResult = top;
                 if (RuleLog.IsOn())
                 {
-                    RuleLog.Every("MinHeap.Pop:96", 2d, $"MinHeap.Pop: returns {popResult} (line 96)");
+                    RuleLog.Every("MinHeap.Pop:96", Number2, $"MinHeap.Pop: returns {popResult} (line 96)");
                 }
 
                 return popResult;

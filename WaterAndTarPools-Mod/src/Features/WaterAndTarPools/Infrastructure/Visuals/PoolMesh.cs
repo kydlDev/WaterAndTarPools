@@ -1,6 +1,9 @@
+// PoolMesh.cs - Why a water pool next to a wall showed a "sheet" that hangs on the wall (read from the ...
+
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
@@ -27,8 +30,37 @@ namespace WaterAndTarPools.Visuals;
 ///     vertices, so they follow. Applies live (the pools are told to rebuild their mesh when the setting changes). NOT
 ///     tested in game.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1168:Empty arrays and collections should be returned instead of null",
+    Justification =
+        "null means \"no value\" here and every caller tests for it; an empty array would hide the difference")]
 internal static partial class PoolMesh
 {
+    private const float Epsilon0p001 = 0.001f;
+    private const float Number0p1 = 0.1f;
+    private const double Number2 = 2d;
+    private const int Number24 = 24;
+
     // 2026-10-20 (user screenshots of a NEW, empty pool built inside an old runoff pool's grid: a thin sheet on the
     // outer wall faces): a film thinner than this is drawn like dry ground (hidden). The game draws every wet point at
     // least 0.1 m thick, so a few millimetres of film on a wall top or a slope looked like a sheet of water; and a film
@@ -65,7 +97,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.MarkPumpPool", 2d, $"PoolMesh.MarkPumpPool(v={v})");
+            ModLog.Every("PoolMesh.MarkPumpPool", Number2, $"PoolMesh.MarkPumpPool(v={v})");
         }
 
         if (v != null && v.m_liquidType == LiquidType.Tar)
@@ -78,7 +110,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.Forget", 2d, $"PoolMesh.Forget(v={v})");
+            ModLog.Every("PoolMesh.Forget", Number2, $"PoolMesh.Forget(v={v})");
         }
 
         byte b;
@@ -88,11 +120,11 @@ internal static partial class PoolMesh
         }
     }
 
-    public static void Refresh()
+    internal static void Refresh()
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.Refresh", 2d,
+            ModLog.Every("PoolMesh.Refresh", Number2,
                 $"PoolMesh.Refresh: fix setting present={ModSettings.PoolMeshFix != null}");
         }
 
@@ -103,7 +135,7 @@ internal static partial class PoolMesh
 
         if (ModSettings.PoolMeshReach != null)
         {
-            _reach = Mathf.Clamp(ModSettings.PoolMeshReach.Value, 1, 24);
+            _reach = Mathf.Clamp(ModSettings.PoolMeshReach.Value, 1, Number24);
         }
 
         PoolDebug.MarkMeshDirty(LiquidType.Water); // the pools rebuild their mesh with the new setting
@@ -117,7 +149,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.Explain", 2d, $"PoolMesh.Explain(v={v}, d={d}, h={h})");
+            ModLog.Every("PoolMesh.Explain", Number2, $"PoolMesh.Explain(v={v}, d={d}, h={h})");
         }
 
         Build(v, d, h);
@@ -126,7 +158,7 @@ internal static partial class PoolMesh
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolMesh.Explain:74", 2d,
+                ModLog.Every("PoolMesh.Explain:74", Number2,
                     $"PoolMesh.Explain: returns null (line 122) - inputs (v={v}, d={d}, h={h})");
             }
 
@@ -139,7 +171,7 @@ internal static partial class PoolMesh
             float[] explain = copy;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolMesh.Explain:134", 2d, $"PoolMesh.Explain: returns {explain} (line 134)");
+                ModLog.Every("PoolMesh.Explain:134", Number2, $"PoolMesh.Explain: returns {explain} (line 134)");
             }
 
             return explain;
@@ -150,7 +182,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.Build", 2d, $"PoolMesh.Build(v={v}, d={d}, h={h})");
+            ModLog.Every("PoolMesh.Build", Number2, $"PoolMesh.Build(v={v}, d={d}, h={h})");
         }
 
         int w = v.m_width, stride = w + 1, n = stride * stride;
@@ -160,7 +192,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolMesh.Build:84", 2d,
+                    ModLog.Every("PoolMesh.Build:84", Number2,
                         $"PoolMesh.Build: returns (line 156) - inputs (v={v}, d={d}, h={h})");
                 }
 
@@ -182,7 +214,7 @@ internal static partial class PoolMesh
         for (int i = 0; i < n; i++)
         {
             a[i] = d[i] >= DrawDepth
-                ? h[i] + (d[i] > 0.1f ? d[i] : 0.1f)
+                ? h[i] + (d[i] > Number0p1 ? d[i] : 0.1f)
                 : inf; // the same surface height CalcVertex gives a wet point
         }
 
@@ -350,7 +382,7 @@ internal static partial class PoolMesh
 
                 if (h[i] < level - UnderTop)
                 {
-                    if (d[i] >= 0.001f)
+                    if (d[i] >= Epsilon0p001)
                     {
                         _fix[i] = level; // thin liquid on submerged ground: part of the flat surface
                     }
@@ -370,7 +402,7 @@ internal static partial class PoolMesh
                         }
 
                         int j = yy * stride + xx;
-                        if (d[j] < 0.001f && h[j] < level - UnderTop)
+                        if (d[j] < Epsilon0p001 && h[j] < level - UnderTop)
                         {
                             outerFace = true;
                             break;

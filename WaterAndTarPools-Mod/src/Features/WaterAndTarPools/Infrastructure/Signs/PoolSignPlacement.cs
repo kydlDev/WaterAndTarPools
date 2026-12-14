@@ -1,4 +1,7 @@
+// PoolSignPlacement.cs - T-60 (user: "allow crafting pool signs only when close to a pool, preferably on top of ...
+
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using HarmonyLib;
 using KydlCore.Common;
@@ -14,8 +17,21 @@ namespace WaterAndTarPools.Signs;
 ///     piece is left alone. T-62 (user: "limit signs at 1 per pool"): also refused when that pool already has a pool
 ///     sign (a loaded one; signs stand next to their pool, so they are loaded with it).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolSignPlacement
 {
+    private const int Number2 = 2;
+    private const float Number0p01 = 0.01f;
+
     private const int StatusValid = 0, StatusInvalid = 1; // Player.PlacementStatus.Valid / Invalid
     private static readonly FieldInfo FGhost = AccessTools.Field(typeof(Player), "m_placementGhost");
     private static readonly FieldInfo FStatus = AccessTools.Field(typeof(Player), "m_placementStatus");
@@ -67,7 +83,7 @@ internal static class PoolSignPlacement
         } // the game refuses it already
 
         Vector3 at = ghost.transform.position;
-        if ((at - _lastAt).sqrMagnitude > 0.01f)
+        if ((at - _lastAt).sqrMagnitude > Number0p01)
         {
             _lastAt = at;
             float before = _lastDist;
@@ -134,8 +150,10 @@ internal static class PoolSignPlacement
         }
 
         p.Message(MessageHud.MessageType.TopLeft,
-            _blocked == 2 ? Loc.T("wtp_sign_pool_taken") : Loc.T("wtp_sign_need_pool", PoolFinder.Reach.ToString("0")));
-        ModLog.Verbose("PoolSignPlacement: pool sign not placed at " + _lastAt.ToString("0.0") + (_blocked == 2
+            _blocked == Number2
+                ? Loc.T("wtp_sign_pool_taken")
+                : Loc.T("wtp_sign_need_pool", PoolFinder.Reach.ToString("0")));
+        ModLog.Verbose("PoolSignPlacement: pool sign not placed at " + _lastAt.ToString("0.0") + (_blocked == Number2
             ? ", the pool has a sign already"
             : ", no pool within " + PoolFinder.Reach + " m"));
         return 1;

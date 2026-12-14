@@ -1,3 +1,5 @@
+// OldFiles.cs - T-069: the files this mod keeps in the BepInEx config folder were named DrainTarPit.* ...
+
 using System;
 using System.IO;
 using BepInEx;

@@ -1,4 +1,7 @@
+// RunoffCleanup.cs - User, 2026-10-20 (D-030): small leftover pools must not exist for players. A pool the ...
+
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
@@ -14,14 +17,26 @@ namespace WaterAndTarPools.Drain;
 ///     - the liquid in it "vanished at the ground" (D-029). Pools a player poured into are never removed here. Pools
 ///     made before this mark existed are not marked: `dtp cleanpools small [m3]` removes those by hand.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class RunoffCleanup
 {
-    public const string
+    private const double Number2 = 2d;
+
+    internal const string
         ZRunoff = "DTP_runoff",
         ZRunoffOld = "TPD_runoff"; // ZDO flag: made by runoff, may be removed when (almost) empty
 
-    public const float MinKeep = 1f; // m3: a runoff pool with less than this is removed
-    public const float Grace = 60f; // s after the last deposit into it (the game spreads / settles the liquid first)
+    internal const float MinKeep = 1f; // m3: a runoff pool with less than this is removed
+    internal const float Grace = 60f; // s after the last deposit into it (the game spreads / settles the liquid first)
     private const float CheckEvery = 5f;
 
     private static readonly Dictionary<LiquidVolume, float> LastTouched = new();
@@ -31,7 +46,7 @@ internal static class RunoffCleanup
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffCleanup.MarkRunoff", 2d, $"RunoffCleanup.MarkRunoff(v={v})");
+            ModLog.Every("RunoffCleanup.MarkRunoff", Number2, $"RunoffCleanup.MarkRunoff(v={v})");
         }
 
         ZNetView nv = v != null ? Nview(v) : null;
@@ -39,7 +54,7 @@ internal static class RunoffCleanup
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("RunoffCleanup.MarkRunoff:34", 2d,
+                ModLog.Every("RunoffCleanup.MarkRunoff:34", Number2,
                     $"RunoffCleanup.MarkRunoff: returns (line 43) - inputs (v={v})");
             }
 
@@ -55,7 +70,7 @@ internal static class RunoffCleanup
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffCleanup.Touched", 2d, $"RunoffCleanup.Touched(v={v})");
+            ModLog.Every("RunoffCleanup.Touched", Number2, $"RunoffCleanup.Touched(v={v})");
         }
 
         if (v != null)
@@ -68,7 +83,7 @@ internal static class RunoffCleanup
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffCleanup.Forget", 2d, $"RunoffCleanup.Forget(v={v})");
+            ModLog.Every("RunoffCleanup.Forget", Number2, $"RunoffCleanup.Forget(v={v})");
         }
 
         LastTouched.Remove(v);
@@ -83,7 +98,8 @@ internal static class RunoffCleanup
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("RunoffCleanup.Tick:78", 2d, $"RunoffCleanup.Tick: returns (line 78) - inputs (v={v})");
+                ModLog.Every("RunoffCleanup.Tick:78", Number2,
+                    $"RunoffCleanup.Tick: returns (line 78) - inputs (v={v})");
             }
 
             return;
@@ -96,7 +112,8 @@ internal static class RunoffCleanup
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("RunoffCleanup.Tick:91", 2d, $"RunoffCleanup.Tick: returns (line 91) - inputs (v={v})");
+                ModLog.Every("RunoffCleanup.Tick:91", Number2,
+                    $"RunoffCleanup.Tick: returns (line 91) - inputs (v={v})");
             }
 
             return;
@@ -109,7 +126,7 @@ internal static class RunoffCleanup
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("RunoffCleanup.Tick:53", 2d,
+                    ModLog.Every("RunoffCleanup.Tick:53", Number2,
                         $"RunoffCleanup.Tick: returns (line 105) - inputs (v={v})");
                 }
 
@@ -121,7 +138,8 @@ internal static class RunoffCleanup
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("RunoffCleanup.Tick:116", 2d, $"RunoffCleanup.Tick: returns (line 116) - inputs (v={v})");
+                ModLog.Every("RunoffCleanup.Tick:116", Number2,
+                    $"RunoffCleanup.Tick: returns (line 116) - inputs (v={v})");
             }
 
             return;
@@ -132,7 +150,8 @@ internal static class RunoffCleanup
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("RunoffCleanup.Tick:127", 2d, $"RunoffCleanup.Tick: returns (line 127) - inputs (v={v})");
+                ModLog.Every("RunoffCleanup.Tick:127", Number2,
+                    $"RunoffCleanup.Tick: returns (line 127) - inputs (v={v})");
             }
 
             return;

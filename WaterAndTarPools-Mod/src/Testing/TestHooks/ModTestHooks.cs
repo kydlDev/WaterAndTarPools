@@ -1,3 +1,5 @@
+// ModTestHooks.cs - KydlCore D-084: hooks for DrakesTestLab suites ...
+
 using KydlCore.Common;
 using KydlCore.Features.Hub.Contracts;
 using WaterAndTarPools.Bootstrap;

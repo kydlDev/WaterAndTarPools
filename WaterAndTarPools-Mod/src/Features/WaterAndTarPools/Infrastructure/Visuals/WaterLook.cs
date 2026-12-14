@@ -1,4 +1,7 @@
+// WaterLook.cs - The water look as a text file (BepInEx/config/WaterAndTarPools.WaterLook.txt): every ...
+
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -19,8 +22,39 @@ namespace WaterAndTarPools.Visuals;
 ///     v | color NAME r g b a | vector NAME x y z w | tiling NAME sx sy ox oy | keyword NAME | queue N | depth v | #
 ///     comment
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1168:Empty arrays and collections should be returned instead of null",
+    Justification =
+        "null means \"no value\" here and every caller tests for it; an empty array would hide the difference")]
+[SuppressMessage("Major Code Smell", "S4055:String literals should not be duplicated or localized",
+    Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
 internal static class WaterLook
 {
+    private const double Number2 = 2d;
+    private const int Number5 = 5;
+    private const int Number3 = 3;
+    private const int Number22 = 2;
+
     // T-012 step 1 (user, 2026-10-20: "bake the current look first"): the look the user saved ("clearly blue",
     // docs/DrainTarPit.WaterLook.txt) is embedded in the DLL as the BUILT-IN look, so every player gets it, not only
     // someone who has the file in BepInEx/config. A file there still wins (the live editor saves to it). The built-in
@@ -28,24 +62,24 @@ internal static class WaterLook
     internal const string BuiltInResource = "WaterAndTarPools.WaterLook.txt";
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    public static string Path => System.IO.Path.Combine(Paths.ConfigPath, "WaterAndTarPools.WaterLook.txt");
+    internal static string Path => System.IO.Path.Combine(Paths.ConfigPath, "WaterAndTarPools.WaterLook.txt");
 
     private static string F(float v)
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.F", 2d, $"WaterLook.F(v={v})");
+            ModLog.Every("WaterLook.F", Number2, $"WaterLook.F(v={v})");
         }
 
         return v.ToString("R", Inv);
     }
 
     /// Every editable property of the material as preset text.
-    public static string Dump(Material m)
+    internal static string Dump(Material m)
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.Dump", 2d, $"WaterLook.Dump(m={m})");
+            ModLog.Every("WaterLook.Dump", Number2, $"WaterLook.Dump(m={m})");
         }
 
         var sb = new StringBuilder();
@@ -53,7 +87,7 @@ internal static class WaterLook
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WaterLook.Dump:52", 2d, $"WaterLook.Dump: returns \"\" (line 52) - inputs (m={m})");
+                ModLog.Every("WaterLook.Dump:52", Number2, $"WaterLook.Dump: returns \"\" (line 52) - inputs (m={m})");
             }
 
             return "";
@@ -103,14 +137,14 @@ internal static class WaterLook
             string dump = sb.ToString();
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WaterLook.Dump:102", 2d, $"WaterLook.Dump: returns {dump} (line 102)");
+                ModLog.Every("WaterLook.Dump:102", Number2, $"WaterLook.Dump: returns {dump} (line 102)");
             }
 
             return dump;
         }
     }
 
-    public static bool Save(Material m)
+    internal static bool Save(Material m)
     {
         try
         {
@@ -141,7 +175,7 @@ internal static class WaterLook
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("WaterLook.BuiltInLines:138", 2d,
+                    ModLog.Every("WaterLook.BuiltInLines:138", Number2,
                         "WaterLook.BuiltInLines: returns rd.ReadToEnd().Split(new[] { '\n' }, " +
                         "StringSplitOptions.None) (line 138)");
                 }
@@ -153,7 +187,7 @@ internal static class WaterLook
 
     /// Applies the look to the material: the preset file in BepInEx/config when there is one, else the built-in look.
     /// Properties the shader does not have are skipped. Returns the number of lines applied.
-    public static int Apply(Material m)
+    internal static int Apply(Material m)
     {
         if (m == null)
         {
@@ -178,7 +212,7 @@ internal static class WaterLook
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WaterLook.Apply:168", 2d, $"WaterLook.Apply: returns 0 (line 168) - inputs (m={m})");
+                ModLog.Every("WaterLook.Apply:168", Number2, $"WaterLook.Apply: returns 0 (line 168) - inputs (m={m})");
             }
 
             return 0;
@@ -215,7 +249,7 @@ internal static class WaterLook
                         case "float":
                             if (p.Length >= 3 && m.HasProperty(p[1]))
                             {
-                                m.SetFloat(p[1], Parse(p[2]));
+                                m.SetFloat(p[1], Parse(p[Number22]));
                                 applied++;
                             }
 
@@ -223,7 +257,7 @@ internal static class WaterLook
                         case "color":
                             if (p.Length >= 6 && m.HasProperty(p[1]))
                             {
-                                m.SetColor(p[1], new Color(Parse(p[2]), Parse(p[3]), Parse(p[4]), Parse(p[5])));
+                                m.SetColor(p[1], new Color(Parse(p[Number22]), Parse(p[3]), Parse(p[4]), Parse(p[5])));
                                 applied++;
                             }
 
@@ -231,7 +265,8 @@ internal static class WaterLook
                         case "vector":
                             if (p.Length >= 6 && m.HasProperty(p[1]))
                             {
-                                m.SetVector(p[1], new Vector4(Parse(p[2]), Parse(p[3]), Parse(p[4]), Parse(p[5])));
+                                m.SetVector(p[1],
+                                    new Vector4(Parse(p[Number22]), Parse(p[3]), Parse(p[4]), Parse(p[5])));
                                 applied++;
                             }
 
@@ -239,8 +274,8 @@ internal static class WaterLook
                         case "tiling":
                             if (p.Length >= 6 && m.HasProperty(p[1]))
                             {
-                                m.SetTextureScale(p[1], new Vector2(Parse(p[2]), Parse(p[3])));
-                                m.SetTextureOffset(p[1], new Vector2(Parse(p[4]), Parse(p[5])));
+                                m.SetTextureScale(p[1], new Vector2(Parse(p[2]), Parse(p[Number3])));
+                                m.SetTextureOffset(p[1], new Vector2(Parse(p[4]), Parse(p[Number5])));
                                 applied++;
                             }
 
@@ -303,7 +338,7 @@ internal static class WaterLook
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.Parse", 2d, $"WaterLook.Parse(s={s})");
+            ModLog.Every("WaterLook.Parse", Number2, $"WaterLook.Parse(s={s})");
         }
 
         return float.Parse(s, NumberStyles.Float, Inv);

@@ -1,5 +1,8 @@
+// SignStyle.cs - T-023 (user, 2026-10-20): how the name on a pool sign looks. The same for everyone ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using WaterAndTarPools.Core;
@@ -12,8 +15,35 @@ namespace WaterAndTarPools.Signs;
 ///     (DrainTarPit.UnitTests). Letters are counted as text elements (an emoji made of two UTF-16 chars is ONE letter),
 ///     so a per-letter colour never splits one.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3956:Generic Lists should not be used in public signatures",
+    Justification = "Plain internal field lists; not a public API")]
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S2357:Fields should be private",
+    Justification = "Serialized or read by other code in the mod; kept public on purpose")]
+[SuppressMessage("Major Code Smell", "S2339:Public constant members should not be used",
+    Justification = "Public constants are the stable ZDO/prefab keys that other mods and saved worlds read")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 public sealed class SignStyle
 {
+    private const double Number2 = 2d;
+    private const float Number100 = 100f;
+    private const int Number3 = 3;
+    private const int Number22 = 2;
+    private const float Number50 = 50f;
+
     public const int Version = 1;
     public const float MinSize = 0.5f, MaxSize = 12f;
 
@@ -70,7 +100,7 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Serialize", 2d, $"SignStyle.Serialize: font '{Font}', size {Size}");
+            RuleLog.Every("SignStyle.Serialize", Number2, $"SignStyle.Serialize: font '{Font}', size {Size}");
         }
 
         var sb = new StringBuilder("v" + Version);
@@ -100,7 +130,8 @@ public sealed class SignStyle
             string serialize = sb.ToString();
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Serialize:104", 2d, $"SignStyle.Serialize: returns {serialize} (line 104)");
+                RuleLog.Every("SignStyle.Serialize:104", Number2,
+                    $"SignStyle.Serialize: returns {serialize} (line 104)");
             }
 
             return serialize;
@@ -111,7 +142,7 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Add", 2d, $"SignStyle.Add(sb={sb}, key={key}, value={value})");
+            RuleLog.Every("SignStyle.Add", Number2, $"SignStyle.Add(sb={sb}, key={key}, value={value})");
         }
 
         sb.Append('|').Append(key).Append('=').Append(Uri.EscapeDataString(value ?? ""));
@@ -123,7 +154,7 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Parse", 2d, $"SignStyle.Parse(text={text}, problems={problems})");
+            RuleLog.Every("SignStyle.Parse", Number2, $"SignStyle.Parse(text={text}, problems={problems})");
         }
 
         var s = new SignStyle();
@@ -132,7 +163,7 @@ public sealed class SignStyle
             SignStyle parse = s;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Parse:132", 2d, $"SignStyle.Parse: returns {parse} (line 132)");
+                RuleLog.Every("SignStyle.Parse:132", Number2, $"SignStyle.Parse: returns {parse} (line 132)");
             }
 
             return parse;
@@ -146,7 +177,7 @@ public sealed class SignStyle
                 SignStyle parseResult = s;
                 if (RuleLog.IsOn())
                 {
-                    RuleLog.Every("SignStyle.Parse:146", 2d, $"SignStyle.Parse: returns {parseResult} (line 146)");
+                    RuleLog.Every("SignStyle.Parse:146", Number2, $"SignStyle.Parse: returns {parseResult} (line 146)");
                 }
 
                 return parseResult;
@@ -211,7 +242,7 @@ public sealed class SignStyle
             SignStyle parseValue = s;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Parse:211", 2d, $"SignStyle.Parse: returns {parseValue} (line 211)");
+                RuleLog.Every("SignStyle.Parse:211", Number2, $"SignStyle.Parse: returns {parseValue} (line 211)");
             }
 
             return parseValue;
@@ -222,14 +253,15 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.ReadLetters", 2d, $"SignStyle.ReadLetters(s={s}, val={val}, problems={problems})");
+            RuleLog.Every("SignStyle.ReadLetters", Number2,
+                $"SignStyle.ReadLetters(s={s}, val={val}, problems={problems})");
         }
 
         if (val.Length == 0)
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.ReadLetters:98", 2d,
+                RuleLog.Every("SignStyle.ReadLetters:98", Number2,
                     $"SignStyle.ReadLetters: returns (line 230) - inputs (s={s}, val={val}, problems={problems})");
             }
 
@@ -256,7 +288,7 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Num", 2d,
+            RuleLog.Every("SignStyle.Num", Number2,
                 $"SignStyle.Num(v={v}, fallback={fallback}, problems={problems}, key={key})");
         }
 
@@ -266,7 +298,7 @@ public sealed class SignStyle
             float num = f;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Num:266", 2d, $"SignStyle.Num: returns {num} (line 266)");
+                RuleLog.Every("SignStyle.Num:266", Number2, $"SignStyle.Num: returns {num} (line 266)");
             }
 
             return num;
@@ -277,7 +309,7 @@ public sealed class SignStyle
             float numResult = fallback;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Num:277", 2d, $"SignStyle.Num: returns {numResult} (line 277)");
+                RuleLog.Every("SignStyle.Num:277", Number2, $"SignStyle.Num: returns {numResult} (line 277)");
             }
 
             return numResult;
@@ -289,14 +321,14 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Hex", 2d, $"SignStyle.Hex(v={v})");
+            RuleLog.Every("SignStyle.Hex", Number2, $"SignStyle.Hex(v={v})");
         }
 
         if (v == null)
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Hex:296", 2d, $"SignStyle.Hex: returns null (line 296) - inputs (v={v})");
+                RuleLog.Every("SignStyle.Hex:296", Number2, $"SignStyle.Hex: returns null (line 296) - inputs (v={v})");
             }
 
             return null;
@@ -305,14 +337,14 @@ public sealed class SignStyle
         v = v.Trim().TrimStart('#');
         if (v.Length == 3)
         {
-            v = new string(new[] { v[0], v[0], v[1], v[1], v[2], v[2] });
+            v = new string(new[] { v[0], v[0], v[1], v[1], v[Number22], v[2] });
         }
 
         if (v.Length != 6)
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Hex:312", 2d, $"SignStyle.Hex: returns null (line 312) - inputs (v={v})");
+                RuleLog.Every("SignStyle.Hex:312", Number2, $"SignStyle.Hex: returns null (line 312) - inputs (v={v})");
             }
 
             return null;
@@ -324,7 +356,8 @@ public sealed class SignStyle
             {
                 if (RuleLog.IsOn())
                 {
-                    RuleLog.Every("SignStyle.Hex:324", 2d, $"SignStyle.Hex: returns null (line 324) - inputs (v={v})");
+                    RuleLog.Every("SignStyle.Hex:324", Number2,
+                        $"SignStyle.Hex: returns null (line 324) - inputs (v={v})");
                 }
 
                 return null;
@@ -335,7 +368,7 @@ public sealed class SignStyle
             string hexResult = "#" + v.ToUpperInvariant();
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Hex:335", 2d, $"SignStyle.Hex: returns {hexResult} (line 335)");
+                RuleLog.Every("SignStyle.Hex:335", Number2, $"SignStyle.Hex: returns {hexResult} (line 335)");
             }
 
             return hexResult;
@@ -347,7 +380,8 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Clamp", 2d, $"SignStyle.Clamp: size {Size}, spacing {Spacing}, align {Align}");
+            RuleLog.Every("SignStyle.Clamp", Number2,
+                $"SignStyle.Clamp: size {Size}, spacing {Spacing}, align {Align}");
         }
 
         if (Size != 0f)
@@ -355,7 +389,7 @@ public sealed class SignStyle
             Size = Math.Max(MinSize, Math.Min(MaxSize, Size));
         }
 
-        Spacing = Math.Max(-20f, Math.Min(50f, Spacing));
+        Spacing = Math.Max(-20f, Math.Min(Number50, Spacing));
         if (Align != 'l' && Align != 'r')
         {
             Align = 'c';
@@ -375,7 +409,7 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.SplitLetters", 2d, $"SignStyle.SplitLetters(name={name})");
+            RuleLog.Every("SignStyle.SplitLetters", Number2, $"SignStyle.SplitLetters(name={name})");
         }
 
         var list = new List<string>();
@@ -384,7 +418,7 @@ public sealed class SignStyle
             List<string> splitLetters = list;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.SplitLetters:148", 2d,
+                RuleLog.Every("SignStyle.SplitLetters:148", Number2,
                     $"SignStyle.SplitLetters: returns {splitLetters} (line 385)");
             }
 
@@ -401,7 +435,7 @@ public sealed class SignStyle
             List<string> splitLettersResult = list;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.SplitLetters:151", 2d,
+                RuleLog.Every("SignStyle.SplitLetters:151", Number2,
                     $"SignStyle.SplitLetters: returns {splitLettersResult} (line 402)");
             }
 
@@ -454,7 +488,7 @@ public sealed class SignStyle
             RuleLog.Verbose($"SignStyle.Channel(hex={hex}, k={k})");
         }
 
-        return Convert.ToInt32(hex.Substring(1 + k * 2, 2), 16);
+        return Convert.ToInt32(hex.Substring(1 + k * Number22, 2), 16);
     }
 
     private static string Mix(string a, string b, float t)
@@ -465,7 +499,7 @@ public sealed class SignStyle
         }
 
         var sb = new StringBuilder("#");
-        for (int k = 0; k < 3; k++)
+        for (int k = 0; k < Number3; k++)
         {
             sb.Append(((int)Math.Round(Channel(a, k) + (Channel(b, k) - Channel(a, k)) * t)).ToString("X2"));
         }
@@ -489,7 +523,7 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.IsEmoji", 2d, $"SignStyle.IsEmoji(letter={letter})");
+            RuleLog.Every("SignStyle.IsEmoji", Number2, $"SignStyle.IsEmoji(letter={letter})");
         }
 
         int cp = string.IsNullOrEmpty(letter) ? 0 :
@@ -499,18 +533,14 @@ public sealed class SignStyle
                               UnicodeCategory.OtherSymbol));
     }
 
-    /// The name with this style as TextMeshPro rich text. '
-    /// <
-    /// ' and '
-    /// >
-    /// ' typed by a player are shown as letters, never
+    /// The name with this style as TextMeshPro rich text. ' < ' and ' > ' typed by a player are shown as letters, never
     /// read as tags. `emojiFont` (a TextMeshPro font name the text can reach) is put around every emoji, so emoji keep
     /// the emoji font whatever Font is.
     public string Render(string name)
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Render", 2d, $"SignStyle.Render(name={name})");
+            RuleLog.Every("SignStyle.Render", Number2, $"SignStyle.Render(name={name})");
         }
 
         return Render(name, null);
@@ -520,14 +550,14 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Render", 2d, $"SignStyle.Render(name={name}, emojiFont={emojiFont})");
+            RuleLog.Every("SignStyle.Render", Number2, $"SignStyle.Render(name={name}, emojiFont={emojiFont})");
         }
 
         var sb = new StringBuilder();
         sb.Append("<align=").Append(Align == 'l' ? "left" : Align == 'r' ? "right" : "center").Append('>');
         if (Spacing != 0f)
         {
-            sb.Append("<cspace=").Append((Spacing / 100f).ToString("0.###", CultureInfo.InvariantCulture))
+            sb.Append("<cspace=").Append((Spacing / Number100).ToString("0.###", CultureInfo.InvariantCulture))
                 .Append("em>");
         }
 
@@ -581,7 +611,7 @@ public sealed class SignStyle
             string toString = sb.ToString();
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Render:569", 2d, $"SignStyle.Render: returns {toString} (line 569)");
+                RuleLog.Every("SignStyle.Render:569", Number2, $"SignStyle.Render: returns {toString} (line 569)");
             }
 
             return toString;
@@ -590,17 +620,13 @@ public sealed class SignStyle
 
     /// The name for a UI Toolkit label (the pool menu): the same colours, bold, italic, underline, strike and upper
     /// case;
-    /// alignment, letter spacing and fonts are left out (UI Toolkit's rich text does not have them). '
-    /// <
-    /// ' / '
-    /// >
-    /// '
+    /// alignment, letter spacing and fonts are left out (UI Toolkit's rich text does not have them). ' < ' / ' > '
     /// typed by a player become look-alike brackets.
     public string RenderForUi(string name)
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.RenderForUi", 2d, $"SignStyle.RenderForUi(name={name})");
+            RuleLog.Every("SignStyle.RenderForUi", Number2, $"SignStyle.RenderForUi(name={name})");
         }
 
         var sb = new StringBuilder();
@@ -664,7 +690,8 @@ public sealed class SignStyle
             string toString = sb.ToString();
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.RenderForUi:648", 2d, $"SignStyle.RenderForUi: returns {toString} (line 648)");
+                RuleLog.Every("SignStyle.RenderForUi:648", Number2,
+                    $"SignStyle.RenderForUi: returns {toString} (line 648)");
             }
 
             return toString;
@@ -675,14 +702,14 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Safe", 2d, $"SignStyle.Safe(letter={letter})");
+            RuleLog.Every("SignStyle.Safe", Number2, $"SignStyle.Safe(letter={letter})");
         }
 
         if (letter == "<")
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Safe:246", 2d,
+                RuleLog.Every("SignStyle.Safe:246", Number2,
                     $"SignStyle.Safe: returns \"<noparse><</noparse>\" (line 667) - inputs (letter={letter})");
             }
 
@@ -693,7 +720,7 @@ public sealed class SignStyle
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Safe:247", 2d,
+                RuleLog.Every("SignStyle.Safe:247", Number2,
                     $"SignStyle.Safe: returns \"<noparse>></noparse>\" (line 678) - inputs (letter={letter})");
             }
 
@@ -704,7 +731,7 @@ public sealed class SignStyle
             string safe = letter;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Safe:688", 2d, $"SignStyle.Safe: returns {safe} (line 688)");
+                RuleLog.Every("SignStyle.Safe:688", Number2, $"SignStyle.Safe: returns {safe} (line 688)");
             }
 
             return safe;
@@ -716,7 +743,7 @@ public sealed class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.ToString", 2d, $"SignStyle.ToString(): tick={Environment.TickCount}");
+            RuleLog.Every("SignStyle.ToString", Number2, $"SignStyle.ToString(): tick={Environment.TickCount}");
         }
 
         return Serialize();

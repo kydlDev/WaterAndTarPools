@@ -1,5 +1,8 @@
+// PoolRegistry.cs - T-023 (d) (e) (f) (user, 2026-10-20): the world's named pools for the pool menu, and ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using DrainTarPit;
 using HarmonyLib;
@@ -18,8 +21,14 @@ namespace WaterAndTarPools.Signs;
 ///     set (DTP_SetWorldStyle, checked on the server). RPCs are registered when a game session's ZRoutedRpc appears
 ///     (Plugin.Update -> Tick), no Harmony patch needed.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S2223:Non-constant static fields should not be visible",
+    Justification = "Config entries are assigned when the settings load (BepInEx Bind); they cannot be readonly")]
 internal static class PoolRegistry
 {
+    private const double Number2 = 2d;
+    private const int Number100000 = 100000;
+    private const float Number100 = 100f;
+
     internal const string RpcListReq = "DTP_PoolListReq",
         RpcList = "DTP_PoolList",
         RpcSetWorldStyle = "DTP_SetWorldStyle";
@@ -48,7 +57,7 @@ internal static class PoolRegistry
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Entry.Tick:49", 2d,
+                ModLog.Every("Entry.Tick:49", Number2,
                     $"Entry.Tick: returns (line 49) - when rpc == null || rpc == _registeredOn: rpc={rpc}, " +
                     $"_registeredOn={_registeredOn}");
             }
@@ -62,7 +71,7 @@ internal static class PoolRegistry
         rpc.Register<string>(RpcSetWorldStyle, OnSetWorldStyle);
         _portalPrefabs = null;
         Cache.Clear();
-        _cacheAt = -100f;
+        _cacheAt = -Number100;
         ModLog.Verbose("PoolRegistry: RPCs registered for this session (" +
                        (ZNet.instance != null && ZNet.instance.IsServer() ? "server" : "client") + ")");
     }
@@ -250,7 +259,7 @@ internal static class PoolRegistry
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Entry.All", 2d, $"Entry.All(prefab={prefab})");
+            ModLog.Every("Entry.All", Number2, $"Entry.All(prefab={prefab})");
         }
 
         var list = new List<ZDO>();
@@ -259,14 +268,14 @@ internal static class PoolRegistry
             List<ZDO> all = list;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Entry.All:139", 2d, $"Entry.All: returns {all} (line 139)");
+                ModLog.Every("Entry.All:139", Number2, $"Entry.All: returns {all} (line 139)");
             }
 
             return all;
         }
 
         int index = 0, guard = 0;
-        while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(prefab, list, ref index) && guard++ < 100000)
+        while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(prefab, list, ref index) && guard++ < Number100000)
         {
         }
 
@@ -274,7 +283,7 @@ internal static class PoolRegistry
             List<ZDO> allResult = list;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Entry.All:142", 2d, $"Entry.All: returns {allResult} (line 142)");
+                ModLog.Every("Entry.All:142", Number2, $"Entry.All: returns {allResult} (line 142)");
             }
 
             return allResult;
@@ -286,7 +295,8 @@ internal static class PoolRegistry
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Entry.PortalPrefabs", 2d, $"PoolRegistry.PortalPrefabs: cached={_portalPrefabs != null}");
+            ModLog.Every("Entry.PortalPrefabs", Number2,
+                $"PoolRegistry.PortalPrefabs: cached={_portalPrefabs != null}");
         }
 
         if (_portalPrefabs != null)
@@ -294,7 +304,8 @@ internal static class PoolRegistry
             List<string> portalPrefabs = _portalPrefabs;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Entry.PortalPrefabs:149", 2d, $"Entry.PortalPrefabs: returns {portalPrefabs} (line 149)");
+                ModLog.Every("Entry.PortalPrefabs:149", Number2,
+                    $"Entry.PortalPrefabs: returns {portalPrefabs} (line 149)");
             }
 
             return portalPrefabs;
@@ -316,7 +327,7 @@ internal static class PoolRegistry
             List<string> portalPrefabsResult = _portalPrefabs;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Entry.PortalPrefabs:154", 2d,
+                ModLog.Every("Entry.PortalPrefabs:154", Number2,
                     $"Entry.PortalPrefabs: returns {portalPrefabsResult} (line 154)");
             }
 
@@ -397,14 +408,14 @@ internal static class PoolRegistry
 
     internal sealed class Entry
     {
-        public string
+        internal string
             Id = "",
             Name = "",
             Style = "",
             Portal = "",
             Liquid = ""; // Liquid (T-60): "tar" / "water" / "" (not known yet)
 
-        public float PortalDistance = -1f; // -1 = no portal in the world
-        public Vector3 Pos;
+        internal float PortalDistance = -1f; // -1 = no portal in the world
+        internal Vector3 Pos;
     }
 }

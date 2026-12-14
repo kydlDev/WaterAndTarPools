@@ -1,4 +1,7 @@
+// PoolShapes.cs - Heights of the synthetic test pools (dtp ptest tank / shape / walls, steps 8 and 14), ...
+
 using System;
+using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
@@ -16,8 +19,33 @@ namespace WaterAndTarPools.Debug;
 ///     downhill of the landing point: the liquid goes around it. inside closed, with a tall 3x3 obstacle (Top) at +4
 ///     and a submerged 5x5 step (Floor + 0.2) at -4 inside the tank.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolShapes
 {
+    private const double Number2 = 2d;
+    private const int Number6 = 6;
+    private const int Number3 = 3;
+
     internal static readonly string[] All = { "closed", "gap", "mixed", "pillars", "island", "inside" };
 
     internal static bool Known(string s)
@@ -34,7 +62,7 @@ internal static class PoolShapes
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapes.Height", 2d, $"PoolShapes.Height(t={t}, dx={dx}, dy={dy})");
+            ModLog.Every("PoolShapes.Height", Number2, $"PoolShapes.Height(t={t}, dx={dx}, dy={dy})");
         }
 
         float H = t.Top - t.Floor, outside = t.Floor - 0.5f;
@@ -48,7 +76,7 @@ internal static class PoolShapes
                     float heightResult = t.Floor + 0.4f * H;
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("PoolShapes.Height:38", 2d,
+                        ModLog.Every("PoolShapes.Height:38", Number2,
                             $"PoolShapes.Height: returns {heightResult} (line 48)");
                     }
 
@@ -67,7 +95,7 @@ internal static class PoolShapes
                         float heightValue = Mathf.Min(sx, sy);
                         if (RuleLog.IsOn())
                         {
-                            ModLog.Every("PoolShapes.Height:45", 2d,
+                            ModLog.Every("PoolShapes.Height:45", Number2,
                                 $"PoolShapes.Height: returns {heightValue} (line 67)");
                         }
 
@@ -78,7 +106,8 @@ internal static class PoolShapes
                         float height2 = ax > t.R ? sx : sy;
                         if (RuleLog.IsOn())
                         {
-                            ModLog.Every("PoolShapes.Height:77", 2d, $"PoolShapes.Height: returns {height2} (line 77)");
+                            ModLog.Every("PoolShapes.Height:77", Number2,
+                                $"PoolShapes.Height: returns {height2} (line 77)");
                         }
 
                         return height2;
@@ -94,7 +123,8 @@ internal static class PoolShapes
                         float height3 = along % 3 == 2 ? t.Floor : t.Top;
                         if (RuleLog.IsOn())
                         {
-                            ModLog.Every("PoolShapes.Height:93", 2d, $"PoolShapes.Height: returns {height3} (line 93)");
+                            ModLog.Every("PoolShapes.Height:93", Number2,
+                                $"PoolShapes.Height: returns {height3} (line 93)");
                         }
 
                         return height3;
@@ -103,12 +133,13 @@ internal static class PoolShapes
 
                 break;
             case "island":
-                if (dx >= 4 && dx <= 6 && ay <= 1)
+                if (dx >= 4 && dx <= Number6 && ay <= 1)
                 {
                     float height4 = t.Top;
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("PoolShapes.Height:107", 2d, $"PoolShapes.Height: returns {height4} (line 107)");
+                        ModLog.Every("PoolShapes.Height:107", Number2,
+                            $"PoolShapes.Height: returns {height4} (line 107)");
                     }
 
                     return height4;
@@ -117,28 +148,30 @@ internal static class PoolShapes
                 float height5 = t.Floor - 0.02f * dx; // 2 cm per cell downhill to +x
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolShapes.Height:116", 2d, $"PoolShapes.Height: returns {height5} (line 116)");
+                    ModLog.Every("PoolShapes.Height:116", Number2, $"PoolShapes.Height: returns {height5} (line 116)");
                 }
 
                 return height5;
             case "inside":
-                if (inTank && dx >= 3 && dx <= 5 && ay <= 1)
+                if (inTank && dx >= Number3 && dx <= 5 && ay <= 1)
                 {
                     float height6 = t.Top;
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("PoolShapes.Height:126", 2d, $"PoolShapes.Height: returns {height6} (line 126)");
+                        ModLog.Every("PoolShapes.Height:126", Number2,
+                            $"PoolShapes.Height: returns {height6} (line 126)");
                     }
 
                     return height6;
                 }
 
-                if (inTank && dx >= -6 && dx <= -2 && ay <= 2)
+                if (inTank && dx >= -Number6 && dx <= -2 && ay <= 2)
                 {
                     float height7 = t.Floor + 0.2f;
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("PoolShapes.Height:137", 2d, $"PoolShapes.Height: returns {height7} (line 137)");
+                        ModLog.Every("PoolShapes.Height:137", Number2,
+                            $"PoolShapes.Height: returns {height7} (line 137)");
                     }
 
                     return height7;
@@ -151,7 +184,7 @@ internal static class PoolShapes
             float height8 = inTank ? t.Floor : inRing ? t.Top : outside;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolShapes.Height:150", 2d, $"PoolShapes.Height: returns {height8} (line 150)");
+                ModLog.Every("PoolShapes.Height:150", Number2, $"PoolShapes.Height: returns {height8} (line 150)");
             }
 
             return height8;

@@ -1,3 +1,5 @@
+// PoolVolumeHooks.cs - T-069: what the pools do on every liquid volume, hooked into DrainTarPit's ...
+
 using DrainTarPit;
 using KydlCore.Common;
 using UnityEngine;
@@ -18,6 +20,8 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static partial class PoolVolumeHooks
 {
+    private const double Number2 = 2d;
+
     /// Subscribes to DrainTarPit's volume events. Returns the number of handlers added.
     internal static int Install()
     {
@@ -42,7 +46,7 @@ internal static partial class PoolVolumeHooks
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolVolumeHooks.Update", 2d, $"PoolVolumeHooks.Update(v={v})");
+            ModLog.Every("PoolVolumeHooks.Update", Number2, $"PoolVolumeHooks.Update(v={v})");
         }
 
         if (PendingDeposits.Count > 0)

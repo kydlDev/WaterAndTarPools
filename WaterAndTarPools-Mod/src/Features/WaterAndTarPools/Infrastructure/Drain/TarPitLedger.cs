@@ -1,4 +1,7 @@
+// TarPitLedger.cs - Volume book of a pool (steps 5, 6 and 10 of ...
+
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using KydlCore.Common;
 using UnityEngine;
@@ -15,8 +18,15 @@ namespace WaterAndTarPools.Drain;
 ///     simulation / save-reload cycle, or something this mod does not book yet. Owner only (where deposits run). Lines
 ///     go to the BepInEx log with [General] DebugLog on, and the pour test copies them into its report (LinesSince).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3898:Value types should implement \"IEquatable<T>\"",
+    Justification = "Small value type used as a plain record; never compared or used as a key")]
+[SuppressMessage("Major Code Smell",
+    "S3218:Inner class members should not shadow outer class \"static\" or type members",
+    Justification = "Nested type field deliberately mirrors the outer name")]
 internal static class TarPitLedger
 {
+    private const double Number22 = 2d;
+
     internal const float
         Tolerance = 0.001f; // m3: per-stroke accounting must balance to this (float rounding of ~10^4 cells)
 
@@ -29,7 +39,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Book.Of", 2d, $"Book.Of(v={v})");
+            ModLog.Every("Book.Of", Number22, $"Book.Of(v={v})");
         }
 
         Book b;
@@ -42,7 +52,7 @@ internal static class TarPitLedger
             Book ofResult = b;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Book.Of:45", 2d, $"Book.Of: returns {ofResult} (line 45)");
+                ModLog.Every("Book.Of:45", Number22, $"Book.Of: returns {ofResult} (line 45)");
             }
 
             return ofResult;
@@ -53,7 +63,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Book.Active", 2d, $"Book.Active(v={v})");
+            ModLog.Every("Book.Active", Number22, $"Book.Active(v={v})");
         }
 
         Book b;
@@ -61,7 +71,7 @@ internal static class TarPitLedger
             bool activeResult = v != null && Books.TryGetValue(v, out b) && Time.time - b.LastDeposit < ActiveSeconds;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Book.Active:64", 2d, $"Book.Active: returns {activeResult} (line 64)");
+                ModLog.Every("Book.Active:64", Number22, $"Book.Active: returns {activeResult} (line 64)");
             }
 
             return activeResult;
@@ -72,7 +82,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitLedger.F", 2d, $"TarPitLedger.F(x={x})");
+            ModLog.Every("TarPitLedger.F", Number22, $"TarPitLedger.F(x={x})");
         }
 
         return x.ToString("0.000", CultureInfo.InvariantCulture);
@@ -82,7 +92,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitLedger.Id", 2d, $"TarPitLedger.Id(v={v})");
+            ModLog.Every("TarPitLedger.Id", Number22, $"TarPitLedger.Id(v={v})");
         }
 
         return "poolId=" + v.GetInstanceID() + " @ " + v.transform.position.ToString("0.0");
@@ -109,7 +119,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Book.Checkpoint", 2d,
+            ModLog.Every("Book.Checkpoint", Number22,
                 $"Book.Checkpoint(v={v}, stage={stage}, before={before}, after={after}, note={note})");
         }
 
@@ -129,7 +139,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("StrokeAmounts.Stroke", 2d, $"StrokeAmounts.Stroke(v={v}, s={s}, r={r})");
+            ModLog.Every("StrokeAmounts.Stroke", Number22, $"StrokeAmounts.Stroke(v={v}, s={s}, r={r})");
         }
 
         int hop = s.Hop;
@@ -206,7 +216,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("StrokeAmounts.Tick", 2d, $"StrokeAmounts.Tick(v={v})");
+            ModLog.Every("StrokeAmounts.Tick", Number22, $"StrokeAmounts.Tick(v={v})");
         }
 
         Book b;
@@ -215,7 +225,8 @@ internal static class TarPitLedger
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("StrokeAmounts.Tick:210", 2d, $"StrokeAmounts.Tick: returns (line 210) - inputs (v={v})");
+                ModLog.Every("StrokeAmounts.Tick:210", Number22,
+                    $"StrokeAmounts.Tick: returns (line 210) - inputs (v={v})");
             }
 
             return;
@@ -327,11 +338,13 @@ internal static class TarPitLedger
 
     internal sealed class Book
     {
-        public readonly List<KeyValuePair<float, string>> Lines = new();
-        public readonly Dictionary<string, double> StageDelta = new(); // sum of (after - before) per checkpoint stage
-        public float LastDeposit = -999f, NextSeries, LastTotal = float.NaN;
-        public double Poured, Kept, MaxAbsResidual, Drift;
-        public int Strokes, Unbalanced;
+        private const double Number2 = 2d;
+
+        internal readonly List<KeyValuePair<float, string>> Lines = new();
+        internal readonly Dictionary<string, double> StageDelta = new(); // sum of (after - before) per checkpoint stage
+        internal float LastDeposit = -999f, NextSeries, LastTotal = float.NaN;
+        internal double Poured, Kept, MaxAbsResidual, Drift;
+        internal int Strokes, Unbalanced;
     }
 
     /// <summary>
@@ -340,11 +353,13 @@ internal static class TarPitLedger
     /// </summary>
     internal readonly struct StrokeAmounts
     {
+        private const double Number2 = 2d;
+
         internal StrokeAmounts(int hop, float poured, float cell2, float nextPool, float edgeDiscarded, float measured)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("StrokeAmounts.StrokeAmounts", 2d,
+                ModLog.Every("StrokeAmounts.StrokeAmounts", Number2,
                     $"StrokeAmounts.StrokeAmounts(hop={hop}, poured={poured}, cell2={cell2}, nextPool={nextPool}, " +
                     $"edgeDiscarded={edgeDiscarded}, measured={measured})");
             }

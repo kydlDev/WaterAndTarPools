@@ -1,3 +1,5 @@
+// RunoffMathTests.cs - D-029: runoff goes on into the next pool only within 20 m of the pour point, never ...
+
 using FsCheck;
 using WaterAndTarPools.Drain;
 

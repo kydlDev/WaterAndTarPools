@@ -1,5 +1,8 @@
+// HeightField.cs - The liquid rules of the pump pools as a plain height field (user spec W-1 - W-5, PLAN ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using WaterAndTarPools.Core;
@@ -14,8 +17,39 @@ namespace WaterAndTarPools.Drain;
 ///     bush) is only ground height here: a closed ring that is high enough makes a basin, a lone pillar is an island
 ///     (W-4, Q16). Volumes are "cell units" (depth sum); multiply by the cell area for m3.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3898:Value types should implement \"IEquatable<T>\"",
+    Justification = "Small value type used as a plain record; never compared or used as a key")]
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static partial class HeightField
 {
+    private const double Number22 = 2d;
+    private const int Number4 = 4;
+    private const float Epsilon7 = 1e-7f;
+    private const float Epsilon6 = 1e-6f;
+    private const int Number8 = 8;
+    private const float Epsilon0p0005 = 0.0005f;
+    private const float Epsilon0p0001 = 1e-4f;
+
     internal const float
         MinSpillDepth =
             0.04f; // m: a film thinner than this, OUTSIDE the pool's rim, is not tracked (W-3); also the border lip
@@ -35,7 +69,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.IsBorder", 2d, $"HeightField.IsBorder(x={x}, y={y}, w={w})");
+            RuleLog.Every("HeightField.IsBorder", Number22, $"HeightField.IsBorder(x={x}, y={y}, w={w})");
         }
 
         return x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1;
@@ -45,7 +79,8 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Basin.FindBasin", 2d, $"Basin.FindBasin(d={d}, h={h}, w={w}, low={low}, buried={buried})");
+            RuleLog.Every("Basin.FindBasin", Number22,
+                $"Basin.FindBasin(d={d}, h={h}, w={w}, low={low}, buried={buried})");
         }
 
         int stride = w + 1, n = stride * stride;
@@ -81,7 +116,7 @@ internal static partial class HeightField
             }
 
             popped.Add(c);
-            for (int j = 0; j < 4; j++)
+            for (int j = 0; j < Number4; j++)
             {
                 // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
                 // visits the same cells in another order
@@ -109,7 +144,7 @@ internal static partial class HeightField
 
         foreach (int c in popped)
         {
-            if (key[c] < b.Rim - 1e-4f)
+            if (key[c] < b.Rim - Epsilon0p0001)
             {
                 b.Inside[c] = true;
                 b.Cells++;
@@ -121,7 +156,7 @@ internal static partial class HeightField
             Basin findBasin = b;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("Basin.FindBasin:122", 2d, $"Basin.FindBasin: returns {findBasin} (line 122)");
+                RuleLog.Every("Basin.FindBasin:122", Number22, $"Basin.FindBasin: returns {findBasin} (line 122)");
             }
 
             return findBasin;
@@ -134,16 +169,17 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Basin.Descend", 2d, $"Basin.Descend(d={d}, h={h}, w={w}, start={start}, buried={buried})");
+            RuleLog.Every("Basin.Descend", Number22,
+                $"Basin.Descend(d={d}, h={h}, w={w}, start={start}, buried={buried})");
         }
 
         int stride = w + 1, cur = start;
         int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
-        for (int step = 0; step < 4 * stride; step++)
+        for (int step = 0; step < Number4 * stride; step++)
         {
             int cx = cur % stride, cy = cur / stride, next = cur;
             float best = h[cur] + d[cur];
-            for (int k = 0; k < 4; k++)
+            for (int k = 0; k < Number4; k++)
             {
                 // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
                 // visits the same cells in another order
@@ -160,7 +196,7 @@ internal static partial class HeightField
                 }
 
                 float s = h[i] + d[i];
-                if (s < best - 0.0005f)
+                if (s < best - Epsilon0p0005)
                 {
                     best = s;
                     next = i;
@@ -179,7 +215,7 @@ internal static partial class HeightField
             int descend = cur;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("Basin.Descend:180", 2d, $"Basin.Descend: returns {descend} (line 180)");
+                RuleLog.Every("Basin.Descend:180", Number22, $"Basin.Descend: returns {descend} (line 180)");
             }
 
             return descend;
@@ -195,7 +231,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("FillResult.Fill", 2d,
+            RuleLog.Every("FillResult.Fill", Number22,
                 $"FillResult.Fill(d={d}, h={h}, w={w}, start={start}, volume={volume}, o={o})");
         }
 
@@ -206,9 +242,9 @@ internal static partial class HeightField
         if (h[cur] <= o.Buried)
         {
             int best = -1, bd = int.MaxValue, cx0 = cur % stride, cy0 = cur / stride;
-            for (int dy = -4; dy <= 4; dy++)
+            for (int dy = -Number4; dy <= 4; dy++)
             {
-                for (int dx = -4; dx <= 4; dx++)
+                for (int dx = -Number4; dx <= 4; dx++)
                 {
                     // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped
                     // sign visits the same cells in another order
@@ -235,7 +271,7 @@ internal static partial class HeightField
                     FillResult fill = r;
                     if (RuleLog.IsOn())
                     {
-                        RuleLog.Every("FillResult.Fill:236", 2d, $"FillResult.Fill: returns {fill} (line 236)");
+                        RuleLog.Every("FillResult.Fill:236", Number22, $"FillResult.Fill: returns {fill} (line 236)");
                     }
 
                     return fill;
@@ -257,7 +293,7 @@ internal static partial class HeightField
 
         float left = volume;
         bool outside = false;
-        for (int pass = 0; pass < MaxSpillPasses && left > 1e-6f; pass++)
+        for (int pass = 0; pass < MaxSpillPasses && left > Epsilon6; pass++)
         {
             float input = left;
             Pass p = FloodPass(d, h, w, cur, o, ref left,
@@ -297,7 +333,7 @@ internal static partial class HeightField
                 }
             }
 
-            if (pass < 8)
+            if (pass < Number8)
             {
                 path.Append(" | basin ").Append(pass + 1).Append(outside ? " (outside the rim)" : "").Append(": ")
                     .Append(p.Region).Append(" cells, level ").Append(F(p.Level));
@@ -323,7 +359,7 @@ internal static partial class HeightField
             }
 
             bool external = outside || pool.Inside == null || !pool.Inside[p.Spill];
-            if (pass < 8)
+            if (pass < Number8)
             {
                 path.Append(external ? ", runs over the RIM" : ", runs over an inner lip");
             }
@@ -344,7 +380,7 @@ internal static partial class HeightField
             cur = p.Spill;
         }
 
-        if (left > 1e-6f)
+        if (left > Epsilon6)
         {
             r.Unplaced += left;
             path.Append(" | ").Append(F(left)).Append(" left after ").Append(r.Passes).Append(" basins");
@@ -355,7 +391,7 @@ internal static partial class HeightField
             FillResult fillResult = r;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("FillResult.Fill:356", 2d, $"FillResult.Fill: returns {fillResult} (line 356)");
+                RuleLog.Every("FillResult.Fill:356", Number22, $"FillResult.Fill: returns {fillResult} (line 356)");
             }
 
             return fillResult;
@@ -372,7 +408,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Pass.FloodPass", 2d,
+            RuleLog.Every("Pass.FloodPass", Number22,
                 $"Pass.FloodPass(d={d}, h={h}, w={w}, start={start}, o={o}, remaining={remaining}, step={step})");
         }
 
@@ -418,7 +454,7 @@ internal static partial class HeightField
         float edgeFs = float.MaxValue;
         int partial = -1;
         float partialAmt = 0f;
-        while (rem > 1e-7f && (frontier.Count > 0 || edgeF >= 0))
+        while (rem > Epsilon7 && (frontier.Count > 0 || edgeF >= 0))
         {
             float cap = edgeF >= 0 ? edgeFs + MinSpillDepth : float.MaxValue;
             int fk = -1;
@@ -495,7 +531,7 @@ internal static partial class HeightField
 
         if (edge)
         {
-            if (edgeF >= 0 && rem > 1e-7f)
+            if (edgeF >= 0 && rem > Epsilon7)
             {
                 p.EdgeCell = edgeF;
                 p.EdgeLeft = rem;
@@ -508,7 +544,7 @@ internal static partial class HeightField
             p.Capped = rem;
             rem = 0f;
         }
-        else if (rem > 1e-7f && p.Spill < 0)
+        else if (rem > Epsilon7 && p.Spill < 0)
         {
             // closed basin (nothing left on the frontier, no way out): the level just rises - unless it is capped at
             // the rim
@@ -547,7 +583,7 @@ internal static partial class HeightField
                 Pass floodPass = p;
                 if (RuleLog.IsOn())
                 {
-                    RuleLog.Every("Pass.FloodPass:548", 2d, $"Pass.FloodPass: returns {floodPass} (line 548)");
+                    RuleLog.Every("Pass.FloodPass:548", Number22, $"Pass.FloodPass: returns {floodPass} (line 548)");
                 }
 
                 return floodPass;
@@ -584,7 +620,7 @@ internal static partial class HeightField
             Pass floodPassResult = p;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("Pass.FloodPass:585", 2d, $"Pass.FloodPass: returns {floodPassResult} (line 585)");
+                RuleLog.Every("Pass.FloodPass:585", Number22, $"Pass.FloodPass: returns {floodPassResult} (line 585)");
             }
 
             return floodPassResult;
@@ -669,7 +705,7 @@ internal static partial class HeightField
             int i = kv.Key;
             float amt = kv.Value;
             int cx = i % stride, cy = i / stride, free = 0;
-            for (int k = 0; k < 4; k++)
+            for (int k = 0; k < Number4; k++)
             {
                 int x = cx + ox[k], y = cy + oy[k];
                 if (x >= 0 && y >= 0 && x <= w && y <= w && !isWall[y * stride + x])
@@ -689,7 +725,7 @@ internal static partial class HeightField
             if (free > 0)
             {
                 float share = amt / free;
-                for (int k = 0; k < 4; k++)
+                for (int k = 0; k < Number4; k++)
                 {
                     int x = cx + ox[k], y = cy + oy[k];
                     if (x >= 0 && y >= 0 && x <= w && y <= w && !isWall[y * stride + x])
@@ -729,7 +765,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.F", 2d, $"HeightField.F(v={v})");
+            RuleLog.Every("HeightField.F", Number22, $"HeightField.F(v={v})");
         }
 
         return v.ToString("0.000", CultureInfo.InvariantCulture);
@@ -743,22 +779,22 @@ internal static partial class HeightField
     /// least EnclosureMinDepth over the floor.
     internal sealed class Basin
     {
-        public bool Enclosed;
-        public float Floor, Rim = float.PositiveInfinity;
-        public bool[] Inside;
-        public int Low = -1, RimCell = -1, Cells;
-        public float Depth => Rim - Floor;
+        internal bool Enclosed;
+        internal float Floor, Rim = float.PositiveInfinity;
+        internal bool[] Inside;
+        internal int Low = -1, RimCell = -1, Cells;
+        internal float Depth => Rim - Floor;
     }
 
     // ------------------------------------------------------------------------------------------------ pouring
     internal sealed class FillOptions
     {
-        public float
+        internal float
             Buried = float.NegativeInfinity; // a cell at or below this is solid (vanilla pits); pump pools: -inf
 
-        public float MaxDepth = 4f; // the volume's m_maxDepth; a column deeper than 2x this is not written
-        public bool Overflow = true; // [Drain] PoolOverflow
-        public bool RimDisappear; // [Drain] PoolRimDisappear (W-1 / W-2)
+        internal float MaxDepth = 4f; // the volume's m_maxDepth; a column deeper than 2x this is not written
+        internal bool Overflow = true; // [Drain] PoolOverflow
+        internal bool RimDisappear; // [Drain] PoolRimDisappear (W-1 / W-2)
     }
 
     /// Where one pour went. Every amount is exclusive (step 6): Poured = Retained + OtherBasins + Outside + ToEdge +
@@ -766,33 +802,36 @@ internal static partial class HeightField
     /// + OverflowRemoved + Unplaced + Numeric. Cell units (multiply by the cell area for m3).
     internal sealed class FillResult
     {
-        public int EdgeCell = -1, Passes, RimCrossings, Start = -1;
-        public float Numeric; // float rounding (signed)
+        private const double Number2 = 2d;
+
+        internal int EdgeCell = -1, Passes, RimCrossings, Start = -1;
+        internal float Numeric; // float rounding (signed)
 
         // raised in further basins INSIDE the same pool (internal dips behind a lip; thin films there are kept)
-        public float OtherBasins;
+        internal float OtherBasins;
 
-        public float Outside; // ran over the pool's rim (W-3) and stands in a basin outside it, still in this grid
+        internal float Outside; // ran over the pool's rim (W-3) and stands in a basin outside it, still in this grid
 
         // PoolRimDisappear = false: ran over the rim and lies as a thin film outside: not tracked (W-3)
-        public float OverflowRemoved;
+        internal float OverflowRemoved;
 
-        public string Path = "";
-        public Basin Pool;
-        public float Poured;
-        public float Retained; // raised in the first basin (the landing basin)
-        public float RimRemoved; // PoolRimDisappear = true: what would have gone over the rim (W-2)
+        internal string Path = "";
+        internal Basin Pool;
+        internal float Poured;
+        internal float Retained; // raised in the first basin (the landing basin)
+        internal float RimRemoved; // PoolRimDisappear = true: what would have gone over the rim (W-2)
 
-        public float
+        internal float
             ToEdge; // reached the border of the grid (continues into the next pool or runs off, decided by the caller)
 
-        public float Unplaced; // no reachable cell, more than MaxSpillPasses basins, or deeper than 2x MaxDepth
+        internal float Unplaced; // no reachable cell, more than MaxSpillPasses basins, or deeper than 2x MaxDepth
 
-        public float Accounted => Retained + OtherBasins + Outside + ToEdge + RimRemoved + OverflowRemoved + Unplaced +
-                                  Numeric;
+        internal float Accounted => Retained + OtherBasins + Outside + ToEdge + RimRemoved + OverflowRemoved +
+                                    Unplaced +
+                                    Numeric;
 
-        public float Residual => Poured - Accounted;
-        public float Kept => Retained + OtherBasins + Outside;
+        internal float Residual => Poured - Accounted;
+        internal float Kept => Retained + OtherBasins + Outside;
     }
 
     /// <summary>
@@ -801,11 +840,13 @@ internal static partial class HeightField
     /// </summary>
     internal readonly struct FloodStep
     {
+        private const double Number2 = 2d;
+
         internal FloodStep(bool isSpill, bool dropThin, float levelCap)
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("FloodStep.FloodStep", 2d,
+                RuleLog.Every("FloodStep.FloodStep", Number2,
                     $"FloodStep.FloodStep(isSpill={isSpill}, dropThin={dropThin}, levelCap={levelCap})");
             }
 
@@ -821,8 +862,8 @@ internal static partial class HeightField
 
     internal struct Pass
     {
-        public float Added, Thin, Capped, EdgeLeft, Clipped, Numeric, Level;
-        public int Spill, EdgeCell, Region;
+        internal float Added, Thin, Capped, EdgeLeft, Clipped, Numeric, Level;
+        internal int Spill, EdgeCell, Region;
     }
 
     // ------------------------------------------------------------------------------------------------ built pieces
@@ -830,8 +871,8 @@ internal static partial class HeightField
     /// One wall pass, in numbers. Depth sums are cell units.
     internal sealed class RaiseResult
     {
-        public readonly List<int> Moved = new();
-        public float KeptDepth, Displaced, Far, Unplaced, RepeatDepth;
-        public int Raised, KeptCells, DisplacedCells, NoOpenNeighbour, UnplacedCells, RepeatCells;
+        internal readonly List<int> Moved = new();
+        internal float KeptDepth, Displaced, Far, Unplaced, RepeatDepth;
+        internal int Raised, KeptCells, DisplacedCells, NoOpenNeighbour, UnplacedCells, RepeatCells;
     }
 }

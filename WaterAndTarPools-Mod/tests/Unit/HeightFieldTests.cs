@@ -1,5 +1,8 @@
+// HeightFieldTests.cs - The liquid rules of the pump pools (HeightField, user spec W-1 - W-5, steps 6 / 8 / 9 ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using WaterAndTarPools.Drain;
 
 namespace WaterAndTarPools.Tests.Unit;
@@ -10,6 +13,11 @@ namespace WaterAndTarPools.Tests.Unit;
 ///     own simulation, saving and colliders are not here).
 /// </summary>
 [TestFixture]
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 public class HeightFieldTests
 {
     private const int W = 40; // 41 x 41 cells

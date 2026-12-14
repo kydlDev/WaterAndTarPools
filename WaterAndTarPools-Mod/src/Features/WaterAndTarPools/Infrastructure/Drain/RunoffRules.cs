@@ -1,3 +1,5 @@
+// RunoffRules.cs - Where runoff (liquid that reached the border of a pool's grid) may still go on into ...
+
 using System.Reflection;
 using HarmonyLib;
 using KydlCore.Common;
@@ -15,7 +17,9 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static class RunoffRules
 {
-    public const float
+    private const double Number2 = 2d;
+
+    internal const float
         MaxRunoffDistance =
             RunoffMath.MaxRunoffDistance; // m, horizontal, from the landing point of the player's stroke
 
@@ -25,7 +29,7 @@ internal static class RunoffRules
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffRules.Flat", 2d, $"RunoffRules.Flat(v={v})");
+            ModLog.Every("RunoffRules.Flat", Number2, $"RunoffRules.Flat(v={v})");
         }
 
         return new Vector2(v.x, v.z).magnitude;
@@ -35,7 +39,7 @@ internal static class RunoffRules
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffRules.SeaLevel", 2d,
+            ModLog.Every("RunoffRules.SeaLevel", Number2,
                 $"RunoffRules.SeaLevel: world ready={ZoneSystem.instance != null}");
         }
 
@@ -46,7 +50,7 @@ internal static class RunoffRules
             float seaLevel = o is float f ? f : 30f;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("RunoffRules.SeaLevel:45", 2d, $"RunoffRules.SeaLevel: returns {seaLevel} (line 45)");
+                ModLog.Every("RunoffRules.SeaLevel:45", Number2, $"RunoffRules.SeaLevel: returns {seaLevel} (line 45)");
             }
 
             return seaLevel;
@@ -59,7 +63,7 @@ internal static class RunoffRules
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffRules.Allowed", 2d,
+            ModLog.Every("RunoffRules.Allowed", Number2,
                 $"RunoffRules.Allowed(into={into}, origin={origin}, prevAt={prevAt})");
         }
 

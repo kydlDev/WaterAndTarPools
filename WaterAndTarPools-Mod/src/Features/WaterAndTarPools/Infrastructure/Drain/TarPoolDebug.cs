@@ -1,3 +1,6 @@
+// TarPoolDebug.cs - The test and live-editor helpers of the pools (split out of TarPool, release gate G04)
+
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using DrainTarPit.Drain;
 using KydlCore.Common;
@@ -7,6 +10,16 @@ using WaterAndTarPools.Core;
 namespace WaterAndTarPools.Drain;
 
 /// <summary>The test and live-editor helpers of the pools (split out of TarPool, release gate G04).</summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class TarPoolDebug
 {
     /// Test button of the live editor: pours `volume` m3 of `liquid` at a world point exactly like a stroke would (into

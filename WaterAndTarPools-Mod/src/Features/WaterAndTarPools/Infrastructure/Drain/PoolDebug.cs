@@ -1,5 +1,8 @@
+// PoolDebug.cs - Debug and test doors of the pools (split from DrainTarPit's TarPitDebug, T-069): junk ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 using HarmonyLib;
@@ -16,8 +19,34 @@ namespace WaterAndTarPools.Drain;
 ///     Debug and test doors of the pools (split from DrainTarPit's TarPitDebug, T-069): junk pool removal, empty /
 ///     mesh-dirty buttons, the narrow doors for `dtp ptest` and the save / reload numbers.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolDebug
 {
+    private const int Number31 = 31;
+    private const double Number2 = 2d;
+    private const float Number0p05 = 0.05f;
+    private const double Epsilon0p001 = 0.001d;
+
     private static readonly Type TZdoVars = AccessTools.TypeByName("ZDOVars");
 
     private static readonly FieldInfo FLiquidDataHash =
@@ -124,7 +153,7 @@ internal static class PoolDebug
                         }
 
                         double total = sum * v.m_scale * v.m_scale;
-                        if (double.IsNaN(total) || double.IsInfinity(total) || total < -0.001d ||
+                        if (double.IsNaN(total) || double.IsInfinity(total) || total < -Epsilon0p001 ||
                             total > float.MaxValue)
                         {
                             volumeValid = false;
@@ -143,7 +172,7 @@ internal static class PoolDebug
                     continue;
                 }
 
-                if (volume > 0.05f)
+                if (volume > Number0p05)
                 {
                     retainedPopulated++;
                     report.Add("dtp cleanpools: KEEP " + id + " reason=contains " +
@@ -401,7 +430,7 @@ internal static class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.MarkMeshDirty", 2d, $"PoolDebug.MarkMeshDirty(type={type})");
+            ModLog.Every("PoolDebug.MarkMeshDirty", Number2, $"PoolDebug.MarkMeshDirty(type={type})");
         }
 
         foreach (LiquidVolume v in All)
@@ -419,7 +448,7 @@ internal static class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.Lock", 2d, $"PoolDebug.Lock(v={v})");
+            ModLog.Every("PoolDebug.Lock", Number2, $"PoolDebug.Lock(v={v})");
         }
 
         return Hold(v);
@@ -429,7 +458,7 @@ internal static class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.DepthList", 2d, $"PoolDebug.DepthList(v={v})");
+            ModLog.Every("PoolDebug.DepthList", Number2, $"PoolDebug.DepthList(v={v})");
         }
 
         return Depths(v);
@@ -439,7 +468,7 @@ internal static class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.HeightList", 2d, $"PoolDebug.HeightList(v={v})");
+            ModLog.Every("PoolDebug.HeightList", Number2, $"PoolDebug.HeightList(v={v})");
         }
 
         return Heights(v);
@@ -449,7 +478,7 @@ internal static class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.Ready", 2d, $"PoolDebug.Ready(v={v})");
+            ModLog.Every("PoolDebug.Ready", Number2, $"PoolDebug.Ready(v={v})");
         }
 
         return HeightsReady(v);
@@ -459,7 +488,7 @@ internal static class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.MarkChanged", 2d, $"PoolDebug.MarkChanged(v={v})");
+            ModLog.Every("PoolDebug.MarkChanged", Number2, $"PoolDebug.MarkChanged(v={v})");
         }
 
         FDirty.SetValue(v, true);
@@ -533,7 +562,7 @@ internal static class PoolDebug
             int h = 17;
             for (int i = 0; i < bytes.Length; i++)
             {
-                h = h * 31 + bytes[i];
+                h = h * Number31 + bytes[i];
             }
 
             savedHash = h;

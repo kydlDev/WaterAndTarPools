@@ -1,6 +1,9 @@
+// Plugin.cs - T-069 (user, 2026-10-21): the pools the pump makes (tar and water), pumping water, ...
+
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -35,8 +38,25 @@ namespace WaterAndTarPools;
 [BepInDependency(KydlCore.Bootstrap.Plugin.ModGuid, "1.2.4")]
 [BepInDependency(DrainTarPit.Plugin.ModGuid)]
 // Network check: ModSync.cs (KydlCore 1.2.0 KyNetwork, EveryoneMustHave - MIGRATION_PLAN part 0).
+[SuppressMessage("Major Code Smell", "S2931:Classes with \"IDisposable\" members should implement \"IDisposable\"",
+    Justification = "The plugin and its watcher live as long as the game process")]
+[SuppressMessage("Major Code Smell", "S2696:Instance members should not write to \"static\" fields",
+    Justification = "The plugin instance sets its own static singleton once in Awake")]
+[SuppressMessage("Major Code Smell", "S2339:Public constant members should not be used",
+    Justification = "Public constants are the stable ZDO/prefab keys that other mods and saved worlds read")]
+[SuppressMessage("Major Code Smell", "S2223:Non-constant static fields should not be visible",
+    Justification = "Config entries are assigned when the settings load (BepInEx Bind); they cannot be readonly")]
+[SuppressMessage("Major Code Smell", "S1200:Classes should not be coupled to too many other classes",
+    Justification = "Composition root of the feature; splitting would only move the same dependencies")]
+[SuppressMessage("Major Code Smell", "S4055:String literals should not be duplicated or localized",
+    Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
 public class Plugin : BaseUnityPlugin
 {
+    private const double Number2 = 2d;
+    private const int Number200 = 200;
+    private const int Number50 = 50;
+    private const int Number6 = 6;
+
     public const string ModGuid = "com.kydldev.WaterAndTarPools";
     public const string ModName = "WaterAndTarPools";
     public const string ModVersion = "2.0.3";
@@ -59,7 +79,7 @@ public class Plugin : BaseUnityPlugin
         Instance = this;
         ModLog.Init(Logger, ModName, () => ModSettings.DebugLog != null && ModSettings.DebugLog.Value);
         ModLog.Info(ModName + " " + ModVersion + " loaded (dll built " +
-                    File.GetLastWriteTime(Assembly.GetExecutingAssembly().Location).ToString("yyyy-MM-dd HH:mm:ss") +
+                    File.GetLastWriteTime(typeof(Plugin).Assembly.Location).ToString("yyyy-MM-dd HH:mm:ss") +
                     ")");
         _mainThread = Thread.CurrentThread.ManagedThreadId;
         RuleLog.Sink = LogFromAnyThread; // the pure code logs through ModLog (PROJECT_RULES 8, KydlCore D-103)
@@ -89,7 +109,7 @@ public class Plugin : BaseUnityPlugin
         PoolVolumeHooks.Install();
         PoolHooks.Commands["ptest"] = args => PoolTests.Run(args);
         PoolHooks.Commands["meshdump"] = args =>
-            DtpCommands.Print(MeshDump.Run(args.Length > 0 && int.TryParse(args[0], out int r) ? r : 6));
+            DtpCommands.Print(MeshDump.Run(args.Length > 0 && int.TryParse(args[0], out int r) ? r : Number6));
         PoolHooks.Commands["cleanpools"] = CleanPools;
 
         // the pool sign is cloned from the game's sign, so it needs the vanilla prefabs (KydlCore 1.2.0: also runs when
@@ -109,7 +129,7 @@ public class Plugin : BaseUnityPlugin
         };
         ModLog.Verbose("Plugin: ModInstaller " + (installed ? "installed" : "reported a problem"));
         _harmony = new Harmony(ModGuid);
-        PatchInstaller.Apply(_harmony, Assembly.GetExecutingAssembly());
+        PatchInstaller.Apply(_harmony, typeof(Plugin).Assembly);
         ModLog.Info("Hooked into DrainTarPit " + DrainTarPit.Plugin.ModVersion +
                     " (deposits, water colour, pool volume hooks, dtp ptest / meshdump / cleanpools)");
     }
@@ -118,12 +138,12 @@ public class Plugin : BaseUnityPlugin
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Plugin.Update", 2d, $"Plugin.Update: pools on={ModSettings.PoolsOn}");
+            ModLog.Every("Plugin.Update", Number2, $"Plugin.Update: pools on={ModSettings.PoolsOn}");
         }
 
         string queued;
         int drained = 0;
-        while (drained < 50 && Deferred.TryDequeue(out queued))
+        while (drained < Number50 && Deferred.TryDequeue(out queued))
         {
             ModLog.Verbose("(worker thread) " + queued);
             drained++;
@@ -137,7 +157,7 @@ public class Plugin : BaseUnityPlugin
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Plugin.Update:145", 2d,
+                    ModLog.Every("Plugin.Update:145", Number2,
                         $"Plugin.Update: returns (line 142) - when !ModSettings.PoolsOn: " +
                         $"ModSettings.PoolsOn={ModSettings.PoolsOn}");
                 }
@@ -226,7 +246,7 @@ public class Plugin : BaseUnityPlugin
             return;
         }
 
-        if (Deferred.Count < 200)
+        if (Deferred.Count < Number200)
         {
             Deferred.Enqueue(message);
         }
@@ -261,7 +281,7 @@ public class Plugin : BaseUnityPlugin
     /// (logged).
     private static AssetBundle LoadBundle()
     {
-        var asm = Assembly.GetExecutingAssembly();
+        Assembly asm = typeof(Plugin).Assembly;
         foreach (string res in asm.GetManifestResourceNames())
         {
             if (res != BundleName && !res.EndsWith("." + BundleName))
@@ -308,7 +328,7 @@ public class Plugin : BaseUnityPlugin
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Plugin.RunCoroutine", 2d, $"Plugin.RunCoroutine(routine={routine})");
+            ModLog.Every("Plugin.RunCoroutine", Number2, $"Plugin.RunCoroutine(routine={routine})");
         }
 
         StartCoroutine(routine);

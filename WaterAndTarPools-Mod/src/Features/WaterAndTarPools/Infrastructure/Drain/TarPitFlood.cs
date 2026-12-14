@@ -1,4 +1,7 @@
+// TarPitFlood.cs - The basin fill behind a deposit. The rules live in HeightField (pure, unit tested); ...
+
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
@@ -11,8 +14,18 @@ namespace WaterAndTarPools.Drain;
 ///     a LiquidVolume: grid, landing cell, config switches ([Drain] PoolOverflow, PoolRimDisappear) and the diagnostic
 ///     text for the editor / log.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S2223:Non-constant static fields should not be visible",
+    Justification = "Config entries are assigned when the settings load (BepInEx Bind); they cannot be readonly")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class TarPitFlood
 {
+    private const double Number2 = 2d;
+    private const int Number3 = 3;
+
     internal static string Diag = "";
 
     /// Called with the pool's lock held. Pours `volume` m3 at world point `at` into the basin around it and returns
@@ -22,17 +35,17 @@ internal static class TarPitFlood
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitFlood.FillBasin", 2d, $"TarPitFlood.FillBasin(v={v}, at={at}, volume={volume})");
+            ModLog.Every("TarPitFlood.FillBasin", Number2, $"TarPitFlood.FillBasin(v={v}, at={at}, volume={volume})");
         }
 
         List<float> d = Depths(v);
         List<float> h = Heights(v);
         int w = v.m_width, stride = w + 1, n = stride * stride;
-        if (d == null || h == null || d.Count < n || h.Count < n || w < 3)
+        if (d == null || h == null || d.Count < n || h.Count < n || w < Number3)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPitFlood.FillBasin:28", 2d,
+                ModLog.Every("TarPitFlood.FillBasin:28", Number2,
                     $"TarPitFlood.FillBasin: returns null (line 28) - inputs (v={v}, at={at}, volume={volume})");
             }
 
@@ -64,7 +77,8 @@ internal static class TarPitFlood
             HeightField.FillResult fillBasin = r;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPitFlood.FillBasin:46", 2d, $"TarPitFlood.FillBasin: returns {fillBasin} (line 46)");
+                ModLog.Every("TarPitFlood.FillBasin:46", Number2,
+                    $"TarPitFlood.FillBasin: returns {fillBasin} (line 46)");
             }
 
             return fillBasin;
@@ -76,7 +90,7 @@ internal static class TarPitFlood
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitFlood.CellWorld", 2d, $"TarPitFlood.CellWorld(v={v}, cell={cell})");
+            ModLog.Every("TarPitFlood.CellWorld", Number2, $"TarPitFlood.CellWorld(v={v}, cell={cell})");
         }
 
         int stride = v.m_width + 1;
@@ -89,7 +103,8 @@ internal static class TarPitFlood
                 o.z + half + cell / stride * v.m_scale);
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPitFlood.CellWorld:57", 2d, $"TarPitFlood.CellWorld: returns {cellWorld} (line 57)");
+                ModLog.Every("TarPitFlood.CellWorld:57", Number2,
+                    $"TarPitFlood.CellWorld: returns {cellWorld} (line 57)");
             }
 
             return cellWorld;

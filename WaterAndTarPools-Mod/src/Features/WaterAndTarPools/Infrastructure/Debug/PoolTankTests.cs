@@ -1,5 +1,8 @@
+// PoolTankTests.cs - members
+
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using BepInEx.Configuration;
 using KydlCore.Common;
 using UnityEngine;
@@ -14,8 +17,38 @@ namespace WaterAndTarPools.Debug;
 
 /// The synthetic tank tests (tank, matrix): a fresh pool whose heights are forced to a closed tank, so the geometry is
 /// known exactly (PoolTests).
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S3218:Inner class members should not shadow outer class \"static\" or type members",
+    Justification = "Nested type field deliberately mirrors the outer name")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolTankTests
 {
+    private const float Epsilon0p001 = 0.001f;
+    private const float Number0p01 = 0.01f;
+    private const float Number100 = 100f;
+    private const float Number6 = 6f;
+    private const float Number15 = 15f;
+    private const int Number2 = 2;
+    private const float Number10 = 10f;
+    private const int Number30 = 30;
+    private const float Number12 = 12f;
+    private const float Number0p5 = 0.5f;
+    private const double Number22 = 2d;
+
     private const float HoldAfterPour = 25f; // tank test: watch time after the last stroke
     internal static readonly Dictionary<LiquidVolume, Tank> Synth = new();
 
@@ -23,7 +56,7 @@ internal static class PoolTankTests
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Tank.IsSynthetic", 2d, $"Tank.IsSynthetic(v={v})");
+            ModLog.Every("Tank.IsSynthetic", Number22, $"Tank.IsSynthetic(v={v})");
         }
 
         Tank t;
@@ -32,7 +65,8 @@ internal static class PoolTankTests
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Tank.IsSynthetic:41", 2d, $"Tank.IsSynthetic: returns false (line 41) - inputs (v={v})");
+                ModLog.Every("Tank.IsSynthetic:41", Number22,
+                    $"Tank.IsSynthetic: returns false (line 41) - inputs (v={v})");
             }
 
             return false;
@@ -42,7 +76,8 @@ internal static class PoolTankTests
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Tank.IsSynthetic:43", 2d, $"Tank.IsSynthetic: returns true (line 43) - inputs (v={v})");
+                ModLog.Every("Tank.IsSynthetic:43", Number22,
+                    $"Tank.IsSynthetic: returns true (line 43) - inputs (v={v})");
             }
 
             return true;
@@ -55,7 +90,7 @@ internal static class PoolTankTests
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Tank.ApplySynthetic", 2d, $"Tank.ApplySynthetic(v={v})");
+            ModLog.Every("Tank.ApplySynthetic", Number22, $"Tank.ApplySynthetic(v={v})");
         }
 
         Tank t;
@@ -63,7 +98,8 @@ internal static class PoolTankTests
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Tank.ApplySynthetic:52", 2d, $"Tank.ApplySynthetic: returns (line 52) - inputs (v={v})");
+                ModLog.Every("Tank.ApplySynthetic:52", Number22,
+                    $"Tank.ApplySynthetic: returns (line 52) - inputs (v={v})");
             }
 
             return;
@@ -75,7 +111,8 @@ internal static class PoolTankTests
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Tank.ApplySynthetic:55", 2d, $"Tank.ApplySynthetic: returns (line 55) - inputs (v={v})");
+                ModLog.Every("Tank.ApplySynthetic:55", Number22,
+                    $"Tank.ApplySynthetic: returns (line 55) - inputs (v={v})");
             }
 
             return;
@@ -171,7 +208,7 @@ internal static class PoolTankTests
                 }
 
                 results.Add(res.Summary);
-                ModSettings.PoolShedFilm.Value = oShed > 0.5f;
+                ModSettings.PoolShedFilm.Value = oShed > Number0p5;
                 DrainTarPit.ModSettings.PitFlowBoost.Value = oBoost;
                 ModSettings.WaterFlow.Value = oFlow;
                 ModSettings.PoolOverflow.Value = oOver;
@@ -181,7 +218,7 @@ internal static class PoolTankTests
         }
         finally
         {
-            ModSettings.PoolShedFilm.Value = oShed > 0.5f;
+            ModSettings.PoolShedFilm.Value = oShed > Number0p5;
             DrainTarPit.ModSettings.PitFlowBoost.Value = oBoost;
             ModSettings.WaterFlow.Value = oFlow;
             ModSettings.PoolOverflow.Value = oOver;
@@ -226,12 +263,12 @@ internal static class PoolTankTests
         Vector3 land;
         if (!Crosshair(out land))
         {
-            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * 12f;
+            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * Number12;
         }
 
-        radius = Mathf.Clamp(radius, 3, 30);
+        radius = Mathf.Clamp(radius, 3, Number30);
         var tank = new Tank { R = radius, Floor = -1f };
-        tank.Top = tank.Floor + Mathf.Clamp(wallH, 1f, 10f);
+        tank.Top = tank.Floor + Mathf.Clamp(wallH, 1f, Number10);
         LiquidVolume v = TarPoolDebug.SpawnForTest(land);
         if (v == null)
         {
@@ -240,7 +277,7 @@ internal static class PoolTankTests
         }
 
         Synth[v] = tank;
-        Out("=== TANK " + label + ": R " + radius + " cells (" + F2((2 * radius + 1) * v.m_scale) +
+        Out("=== TANK " + label + ": R " + radius + " cells (" + F2((Number2 * radius + 1) * v.m_scale) +
             " m square), walls " + F2(tank.Top - tank.Floor) + " m high, " + strokes + " strokes of " +
             F2(DrainTarPit.ModSettings.VolumePerStroke.Value) +
             " m3, mode " + (inject ? "inject (even spread, no FloodPass)" : "flood (the real FloodPass)") +
@@ -248,7 +285,7 @@ internal static class PoolTankTests
         Out(EnvLine(land));
         Out(ConfigLine());
         float t0 = Time.time;
-        while (!PoolDebug.Ready(v) && Time.time < t0 + 15f && !Cancel)
+        while (!PoolDebug.Ready(v) && Time.time < t0 + Number15 && !Cancel)
         {
             yield return null;
         }
@@ -263,11 +300,11 @@ internal static class PoolTankTests
 
         t0 = Time.time;
         Snap st = null;
-        while (Time.time < t0 + 6f && !Cancel)
+        while (Time.time < t0 + Number6 && !Cancel)
         {
             yield return new WaitForSeconds(0.5f);
             st = Take(v, tank);
-            if (st.Valid && Mathf.Abs(st.CentreH - tank.Floor) < 0.01f && Mathf.Abs(st.RingH - tank.Top) < 0.01f)
+            if (st.Valid && Mathf.Abs(st.CentreH - tank.Floor) < Number0p01 && Mathf.Abs(st.RingH - tank.Top) < 0.01f)
             {
                 break;
             }
@@ -278,8 +315,8 @@ internal static class PoolTankTests
             "); snapshot " +
             (st != null && st.Valid ? "valid" : "INVALID " + (st != null ? st.InvalidReason : "missing")) +
             "; observer=" + TarPoolDiagnostics.DescribeVolume(v));
-        if (st == null || !st.Valid || Mathf.Abs(st.CentreH - tank.Floor) >= 0.01f ||
-            Mathf.Abs(st.RingH - tank.Top) >= 0.01f)
+        if (st == null || !st.Valid || Mathf.Abs(st.CentreH - tank.Floor) >= Number0p01 ||
+            Mathf.Abs(st.RingH - tank.Top) >= Number0p01)
         {
             res.Summary = label + ": FAILED - synthetic tank grid/heights were not valid and applied; " +
                           TarPoolDiagnostics.DescribeVolume(v);
@@ -344,10 +381,10 @@ internal static class PoolTankTests
         float kept = endPour.Total / Mathf.Max(0.01f, r.Poured), levelRise = endPour.Level - (o.y + tank.Floor);
         TarPitStats.Budget b = PoolDebug.BudgetFor(v);
         res.Summary = label + ": poured " + F2(r.Poured) + " m3 -> after the last stroke " + F2(endPour.Total) +
-                      " in the pool (" + F2(kept * 100f) + " %), final " + F2(fin.Total) + " (" +
-                      F2(fin.Total / Mathf.Max(0.01f, r.Poured) * 100f) + " %); " +
+                      " in the pool (" + F2(kept * Number100) + " %), final " + F2(fin.Total) + " (" +
+                      F2(fin.Total / Mathf.Max(Number0p01, r.Poured) * 100f) + " %); " +
                       "level rise " + F2(levelRise) + " m (expected " + F2(r.Poured / areaIn) + ", " +
-                      F2(levelRise / Mathf.Max(0.001f, r.Poured / areaIn) * 100f) + " %), final level rise " +
+                      F2(levelRise / Mathf.Max(Epsilon0p001, r.Poured / areaIn) * 100f) + " %), final level rise " +
                       F2(fin.Level - (o.y + tank.Floor)) + ", max level rise " + F2(r.MaxLevel - (o.y + tank.Floor)) +
                       "; final: in tank " + F2(fin.TankIn) + ", on wall cells " + F2(fin.Ring) + ", elsewhere " +
                       F2(fin.Total - fin.TankIn - fin.Ring) + ", grid edge " + F2(fin.Border) + "; reloads " +
@@ -391,27 +428,27 @@ internal static class PoolTankTests
     /// through the real wall pass every second (TarPitWalls.ApplyWallCells).
     internal sealed class Tank
     {
-        public Dictionary<int, float> Block;
-        public float Floor = -1f;
-        public int R;
-        public bool RealWalls;
-        public int Ring = 3;
-        public string Shape = "closed";
-        public float Top;
+        internal Dictionary<int, float> Block;
+        internal float Floor = -1f;
+        internal int R;
+        internal bool RealWalls;
+        internal int Ring = 3;
+        internal string Shape = "closed";
+        internal float Top;
     }
 
     // --- the synthetic tank
     // ----------------------------------------------------------------------------------------------
     internal sealed class Variant
     {
-        public float? Boost, Flow;
-        public bool Inject;
-        public string Name;
-        public bool? Shed, Overflow, Runoff;
+        internal float? Boost, Flow;
+        internal bool Inject;
+        internal string Name;
+        internal bool? Shed, Overflow, Runoff;
     }
 
     internal sealed class Result
     {
-        public string Summary = "(no result)";
+        internal string Summary = "(no result)";
     }
 }

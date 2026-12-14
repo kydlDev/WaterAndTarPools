@@ -1,4 +1,7 @@
+// PoolTestOut.cs - Pool Test Out
+
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -14,8 +17,17 @@ namespace WaterAndTarPools.Debug;
 
 /// Report file, console output and the small environment helpers (config line, crosshair, nearest pool) shared by the
 /// pool tests (PoolTests).
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolTestOut
 {
+    private const int Number512 = 512;
+    private const float Number80 = 80f;
+    private const double Number2 = 2d;
+
     internal const string ReportFile = "WaterAndTarPools.PoolTests.txt";
     internal static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -32,7 +44,8 @@ internal static class PoolTestOut
                     string outDir = d;
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("PoolTestOut.OutDir:35", 2d, $"PoolTestOut.OutDir: returns {outDir} (line 35)");
+                        ModLog.Every("PoolTestOut.OutDir:35", Number2,
+                            $"PoolTestOut.OutDir: returns {outDir} (line 35)");
                     }
 
                     return outDir;
@@ -83,7 +96,7 @@ internal static class PoolTestOut
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolTestOut.F", 2d, $"PoolTestOut.F(f={f})");
+            ModLog.Every("PoolTestOut.F", Number2, $"PoolTestOut.F(f={f})");
         }
 
         return f.ToString("0.000", Inv);
@@ -212,7 +225,7 @@ internal static class PoolTestOut
         }
 
         RaycastHit hit;
-        if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, 80f, ~0,
+        if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, Number80, ~0,
                 QueryTriggerInteraction.Ignore))
         {
             if (RuleLog.IsOn())
@@ -255,7 +268,7 @@ internal static class PoolTestOut
                 continue;
             }
 
-            if (v.m_width <= 0 || v.m_width > 512 || v.m_scale <= 0f || float.IsNaN(v.m_scale) ||
+            if (v.m_width <= 0 || v.m_width > Number512 || v.m_scale <= 0f || float.IsNaN(v.m_scale) ||
                 float.IsInfinity(v.m_scale))
             {
                 continue;

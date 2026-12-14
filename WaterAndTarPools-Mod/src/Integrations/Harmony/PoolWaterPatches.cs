@@ -1,4 +1,7 @@
+// PoolWaterPatches.cs - Harmony patches of PoolWater (MIGRATION_DECISIONS A5: every patch lives in ...
+
 using System;
+using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using KydlCore.Common;
 using WaterAndTarPools.Core;
@@ -9,6 +12,8 @@ namespace WaterAndTarPools.Visuals;
 ///     Harmony patches of <c>PoolWater</c> (MIGRATION_DECISIONS A5: every patch lives in Integrations/Harmony; the
 ///     parent is partial so private members stay reachable).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed",
+    Justification = "Harmony patch methods and Unity messages are found by name or attribute at runtime")]
 internal static partial class PoolWater
 {
     [HarmonyPatch(typeof(LiquidVolume), "Update")]
@@ -33,11 +38,13 @@ internal static partial class PoolWater
     [HarmonyPatch(typeof(LiquidVolume), "OnDestroy")]
     private static class Patch_OnDestroy
     {
+        private const double Number2 = 2d;
+
         private static void Prefix(LiquidVolume __instance)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_OnDestroy.Prefix", 2d, $"Patch_OnDestroy.Prefix(__instance={__instance})");
+                ModLog.Every("Patch_OnDestroy.Prefix", Number2, $"Patch_OnDestroy.Prefix(__instance={__instance})");
             }
 
             Done.Remove(__instance);

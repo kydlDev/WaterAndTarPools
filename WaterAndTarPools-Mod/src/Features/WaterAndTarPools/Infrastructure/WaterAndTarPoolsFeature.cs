@@ -1,3 +1,5 @@
+// WaterAndTarPoolsFeature.cs - The whole mod as one feature (same decision as DrainTarPit, 2026-11-03). Gate: ...
+
 using KydlCore.Common;
 using KydlCore.Core;
 using WaterAndTarPools.Core;

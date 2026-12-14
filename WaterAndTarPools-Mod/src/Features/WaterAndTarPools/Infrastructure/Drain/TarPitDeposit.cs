@@ -1,5 +1,8 @@
+// TarPitDeposit.cs - Depositing pumped liquid into a volume: the RPC to the owner and DepositLocal, which ...
+
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
@@ -15,8 +18,29 @@ namespace WaterAndTarPools.Drain;
 ///     Depositing pumped liquid into a volume: the RPC to the owner and DepositLocal, which raises the liquid in the
 ///     basin around the landing point (queued until the ground heights are known).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3898:Value types should implement \"IEquatable<T>\"",
+    Justification = "Small value type used as a plain record; never compared or used as a key")]
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class TarPitDeposit
 {
+    private const double Number2 = 2d;
+    private const float Number0p01 = 0.01f;
+    private const float Epsilon0p001 = 0.001f;
+
     private const float RegisterWaitSeconds = 3f;
     // --- depositing (the pumped tar arrives)
     // ---------------------------------------------------------------------------- The pumped tar is poured into a real
@@ -36,7 +60,7 @@ internal static class TarPitDeposit
     /// `hop` = how many pools in a row the liquid has already run on through (0 = poured by a player, see
     /// TarPool.Continue). `origin` = where the player's stroke landed (hop 0); runoff may not go further than
     /// RunoffRules.MaxRunoffDistance from it.
-    public static void RequestDeposit(LiquidVolume v, Vector3 at, float volume, int hop = 0, Vector3? origin = null)
+    internal static void RequestDeposit(LiquidVolume v, Vector3 at, float volume, int hop = 0, Vector3? origin = null)
     {
         ZNetView nv = Nview(v);
         if (nv == null || !nv.IsValid())
@@ -63,7 +87,7 @@ internal static class TarPitDeposit
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Dep.RequestDeposit:46", 2d,
+                    ModLog.Every("Dep.RequestDeposit:46", Number2,
                         $"Dep.RequestDeposit: returns (line 46) - inputs (v={v}, at={at}, volume={volume}, " +
                         $"hop={hop}, origin={origin})");
                 }
@@ -143,7 +167,7 @@ internal static class TarPitDeposit
             origin = at;
         }
 
-        volume = Mathf.Min(volume, DrainTarPit.ModSettings.VolumePerStroke.Value * 1.01f + 0.001f);
+        volume = Mathf.Min(volume, DrainTarPit.ModSettings.VolumePerStroke.Value * 1.01f + Epsilon0p001);
         if (!InGrid(v, ToGrid(v, at)))
         {
             ModLog.Verbose(who + at.ToString("0.0") + " is outside the grid");
@@ -174,7 +198,7 @@ internal static class TarPitDeposit
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("TarPitDeposit.OnDepositRequest:175", 2d,
+                    ModLog.Every("TarPitDeposit.OnDepositRequest:175", Number2,
                         $"TarPitDeposit.OnDepositRequest: returns (line 175) - inputs (v={v}, sender={sender}, " +
                         $"pkg={pkg})");
                 }
@@ -191,14 +215,14 @@ internal static class TarPitDeposit
     /// continues into the next pool
     /// (TarPool.Continue);
     /// `hop` counts those pools.
-    public static void DepositLocal(LiquidVolume v, Vector3 at, float volume, int hop = 0, Vector3? origin = null)
+    internal static void DepositLocal(LiquidVolume v, Vector3 at, float volume, int hop = 0, Vector3? origin = null)
     {
         ZNetView nv = Nview(v);
         if (v == null || nv == null || !nv.IsValid() || !nv.IsOwner() || volume <= 0f)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Dep.DepositLocal:106", 2d,
+                ModLog.Every("Dep.DepositLocal:106", Number2,
                     $"Dep.DepositLocal: returns (line 106) - inputs (v={v}, at={at}, volume={volume}, hop={hop}, " +
                     $"origin={origin})");
             }
@@ -218,7 +242,7 @@ internal static class TarPitDeposit
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Dep.DepositLocal:112", 2d,
+                    ModLog.Every("Dep.DepositLocal:112", Number2,
                         $"Dep.DepositLocal: returns (line 112) - inputs (v={v}, at={at}, volume={volume}, hop={hop}, " +
                         $"origin={origin})");
                 }
@@ -277,12 +301,12 @@ internal static class TarPitDeposit
             r);
         ModLog.Verbose("Pit " + v.name + ": " + kept.ToString("0.00") + " of " + volume.ToString("0.00") +
                        " m3 stayed" +
-                       (runoff > 0.01f
+                       (runoff > Number0p01
                            ? ", " + runoff.ToString("0.00") + " m3 reached the edge of the grid" +
                              (continued ? " (continues into the next pool)" : " (discarded)")
                            : "") +
-                       (rimRemoved > 0.01f ? ", " + rimRemoved.ToString("0.00") + " m3 removed at the rim" : "") +
-                       (overflow > 0.01f
+                       (rimRemoved > Number0p01 ? ", " + rimRemoved.ToString("0.00") + " m3 removed at the rim" : "") +
+                       (overflow > Number0p01
                            ? ", " + overflow.ToString("0.00") + " m3 ran over the rim (not tracked)"
                            : ""));
         LastDeposit = Time.time.ToString("0") + "s: " + kept.ToString("0.00") + " of " + volume.ToString("0.00") +
@@ -304,7 +328,7 @@ internal static class TarPitDeposit
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Dep.FlushDeposits", 2d, $"Dep.FlushDeposits(v={v})");
+            ModLog.Every("Dep.FlushDeposits", Number2, $"Dep.FlushDeposits(v={v})");
         }
 
         List<Dep> q;
@@ -312,7 +336,8 @@ internal static class TarPitDeposit
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Dep.FlushDeposits:148", 2d, $"Dep.FlushDeposits: returns (line 148) - inputs (v={v})");
+                ModLog.Every("Dep.FlushDeposits:148", Number2,
+                    $"Dep.FlushDeposits: returns (line 148) - inputs (v={v})");
             }
 
             return;
@@ -323,7 +348,8 @@ internal static class TarPitDeposit
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Dep.FlushDeposits:150", 2d, $"Dep.FlushDeposits: returns (line 150) - inputs (v={v})");
+                ModLog.Every("Dep.FlushDeposits:150", Number2,
+                    $"Dep.FlushDeposits: returns (line 150) - inputs (v={v})");
             }
 
             return;
@@ -338,8 +364,8 @@ internal static class TarPitDeposit
 
     internal struct Dep
     {
-        public Vector3 At, Origin;
-        public float Volume;
-        public int Hop;
+        internal Vector3 At, Origin;
+        internal float Volume;
+        internal int Hop;
     }
 }

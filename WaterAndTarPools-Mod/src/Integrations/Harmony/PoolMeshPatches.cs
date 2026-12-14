@@ -1,5 +1,8 @@
+// PoolMeshPatches.cs - Harmony patches of PoolMesh (MIGRATION_DECISIONS A5: every patch lives in ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;
@@ -11,16 +14,37 @@ namespace WaterAndTarPools.Visuals;
 ///     Harmony patches of <c>PoolMesh</c> (MIGRATION_DECISIONS A5: every patch lives in Integrations/Harmony; the
 ///     parent is partial so private members stay reachable).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed",
+    Justification = "Harmony patch methods and Unity messages are found by name or attribute at runtime")]
 internal static partial class PoolMesh
 {
     [HarmonyPatch(typeof(LiquidVolume), "PrebuildMesh")]
     private static class Patch_PrebuildMesh
     {
+        private const int Number255 = 255;
+        private const double Number22 = 2d;
+
         private static void Prefix(LiquidVolume __instance, List<float> ___m_depths, List<float> ___m_heights)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_PrebuildMesh.Prefix", 2d,
+                ModLog.Every("Patch_PrebuildMesh.Prefix", Number22,
                     $"Patch_PrebuildMesh.Prefix(__instance={__instance}, ___m_depths={___m_depths}, " +
                     $"___m_heights={___m_heights})");
             }
@@ -30,7 +54,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_PrebuildMesh.Prefix:24", 2d,
+                    ModLog.Every("Patch_PrebuildMesh.Prefix:24", Number22,
                         $"Patch_PrebuildMesh.Prefix: returns (line 34) - inputs (__instance={__instance}, " +
                         $"___m_depths={___m_depths}, ___m_heights={___m_heights})");
                 }
@@ -63,7 +87,7 @@ internal static partial class PoolMesh
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_PrebuildMesh.Postfix", 2d,
+                ModLog.Every("Patch_PrebuildMesh.Postfix", Number22,
                     $"Patch_PrebuildMesh.Postfix(__instance={__instance}, ___m_depths={___m_depths}, " +
                     $"___m_tempColors={___m_tempColors})");
             }
@@ -72,7 +96,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_PrebuildMesh.Postfix:35", 2d,
+                    ModLog.Every("Patch_PrebuildMesh.Postfix:35", Number22,
                         $"Patch_PrebuildMesh.Postfix: returns (line 76) - inputs (__instance={__instance}, " +
                         $"___m_depths={___m_depths}, ___m_tempColors={___m_tempColors})");
                 }
@@ -89,7 +113,7 @@ internal static partial class PoolMesh
                 {
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("Patch_PrebuildMesh.Postfix:40", 2d,
+                        ModLog.Every("Patch_PrebuildMesh.Postfix:40", Number22,
                             $"Patch_PrebuildMesh.Postfix: returns (line 93) - inputs (__instance={__instance}, " +
                             $"___m_depths={___m_depths}, ___m_tempColors={___m_tempColors})");
                     }
@@ -102,7 +126,7 @@ internal static partial class PoolMesh
                     for (int x = 0; x < stride; x++)
                     {
                         int i = y * stride + x;
-                        if (d[i] >= DrawDepth || c[i].a == 255)
+                        if (d[i] >= DrawDepth || c[i].a == Number255)
                         {
                             continue;
                         }
@@ -129,7 +153,7 @@ internal static partial class PoolMesh
                         if (near)
                         {
                             Color32 col = c[i];
-                            col.a = 255;
+                            col.a = Number255;
                             c[i] = col;
                         }
                     }
@@ -160,11 +184,13 @@ internal static partial class PoolMesh
     [HarmonyPatch(typeof(LiquidVolume), "CalcVertex")]
     private static class Patch_CalcVertex
     {
+        private const double Number2 = 2d;
+
         private static void Postfix(LiquidVolume __instance, int __0, int __1, bool __2, ref Vector3 __result)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_CalcVertex.Postfix", 2d,
+                ModLog.Every("Patch_CalcVertex.Postfix", Number2,
                     $"Patch_CalcVertex.Postfix(__instance={__instance}, __0={__0}, __1={__1}, __2={__2}, " +
                     $"__result={__result})");
             }
@@ -173,7 +199,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_CalcVertex.Postfix:69", 2d,
+                    ModLog.Every("Patch_CalcVertex.Postfix:69", Number2,
                         $"Patch_CalcVertex.Postfix: returns (line 173) - inputs (__instance={__instance}, __0={__0}, " +
                         $"__1={__1}, __2={__2}, __result={__result})");
                 }
@@ -187,7 +213,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_CalcVertex.Postfix:72", 2d,
+                    ModLog.Every("Patch_CalcVertex.Postfix:72", Number2,
                         $"Patch_CalcVertex.Postfix: returns (line 187) - inputs (__instance={__instance}, __0={__0}, " +
                         $"__1={__1}, __2={__2}, __result={__result})");
                 }

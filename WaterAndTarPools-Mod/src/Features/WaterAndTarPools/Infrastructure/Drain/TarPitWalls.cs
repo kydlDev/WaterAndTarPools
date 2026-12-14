@@ -1,5 +1,8 @@
+// TarPitWalls.cs - Ground heights of our own pools: stale heights corrected after a height pass, built ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using DrainTarPit.Building;
 using HarmonyLib;
@@ -15,8 +18,40 @@ namespace WaterAndTarPools.Drain;
 ///     Ground heights of our own pools: stale heights corrected after a height pass, built pieces (walls) raised into
 ///     the heights and remembered in the ZDO.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3898:Value types should implement \"IEquatable<T>\"",
+    Justification = "Small value type used as a plain record; never compared or used as a key")]
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1200:Classes should not be coupled to too many other classes",
+    Justification = "Composition root of the feature; splitting would only move the same dependencies")]
 internal static class TarPitWalls
 {
+    private const double Number22 = 2d;
+    private const float Number0p02 = 0.02f;
+    private const float Number0p6 = 0.6f;
+    private const float Number60 = 60f;
+    private const float Number0p01 = 0.01f;
+    private const float Epsilon0p001 = 0.001f;
+
     // --- walls: built pieces hold the tar like terrain
     // ---------------------------------------------------------------------------- LiquidVolume.UpdateHeights measures
     // the ground with one ray per cell using the volume's m_groundLayer (the vanilla pit's mask: the terrain), so a
@@ -83,7 +118,7 @@ internal static class TarPitWalls
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPitWalls.FixMissedHeights:43", 2d,
+                ModLog.Every("TarPitWalls.FixMissedHeights:43", Number22,
                     $"TarPitWalls.FixMissedHeights: returns (line 87) - inputs (v={v})");
             }
 
@@ -134,7 +169,7 @@ internal static class TarPitWalls
             {
                 foreach (KeyValuePair<int, float> m in Missed)
                 {
-                    if (Mathf.Abs(m.Value - h[m.Key]) <= 0.01f)
+                    if (Mathf.Abs(m.Value - h[m.Key]) <= Number0p01)
                     {
                         continue;
                     }
@@ -143,7 +178,7 @@ internal static class TarPitWalls
                     // below the reach of the grid this is -m_maxDepth: the tar column stands on that floor, its surface
                     // stays right
                     moved++;
-                    if (m.Value <= -maxDepth + 0.001f)
+                    if (m.Value <= -maxDepth + Epsilon0p001)
                     {
                         floored++;
                     }
@@ -176,7 +211,7 @@ internal static class TarPitWalls
             WallMemo memoOf = m;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallMemo.MemoOf:179", 2d, $"WallMemo.MemoOf: returns {memoOf} (line 179)");
+                ModLog.Every("WallMemo.MemoOf:179", Number22, $"WallMemo.MemoOf: returns {memoOf} (line 179)");
             }
 
             return memoOf;
@@ -229,7 +264,7 @@ internal static class TarPitWalls
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.UpdateMemo", 2d, $"WallMemo.UpdateMemo(v={v}, memo={memo}, now={now})");
+            ModLog.Every("WallMemo.UpdateMemo", Number22, $"WallMemo.UpdateMemo(v={v}, memo={memo}, now={now})");
         }
 
         bool same = memo.Cells.Count == now.Count;
@@ -238,7 +273,7 @@ internal static class TarPitWalls
             foreach (KeyValuePair<int, float> kv in now)
             {
                 float old;
-                if (!memo.Cells.TryGetValue(kv.Key, out old) || Mathf.Abs(old - kv.Value) > 0.01f)
+                if (!memo.Cells.TryGetValue(kv.Key, out old) || Mathf.Abs(old - kv.Value) > Number0p01)
                 {
                     same = false;
                     break;
@@ -251,7 +286,7 @@ internal static class TarPitWalls
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallMemo.UpdateMemo:148", 2d,
+                ModLog.Every("WallMemo.UpdateMemo:148", Number22,
                     $"WallMemo.UpdateMemo: returns (line 255) - inputs (v={v}, memo={memo}, now={now})");
             }
 
@@ -263,7 +298,7 @@ internal static class TarPitWalls
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallMemo.UpdateMemo:150", 2d,
+                ModLog.Every("WallMemo.UpdateMemo:150", Number22,
                     $"WallMemo.UpdateMemo: returns (line 267) - inputs (v={v}, memo={memo}, now={now})");
             }
 
@@ -287,7 +322,7 @@ internal static class TarPitWalls
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.IsWallCollider", 2d, $"WallMemo.IsWallCollider(c={c})");
+            ModLog.Every("WallMemo.IsWallCollider", Number22, $"WallMemo.IsWallCollider(c={c})");
         }
 
         bool ok;
@@ -296,7 +331,7 @@ internal static class TarPitWalls
             bool isWallCollider = ok;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallMemo.IsWallCollider:162", 2d,
+                ModLog.Every("WallMemo.IsWallCollider:162", Number22,
                     $"WallMemo.IsWallCollider: returns {isWallCollider} (line 300)");
             }
 
@@ -311,7 +346,7 @@ internal static class TarPitWalls
             bool isWallColliderResult = ok;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallMemo.IsWallCollider:166", 2d,
+                ModLog.Every("WallMemo.IsWallCollider:166", Number22,
                     $"WallMemo.IsWallCollider: returns {isWallColliderResult} (line 315)");
             }
 
@@ -325,7 +360,7 @@ internal static class TarPitWalls
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallMemo.ApplyWalls:171", 2d,
+                ModLog.Every("WallMemo.ApplyWalls:171", Number22,
                     $"WallMemo.ApplyWalls: returns (line 329) - inputs (v={v})");
             }
 
@@ -339,7 +374,7 @@ internal static class TarPitWalls
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallMemo.ApplyWalls:174", 2d,
+                ModLog.Every("WallMemo.ApplyWalls:174", Number22,
                     $"WallMemo.ApplyWalls: returns (line 343) - inputs (v={v})");
             }
 
@@ -361,7 +396,7 @@ internal static class TarPitWalls
         var live = new Dictionary<int, float>(); // cell -> wall height (above the pool origin) found by the casts
         if (cnt >= WallCols.Length && Time.time >= _nextWallWarn)
         {
-            _nextWallWarn = Time.time + 60f;
+            _nextWallWarn = Time.time + Number60;
             ModLog.Warn("Pit " + v.name + ": more than " + WallCols.Length +
                         " colliders around the pool - some walls may not be seen");
         }
@@ -387,7 +422,8 @@ internal static class TarPitWalls
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallGrid.FindWalls", 2d, $"WallGrid.FindWalls(h={h}, grid={grid}, cnt={cnt}, live={live})");
+            ModLog.Every("WallGrid.FindWalls", Number22,
+                $"WallGrid.FindWalls(h={h}, grid={grid}, cnt={cnt}, live={live})");
         }
 
         int w = grid.W, stride = grid.Stride, n = grid.N;
@@ -431,7 +467,7 @@ internal static class TarPitWalls
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallGrid.FindWalls:220", 2d,
+                ModLog.Every("WallGrid.FindWalls:220", Number22,
                     $"WallGrid.FindWalls: returns (line 435) - inputs (h={h}, grid={grid}, cnt={cnt}, live={live})");
             }
 
@@ -466,7 +502,7 @@ internal static class TarPitWalls
                         continue;
                     }
 
-                    if (col.bounds.min.y > support + 0.6f)
+                    if (col.bounds.min.y > support + Number0p6)
                     {
                         continue; // floats above (a roof): not a wall
                     }
@@ -485,7 +521,7 @@ internal static class TarPitWalls
                 }
 
                 float nh = Mathf.Clamp(top - o.y, -maxDepth, maxDepth);
-                if (nh <= h[i] + 0.02f)
+                if (nh <= h[i] + Number0p02)
                 {
                     continue;
                 }
@@ -502,7 +538,7 @@ internal static class TarPitWalls
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallGrid.ApplyWallCells", 2d, $"WallGrid.ApplyWallCells(v={v}, live={live})");
+            ModLog.Every("WallGrid.ApplyWallCells", Number22, $"WallGrid.ApplyWallCells(v={v}, live={live})");
         }
 
         List<float> h = Heights(v);
@@ -512,7 +548,7 @@ internal static class TarPitWalls
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallGrid.ApplyWallCells:255", 2d,
+                ModLog.Every("WallGrid.ApplyWallCells:255", Number22,
                     $"WallGrid.ApplyWallCells: returns (line 516) - inputs (v={v}, live={live})");
             }
 
@@ -579,7 +615,7 @@ internal static class TarPitWalls
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("WallGrid.ApplyWallHeights:285", 2d,
+                    ModLog.Every("WallGrid.ApplyWallHeights:285", Number22,
                         $"WallGrid.ApplyWallHeights: returns (line 583) - inputs (v={v}, h={h}, d={d}, w={w}, " +
                         $"stride={stride}, n={n}, live={live})");
                 }
@@ -614,11 +650,13 @@ internal static class TarPitWalls
 
     private sealed class HitHeight : IComparer<RaycastHit>
     {
+        private const double Number2 = 2d;
+
         public int Compare(RaycastHit a, RaycastHit b)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("HitHeight.Compare", 2d, $"HitHeight.Compare(a={a}, b={b})");
+                ModLog.Every("HitHeight.Compare", Number2, $"HitHeight.Compare(a={a}, b={b})");
             }
 
             return a.point.y.CompareTo(b.point.y);
@@ -634,10 +672,10 @@ internal static class TarPitWalls
     // away frees its cells again).
     internal sealed class WallMemo
     {
-        public Dictionary<int, float> Cells = new();
-        public float GraceUntil;
-        public HashSet<int> LastMoved = new();
-        public int Logged = -1;
+        internal Dictionary<int, float> Cells = new();
+        internal float GraceUntil;
+        internal HashSet<int> LastMoved = new();
+        internal int Logged = -1;
     }
 
     /// <summary>

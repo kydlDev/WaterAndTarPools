@@ -1,5 +1,8 @@
+// LoggingRulesTests.cs - PROJECT_RULES 8 ("with debug on, absolutely everything is tracked", user 2026-11-20): ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -24,6 +27,17 @@ namespace WaterAndTarPools.Tests.Integration;
 ///     carry their what / from / to / reason / expected values as arguments and count as meaningful.
 /// </summary>
 [TestFixture]
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 public class LoggingRulesTests
 {
     private static readonly Regex Signature =

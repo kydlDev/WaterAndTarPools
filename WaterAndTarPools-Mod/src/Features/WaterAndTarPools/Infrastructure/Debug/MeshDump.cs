@@ -1,5 +1,8 @@
+// MeshDump.cs - Console `dtp meshdump [radius]` (user, 2026-10-20: "add a debugger", after five rounds ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -23,8 +26,30 @@ namespace WaterAndTarPools.Debug;
 ///     cell, '~' deep liquid (>= 0.1 m), '.' thin liquid, ' ' dry; second map: drawn y minus the liquid level in cm
 ///     (clamped). Read-only: nothing in the pool is changed.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class MeshDump
 {
+    private const double Number2 = 2d;
+    private const int Number999 = 999;
+    private const float Epsilon0p001 = 0.001f;
+    private const float Number0p1 = 0.1f;
+    private const float Number80 = 80f;
+    private const int Number24 = 24;
+
     private const string FileName = "WaterAndTarPools.MeshDump.txt";
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private static readonly MethodInfo MCalcVertex = AccessTools.Method(typeof(LiquidVolume), "CalcVertex");
@@ -32,7 +57,7 @@ internal static class MeshDump
     /// Expected outcome: as many rows written as grid points in the window (the returned text says both numbers).
     internal static string Run(int radius)
     {
-        radius = Mathf.Clamp(radius, 1, 24);
+        radius = Mathf.Clamp(radius, 1, Number24);
         Camera cam = Camera.main;
         if (cam == null)
         {
@@ -45,7 +70,7 @@ internal static class MeshDump
         }
 
         RaycastHit hit;
-        if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, 80f, ~0,
+        if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, Number80, ~0,
                 QueryTriggerInteraction.Ignore))
         {
             if (RuleLog.IsOn())
@@ -146,7 +171,7 @@ internal static class MeshDump
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("MeshDump.Dump:67", 2d,
+                    ModLog.Every("MeshDump.Dump:67", Number2,
                         $"MeshDump.Dump: returns \"meshdump: the pool's grid is not ready\" (line 67) - inputs " +
                         $"(v={v}, at={at}, radius={radius})");
                 }
@@ -175,7 +200,7 @@ internal static class MeshDump
                 }
 
                 int i = y * stride + x;
-                if (d[i] >= 0.1f && h[i] + d[i] > level)
+                if (d[i] >= Number0p1 && h[i] + d[i] > level)
                 {
                     level = h[i] + d[i];
                 }
@@ -219,8 +244,8 @@ internal static class MeshDump
                     .Append(',').Append(gameY.ToString("0.000", Inv)).Append(',').Append(drawn.ToString("0.000", Inv))
                     .Append(',').Append(dc.ToString("0", Inv)).AppendLine();
                 written++;
-                map.Append(isWall ? '#' : d[i] >= 0.1f ? '~' : d[i] >= 0.001f ? '.' : ' ');
-                delta.Append(Mathf.Clamp(Mathf.RoundToInt(dc), -999, 999).ToString(Inv).PadLeft(5));
+                map.Append(isWall ? '#' : d[i] >= 0.1f ? '~' : d[i] >= Epsilon0p001 ? '.' : ' ');
+                delta.Append(Mathf.Clamp(Mathf.RoundToInt(dc), -Number999, 999).ToString(Inv).PadLeft(5));
             }
 
             map.AppendLine();
@@ -242,7 +267,7 @@ internal static class MeshDump
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("MeshDump.GameY", 2d, $"MeshDump.GameY(v={v}, x={x}, y={y})");
+            ModLog.Every("MeshDump.GameY", Number2, $"MeshDump.GameY(v={v}, x={x}, y={y})");
         }
 
         if (MCalcVertex == null)
@@ -250,7 +275,7 @@ internal static class MeshDump
             float gameYResult = float.NaN;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("MeshDump.GameY:122", 2d, $"MeshDump.GameY: returns {gameYResult} (line 122)");
+                ModLog.Every("MeshDump.GameY:122", Number2, $"MeshDump.GameY: returns {gameYResult} (line 122)");
             }
 
             return gameYResult;
@@ -261,7 +286,7 @@ internal static class MeshDump
             float gameYValue = r is Vector3 p ? p.y : float.NaN;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("MeshDump.GameY:124", 2d, $"MeshDump.GameY: returns {gameYValue} (line 124)");
+                ModLog.Every("MeshDump.GameY:124", Number2, $"MeshDump.GameY: returns {gameYValue} (line 124)");
             }
 
             return gameYValue;

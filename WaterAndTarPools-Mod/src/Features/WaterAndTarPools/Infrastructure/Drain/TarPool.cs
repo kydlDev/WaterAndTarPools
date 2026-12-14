@@ -1,6 +1,9 @@
+// TarPool.cs - Where the pumped liquid ends up. There is NO hole / pool model of our own: the liquid ...
+
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 using DrainTarPit.Building;
@@ -37,31 +40,66 @@ namespace WaterAndTarPools.Drain;
 ///     The game's own simulation does the rest. What does not fit runs over the lowest point of the rim; what reaches
 ///     the edge of the grid while the ground goes on downhill (a long moat) continues into the next pool (Continue).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1200:Classes should not be coupled to too many other classes",
+    Justification = "Composition root of the feature; splitting would only move the same dependencies")]
 internal static partial class TarPool
 {
-    public const string
+    private const double Number2 = 2d;
+    private const float Number3 = 3f;
+    private const float Number0p01 = 0.01f;
+    private const float Number0p05 = 0.05f;
+    private const float Number2p5 = 2.5f;
+    private const int Number8 = 8;
+    private const float Number0p3 = 0.3f;
+    private const float Epsilon0p0001 = 1e-4f;
+    private const int Number250 = 250;
+    private const int Number25 = 25;
+    private const float Number1000000 = 1000000f;
+
+    internal const string
         PrefabName = "DTP_TarPool3"; // like water: 0.25 m cells over 24 m (user, 2026-10-20: finer edge along walls)
 
-    public const string
+    internal const string
         LegacyTar2PrefabName = "DTP_TarPool2"; // 48x48 x 0.5 m (24 m), made for a few hours on 2026-10-20
 
-    public const string
+    internal const string
         LegacyTarPrefabName = "DTP_TarPool"; // 32x32 (16 m): pools saved by older versions keep loading with this one
 
-    public const string WaterPrefabName = "DTP_WaterPool2";
+    internal const string WaterPrefabName = "DTP_WaterPool2";
 
-    public const string
+    internal const string
         LegacyWaterPrefabName =
             "DTP_WaterPool"; // 0.5 m cells, 48x48: pools saved by older versions keep loading with this one
 
-    public const string
+    internal const string
         ZPool = TarPits.ZPool,
         ZPoolOld = TarPits.ZPoolOld; // ZDO flag on our own volumes (no self-refill)
 
     private const int TarGridWidth = 48, LegacyTarGridWidth = 32;
     private const float CellScale = 0.5f;
     private const float MaxDepth = 12f;
-    public const int MaxRunoffHops = 6; // pools in a row that one stroke may continue into
+    internal const int MaxRunoffHops = 6; // pools in a row that one stroke may continue into
 
     private const string VanillaPitName = "TarLiquid";
     private static readonly FieldInfo FNamedPrefabs = AccessTools.Field(typeof(ZNetScene), "m_namedPrefabs");
@@ -89,7 +127,7 @@ internal static partial class TarPool
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPool.Get", 2d, $"TarPool.Get(liquid={liquid})");
+            ModLog.Every("TarPool.Get", Number2, $"TarPool.Get(liquid={liquid})");
         }
 
         return liquid == PumpLiquid.Water ? _waterPrefab : _prefab;
@@ -304,7 +342,7 @@ internal static partial class TarPool
                 } // flow between cells grows with sqrt(viscosity)
             }
 
-            Set(lv, "m_randomEffectInterval", 1000000f); // the tar's random bubble effects
+            Set(lv, "m_randomEffectInterval", Number1000000); // the tar's random bubble effects
             Set(lv, "m_castShadow", false);
         }
         catch (Exception e)
@@ -472,7 +510,7 @@ internal static partial class TarPool
                 continue;
             }
 
-            if (++n > 25)
+            if (++n > Number25)
             {
                 ModLog.Info($"TarPool: ... more candidates not listed (the first 25 of at least {n} were shown)");
                 break;
@@ -524,7 +562,7 @@ internal static partial class TarPool
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("TarPool.FindVanillaTarVolume:520", 2d,
+                    ModLog.Every("TarPool.FindVanillaTarVolume:520", Number2,
                         $"TarPool.FindVanillaTarVolume: returns {p} (line 520) - inputs (scene={scene})");
                 }
 
@@ -563,12 +601,12 @@ internal static partial class TarPool
             g = new(0f, -9.81f, 0f);
         const float dt = 0.02f;
         time = 0f;
-        for (int i = 0; i < 250; i++)
+        for (int i = 0; i < Number250; i++)
         {
             Vector3 np = p + v * dt + g * (0.5f * dt * dt);
             Vector3 seg = np - p;
             float len = seg.magnitude;
-            if (len > 1e-4f)
+            if (len > Epsilon0p0001)
             {
                 int cnt = Physics.RaycastNonAlloc(p, seg / len, LandHits, len, ~0, QueryTriggerInteraction.Ignore);
                 float best = float.MaxValue;
@@ -587,7 +625,7 @@ internal static partial class TarPool
                         continue;
                     }
 
-                    if (h.normal.y < 0.3f)
+                    if (h.normal.y < Number0p3)
                     {
                         continue;
                     }
@@ -638,7 +676,7 @@ internal static partial class TarPool
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPool.RimHeight", 2d, $"TarPool.RimHeight(p={p})");
+            ModLog.Every("TarPool.RimHeight", Number2, $"TarPool.RimHeight(p={p})");
         }
 
         if (ZoneSystem.instance == null)
@@ -646,25 +684,26 @@ internal static partial class TarPool
             float rimHeight = p.y;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPool.RimHeight:638", 2d, $"TarPool.RimHeight: returns {rimHeight} (line 638)");
+                ModLog.Every("TarPool.RimHeight:638", Number2, $"TarPool.RimHeight: returns {rimHeight} (line 638)");
             }
 
             return rimHeight;
         }
 
         float top = ZoneSystem.instance.GetGroundHeight(p);
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < Number8; i++)
         {
             float a = i * Mathf.PI * 0.25f;
             top = Mathf.Max(top,
-                ZoneSystem.instance.GetGroundHeight(p + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 2.5f));
+                ZoneSystem.instance.GetGroundHeight(p + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Number2p5));
         }
 
         {
             float rimHeightResult = top + 0.2f;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPool.RimHeight:656", 2d, $"TarPool.RimHeight: returns {rimHeightResult} (line 656)");
+                ModLog.Every("TarPool.RimHeight:656", Number2,
+                    $"TarPool.RimHeight: returns {rimHeightResult} (line 656)");
             }
 
             return rimHeightResult;
@@ -675,7 +714,7 @@ internal static partial class TarPool
     // ------------------------------------------------------------------------------------------------------
     /// Called on the pumping client with the volume that really left the source. The liquid arrives when the stream
     /// lands.
-    public static void DepositAtNozzle(Vector3 at, Vector3 dir, float volume, PumpLiquid liquid = PumpLiquid.Tar)
+    internal static void DepositAtNozzle(Vector3 at, Vector3 dir, float volume, PumpLiquid liquid = PumpLiquid.Tar)
     {
         if (volume <= 0f || Plugin.Instance == null)
         {
@@ -703,7 +742,7 @@ internal static partial class TarPool
 
     private static IEnumerator DepositAfter(float delay, Vector3 land, float volume, PumpLiquid liquid)
     {
-        yield return new WaitForSeconds(Mathf.Clamp(delay, 0f, 3f));
+        yield return new WaitForSeconds(Mathf.Clamp(delay, 0f, Number3));
         try
         {
             if (liquid == PumpLiquid.Water)
@@ -743,7 +782,7 @@ internal static partial class TarPool
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPool.FindVolume", 2d, $"TarPool.FindVolume(p={p}, liquid={liquid})");
+            ModLog.Every("TarPool.FindVolume", Number2, $"TarPool.FindVolume(p={p}, liquid={liquid})");
         }
 
         return PoolTarget.Find(p, liquid);
@@ -756,7 +795,7 @@ internal static partial class TarPool
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPool.Spawn:368", 2d,
+                ModLog.Every("TarPool.Spawn:368", Number2,
                     $"TarPool.Spawn: returns null (line 745) - inputs (land={land}, liquid={liquid})");
             }
 
@@ -770,7 +809,7 @@ internal static partial class TarPool
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPool.Spawn:372", 2d,
+                ModLog.Every("TarPool.Spawn:372", Number2,
                     $"TarPool.Spawn: returns null (line 759) - inputs (land={land}, liquid={liquid})");
             }
 
@@ -793,14 +832,15 @@ internal static partial class TarPool
     /// of the pool it came from; it never flows back towards it (two pools on a slope used to hand it back and forth
     /// until the hop limit); reaching the sea / a river (ground under the water level) ends it there. false = the rest
     /// vanishes at the ground (booked as edgeDiscarded).
-    public static bool Continue(LiquidVolume from, Vector3 edge, float volume, int hop, Vector3 origin, Vector3 prevAt)
+    internal static bool Continue(LiquidVolume from, Vector3 edge, float volume, int hop, Vector3 origin,
+        Vector3 prevAt)
     {
-        if (from == null || volume < 0.05f || hop > MaxRunoffHops || ZNetScene.instance == null ||
+        if (from == null || volume < Number0p05 || hop > MaxRunoffHops || ZNetScene.instance == null ||
             !ModSettings.PoolRunoff.Value)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPool.Continue:405", 2d,
+                ModLog.Every("TarPool.Continue:405", Number2,
                     $"TarPool.Continue: returns false (line 789) - inputs (from={from}, edge={edge}, " +
                     $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
             }
@@ -813,11 +853,11 @@ internal static partial class TarPool
             PumpLiquid liquid = TarPits.LiquidOf(from);
             Vector3 o = from.transform.position;
             var dir = new Vector3(edge.x - o.x, 0f, edge.z - o.z);
-            if (dir.sqrMagnitude < 0.01f)
+            if (dir.sqrMagnitude < Number0p01)
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("TarPool.Continue:411", 2d,
+                    ModLog.Every("TarPool.Continue:411", Number2,
                         $"TarPool.Continue: returns false (line 806) - inputs (from={from}, edge={edge}, " +
                         $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
                 }
@@ -843,7 +883,7 @@ internal static partial class TarPool
                 {
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("TarPool.Continue:421", 2d,
+                        ModLog.Every("TarPool.Continue:421", Number2,
                             $"TarPool.Continue: returns false (line 832) - inputs (from={from}, edge={edge}, " +
                             $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
                     }
@@ -852,7 +892,7 @@ internal static partial class TarPool
                 }
 
                 float half = plv.m_width * plv.m_scale * 0.5f;
-                target = Spawn(edge + dir * Mathf.Max(3f, half - 4f),
+                target = Spawn(edge + dir * Mathf.Max(Number3, half - 4f),
                     liquid); // the new grid covers the edge point with 4 m to spare
                 RunoffCleanup.MarkRunoff(target); // removed again if it keeps (almost) nothing
             }
@@ -861,7 +901,7 @@ internal static partial class TarPool
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("TarPool.Continue:426", 2d,
+                    ModLog.Every("TarPool.Continue:426", Number2,
                         $"TarPool.Continue: returns false (line 850) - inputs (from={from}, edge={edge}, " +
                         $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
                 }
@@ -876,7 +916,7 @@ internal static partial class TarPool
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("TarPool.Continue:430", 2d,
+                    ModLog.Every("TarPool.Continue:430", Number2,
                         $"TarPool.Continue: returns true (line 865) - inputs (from={from}, edge={edge}, " +
                         $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
                 }

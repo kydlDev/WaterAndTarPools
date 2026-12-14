@@ -1,3 +1,6 @@
+// InGameTests.cs - In-game tests run by the user's Kydl.GameProbe (dev tool, never a dependency: it finds ...
+
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using BepInEx;
 using BepInEx.Bootstrap;
@@ -13,6 +16,13 @@ namespace WaterAndTarPools.Testing;
 ///     RetestKey (PageDown). Each returns "PASS: ..." / "FAIL: ..." / "SKIP: ..." with the numbers that decided it.
 ///     Read-only: nothing is changed.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed",
+    Justification = "Harmony patch methods and Unity messages are found by name or attribute at runtime")]
 internal static class InGameTests
 {
     private static string Startup_ConfigBound()

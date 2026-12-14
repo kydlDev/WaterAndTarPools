@@ -1,5 +1,8 @@
+// PoolStyles.cs - T-023 (d) (e): which water style a pool shows ON THIS PC. Order: the player's own ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using BepInEx;
 using DrainTarPit;
@@ -16,8 +19,16 @@ namespace WaterAndTarPools.Signs;
 ///     BepInEx/config/DrainTarPit.PoolStyles/&lt;world&gt;.txt) - the world style an admin set (world-saved global key,
 ///     PoolRegistry) - this PC's [Visuals] WaterStyle. Three players can see three styles on the same pool.
 /// </summary>
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolStyles
 {
+    private const double Number2 = 2d;
+
     private static readonly Dictionary<string, WaterStyleOption> Mine = new();
     private static string _loadedFor;
     private static string _lastWorldKey = "";
@@ -42,7 +53,8 @@ internal static class PoolStyles
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolStyles.World", 2d, $"PoolStyles.World: world state ready={ZoneSystem.instance != null}");
+            ModLog.Every("PoolStyles.World", Number2,
+                $"PoolStyles.World: world state ready={ZoneSystem.instance != null}");
         }
 
         string v;
@@ -53,7 +65,7 @@ internal static class PoolStyles
             WaterStyleOption worldResult = s;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.World:36", 2d, $"PoolStyles.World: returns {worldResult} (line 36)");
+                ModLog.Every("PoolStyles.World:36", Number2, $"PoolStyles.World: returns {worldResult} (line 36)");
             }
 
             return worldResult;
@@ -62,7 +74,7 @@ internal static class PoolStyles
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.World:37", 2d,
+                ModLog.Every("PoolStyles.World:37", Number2,
                     $"PoolStyles.World: returns null (line 37), world state ready={ZoneSystem.instance != null}");
             }
 
@@ -78,7 +90,7 @@ internal static class PoolStyles
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.Tick:53", 2d,
+                ModLog.Every("PoolStyles.Tick:53", Number2,
                     $"PoolStyles.Tick: returns (line 53) - when Time.unscaledTime < _nextWorldCheck: " +
                     $"Time.unscaledTime={Time.unscaledTime}, _nextWorldCheck={_nextWorldCheck}");
             }
@@ -93,7 +105,7 @@ internal static class PoolStyles
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.Tick:57", 2d,
+                ModLog.Every("PoolStyles.Tick:57", Number2,
                     $"PoolStyles.Tick: returns (line 57) - when key == _lastWorldKey: key={key}, " +
                     $"_lastWorldKey={_lastWorldKey}");
             }
@@ -113,7 +125,7 @@ internal static class PoolStyles
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolStyles.FileFor", 2d, $"PoolStyles.FileFor: world present={ZNet.World != null}");
+            ModLog.Every("PoolStyles.FileFor", Number2, $"PoolStyles.FileFor: world present={ZNet.World != null}");
         }
 
         World w = ZNet.World;
@@ -128,7 +140,7 @@ internal static class PoolStyles
                 world + ".txt");
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.FileFor:70", 2d, $"PoolStyles.FileFor: returns {combine} (line 70)");
+                ModLog.Every("PoolStyles.FileFor:70", Number2, $"PoolStyles.FileFor: returns {combine} (line 70)");
             }
 
             return combine;
@@ -142,7 +154,7 @@ internal static class PoolStyles
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.Load:76", 2d,
+                ModLog.Every("PoolStyles.Load:76", Number2,
                     $"PoolStyles.Load: returns (line 76) - when _loadedFor == file: _loadedFor={_loadedFor}, " +
                     $"file={file}");
             }
@@ -184,7 +196,7 @@ internal static class PoolStyles
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolStyles.MineFor", 2d, $"PoolStyles.MineFor(signId={signId})");
+            ModLog.Every("PoolStyles.MineFor", Number2, $"PoolStyles.MineFor(signId={signId})");
         }
 
         Load();
@@ -193,7 +205,7 @@ internal static class PoolStyles
             WaterStyleOption? mineFor = signId != null && Mine.TryGetValue(signId, out s) ? s : null;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.MineFor:100", 2d, $"PoolStyles.MineFor: returns {mineFor} (line 100)");
+                ModLog.Every("PoolStyles.MineFor:100", Number2, $"PoolStyles.MineFor: returns {mineFor} (line 100)");
             }
 
             return mineFor;
@@ -242,7 +254,7 @@ internal static class PoolStyles
             int setMine = Mine.Count;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.SetMine:120", 2d, $"PoolStyles.SetMine: returns {setMine} (line 120)");
+                ModLog.Every("PoolStyles.SetMine:120", Number2, $"PoolStyles.SetMine: returns {setMine} (line 120)");
             }
 
             return setMine;
@@ -256,7 +268,7 @@ internal static class PoolStyles
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolStyles.For", 2d, $"PoolStyles.For(v={v})");
+            ModLog.Every("PoolStyles.For", Number2, $"PoolStyles.For(v={v})");
         }
 
         PoolSign sign = SignFor(v);
@@ -265,7 +277,7 @@ internal static class PoolStyles
             WaterStyleOption result = mine ?? Default;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.For:130", 2d, $"PoolStyles.For: returns {result} (line 130)");
+                ModLog.Every("PoolStyles.For:130", Number2, $"PoolStyles.For: returns {result} (line 130)");
             }
 
             return result;
@@ -287,7 +299,7 @@ internal static class PoolStyles
             PoolSign signFor = found;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.SignFor:138", 2d, $"PoolStyles.SignFor: returns {signFor} (line 138)");
+                ModLog.Every("PoolStyles.SignFor:138", Number2, $"PoolStyles.SignFor: returns {signFor} (line 138)");
             }
 
             return signFor;

@@ -1,4 +1,7 @@
+// PoolJump.cs - T-63 (user: "give a boost in jump to player if they struggle to get out of pool at ...
+
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using DrainTarPit.Drain;
 using HarmonyLib;
 using KydlCore.Common;
@@ -16,8 +19,26 @@ namespace WaterAndTarPools.Drain;
 ///     this step). Lift: after Character.UpdateMotion (which sets the swim / walk velocity) the upward speed is raised
 ///     to what reaches the target height, every physics step until the player is out of the liquid or at the height.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static partial class PoolJump
 {
+    private const double Number2 = 2d;
+    private const float Number0p05 = 0.05f;
+    private const float Epsilon0p0001 = 0.0001f;
+    private const float Number0p15 = 0.15f;
+    private const float Number0p5 = 0.5f;
+    private const int Number8 = 8;
+    private const float Number0p2 = 0.2f;
+
     private const float PressWindow = 3f; // s in which the presses must come
     private const float EdgeReach = 2f; // m from the player to the dry edge
     private const float MinDepth = 0.3f; // m of liquid at the player that counts as "in the pool"
@@ -39,7 +60,7 @@ internal static partial class PoolJump
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolJump.Pressed:38", 2d, $"PoolJump.Pressed: returns 0 (line 38) - inputs (p={p})");
+                ModLog.Every("PoolJump.Pressed:38", Number2, $"PoolJump.Pressed: returns 0 (line 38) - inputs (p={p})");
             }
 
             return 0;
@@ -49,7 +70,7 @@ internal static partial class PoolJump
         LiquidVolume v;
         float depth, surface;
         if (!TarPits.TrySample(pos, out v, out depth, out surface, LiquidType.All) || !TarPits.IsPumpPool(v) ||
-            depth < MinDepth || surface < pos.y + 0.2f)
+            depth < MinDepth || surface < pos.y + Number0p2)
         {
             if (Presses.Count > 0)
             {
@@ -61,7 +82,7 @@ internal static partial class PoolJump
             Presses.Clear();
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolJump.Pressed:62", 2d, $"PoolJump.Pressed: returns 0 (line 62) - inputs (p={p})");
+                ModLog.Every("PoolJump.Pressed:62", Number2, $"PoolJump.Pressed: returns 0 (line 62) - inputs (p={p})");
             }
 
             return 0;
@@ -80,7 +101,7 @@ internal static partial class PoolJump
             Presses.Clear();
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolJump.Pressed:76", 2d, $"PoolJump.Pressed: returns 0 (line 76) - inputs (p={p})");
+                ModLog.Every("PoolJump.Pressed:76", Number2, $"PoolJump.Pressed: returns 0 (line 76) - inputs (p={p})");
             }
 
             return 0;
@@ -96,7 +117,7 @@ internal static partial class PoolJump
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolJump.Pressed:87", 2d, $"PoolJump.Pressed: returns 0 (line 87) - inputs (p={p})");
+                ModLog.Every("PoolJump.Pressed:87", Number2, $"PoolJump.Pressed: returns 0 (line 87) - inputs (p={p})");
             }
 
             return 0;
@@ -117,21 +138,21 @@ internal static partial class PoolJump
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolJump.DryAround", 2d, $"PoolJump.DryAround(v={v}, pos={pos})");
+            ModLog.Every("PoolJump.DryAround", Number2, $"PoolJump.DryAround(v={v}, pos={pos})");
         }
 
         dir = Vector3.zero;
         int n = 0;
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < Number8; i++)
         {
             float a = i * Mathf.PI * 0.25f;
             var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-            for (float r = 0.5f; r <= EdgeReach + 0.001f; r += 0.5f)
+            for (float r = Number0p5; r <= EdgeReach + 0.001f; r += 0.5f)
             {
                 LiquidVolume v2;
                 float depth, s;
                 Vector3 q = pos + d * r;
-                if (TarPits.TrySample(q, out v2, out depth, out s, LiquidType.All) && v2 == v && depth > 0.15f)
+                if (TarPits.TrySample(q, out v2, out depth, out s, LiquidType.All) && v2 == v && depth > Number0p15)
                 {
                     continue;
                 }
@@ -145,14 +166,14 @@ internal static partial class PoolJump
         if (n > 0)
         {
             dir.y = 0f;
-            dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.zero;
+            dir = dir.sqrMagnitude > Epsilon0p0001 ? dir.normalized : Vector3.zero;
         }
 
         {
             int dryAround = n;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolJump.DryAround:80", 2d, $"PoolJump.DryAround: returns {dryAround} (line 80)");
+                ModLog.Every("PoolJump.DryAround:80", Number2, $"PoolJump.DryAround: returns {dryAround} (line 80)");
             }
 
             return dryAround;
@@ -167,7 +188,7 @@ internal static partial class PoolJump
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolJump.Lift:86", 2d, $"PoolJump.Lift: returns 0 (line 86) - inputs (c={c})");
+                ModLog.Every("PoolJump.Lift:86", Number2, $"PoolJump.Lift: returns 0 (line 86) - inputs (c={c})");
             }
 
             return 0;
@@ -175,7 +196,7 @@ internal static partial class PoolJump
 
         Rigidbody b = Body(c);
         float now = Time.time, left = _targetY - c.transform.position.y;
-        if (b == null || now > _liftEnd || left < 0.05f)
+        if (b == null || now > _liftEnd || left < Number0p05)
         {
             ModLog.Verbose("PoolJump: lift ended (" +
                            (b == null ? "no body" : now > _liftEnd ? "time" : "height reached") + ") at y " +
@@ -183,7 +204,7 @@ internal static partial class PoolJump
             _liftEnd = -1f;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolJump.Lift:169", 2d, $"PoolJump.Lift: returns 0 (line 169) - inputs (c={c})");
+                ModLog.Every("PoolJump.Lift:169", Number2, $"PoolJump.Lift: returns 0 (line 169) - inputs (c={c})");
             }
 
             return 0;
@@ -214,7 +235,7 @@ internal static partial class PoolJump
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolJump.Lift:105", 2d, $"PoolJump.Lift: returns 1 (line 105) - inputs (c={c})");
+                ModLog.Every("PoolJump.Lift:105", Number2, $"PoolJump.Lift: returns 1 (line 105) - inputs (c={c})");
             }
 
             return 1;

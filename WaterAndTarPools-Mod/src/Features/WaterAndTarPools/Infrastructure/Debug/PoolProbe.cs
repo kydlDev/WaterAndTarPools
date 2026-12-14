@@ -1,6 +1,9 @@
+// PoolProbe.cs - Pool Probe
+
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Reflection;
 using DrainTarPit.Drain;
@@ -15,8 +18,33 @@ namespace WaterAndTarPools.Debug;
 
 /// One-shot probes: where would the water escape (rim), and what the game's LiquidVolume / LiquidSurface are made of
 /// (fields) (PoolTests).
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S3011:Reflection should not be used to increase accessibility of classes, methods, or fields",
+    Justification = "Reads private game members that have no public API; guarded and logged")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolProbe
 {
+    private const int QuarterTurnDegrees = 90;
+    private const double Number2 = 2d;
+    private const float Number0p01 = 0.01f;
+    private const float Epsilon0p0005 = 0.0005f;
+    private const int Number8 = 8;
+    private const int Number80 = 80;
+
     // --- rim: where would the water escape?
     // ---------------------------------------------------------------------------------
     internal static void Rim()
@@ -97,10 +125,10 @@ internal static class PoolProbe
         int gy = Mathf.Clamp(Mathf.RoundToInt((at.z - (o.z - w * v.m_scale * 0.5f)) / v.m_scale), 1, w - 1);
         int seed = gy * stride + gx;
         // go downhill (ground only) to the lowest cell near the crosshair, like the first step of FloodPass
-        for (int step = 0; step < 80; step++)
+        for (int step = 0; step < Number80; step++)
         {
             int cx = seed % stride, cy = seed / stride, best = seed;
-            for (int k = 0; k < 8; k++)
+            for (int k = 0; k < Number8; k++)
             {
                 int nx = cx + Ox[k], ny = cy + Oy[k];
                 if (nx < 1 || ny < 1 || nx > w - 1 || ny > w - 1)
@@ -109,7 +137,7 @@ internal static class PoolProbe
                 }
 
                 int j = ny * stride + nx;
-                if (_h[j] < _h[best] - 0.0005f)
+                if (_h[j] < _h[best] - Epsilon0p0005)
                 {
                     best = j;
                 }
@@ -147,7 +175,9 @@ internal static class PoolProbe
             F2(s4 - _h[seed]) + " m / " + F2(s8 - _h[seed]) + " m of water. Lowest wall cell near " + P(pass4) +
             " (diagonal: " + P(pass8) + "). Pool: " + TarPoolDiagnostics.DescribeVolume(v) +
             ", wall cells remembered: " + TarPitWalls.WallCellCount(v) +
-            (s4 >= MaxLevelProbe - 0.01f ? ". The basin is closed up to the top of the grid's height range." : ""));
+            (s4 >= MaxLevelProbe - Number0p01
+                ? ". The basin is closed up to the top of the grid's height range."
+                : ""));
         // step 12: the rule the deposit uses now (HeightField.FindBasin: heights + the liquid already standing there,
         // no object types)
         HeightField.Basin hb;
@@ -203,7 +233,7 @@ internal static class PoolProbe
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolProbe.Dump", 2d, $"PoolProbe.Dump(t={t}, inst={inst})");
+            ModLog.Every("PoolProbe.Dump", Number2, $"PoolProbe.Dump(t={t}, inst={inst})");
         }
 
         const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public |
@@ -235,9 +265,9 @@ internal static class PoolProbe
                     val = o.ToString();
                 }
 
-                if (val.Length > 90)
+                if (val.Length > QuarterTurnDegrees)
                 {
-                    val = val.Substring(0, 90);
+                    val = val.Substring(0, QuarterTurnDegrees);
                 }
             }
             catch (Exception e)

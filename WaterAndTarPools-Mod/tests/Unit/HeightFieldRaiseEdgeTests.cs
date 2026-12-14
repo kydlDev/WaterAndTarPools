@@ -1,3 +1,6 @@
+// HeightFieldRaiseEdgeTests.cs - A new wall next to the grid border, an old top below the ground, and the search for
+// ...
+
 using System.Collections.Generic;
 using WaterAndTarPools.Drain;
 

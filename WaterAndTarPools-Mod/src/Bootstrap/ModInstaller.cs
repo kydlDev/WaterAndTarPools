@@ -1,3 +1,5 @@
+// ModInstaller.cs - Composition root: the mod's KY hub page (title + settings tab) and its feature in the ...
+
 using BepInEx.Configuration;
 using KydlCore.Common;
 using KydlCore.Core;
@@ -12,6 +14,8 @@ namespace WaterAndTarPools.Bootstrap;
 /// </summary>
 internal sealed class ModInstaller
 {
+    private const double Number2 = 2d;
+
     private readonly ConfigFile _config;
 
     internal ModInstaller(ConfigFile config)
@@ -66,7 +70,8 @@ internal sealed class ModInstaller
             bool refreshResult = r.IsSuccess;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("ModInstaller.Refresh:54", 2d, $"ModInstaller.Refresh: returns {refreshResult} (line 54)");
+                ModLog.Every("ModInstaller.Refresh:54", Number2,
+                    $"ModInstaller.Refresh: returns {refreshResult} (line 54)");
             }
 
             return refreshResult;

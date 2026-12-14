@@ -1,3 +1,5 @@
+// WtpText.cs - The player-facing English text of WaterAndTarPools (pool tab, sign menu, sign piece). ...
+
 using System.Collections.Generic;
 
 namespace WaterAndTarPools;

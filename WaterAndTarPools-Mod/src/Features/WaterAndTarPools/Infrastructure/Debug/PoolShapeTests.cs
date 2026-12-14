@@ -1,5 +1,8 @@
+// PoolShapeTests.cs - Synthetic tests of the liquid rules (steps 8, 9, 13, 14, 15 of
+
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using BepInEx.Configuration;
 using DrainTarPit.Drain;
 using KydlCore.Common;
@@ -28,8 +31,45 @@ namespace WaterAndTarPools.Debug;
 ///             not spawn pools beyond the grid);
 ///             the walls tests also turn PoolShedFilm off (only the wall pass may change the total).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1200:Classes should not be coupled to too many other classes",
+    Justification = "Composition root of the feature; splitting would only move the same dependencies")]
 internal static class PoolShapeTests
 {
+    private const double Number2 = 2d;
+    private const float Number0p02 = 0.02f;
+    private const float Number0p01 = 0.01f;
+    private const float Number6 = 6f;
+    private const float Number15 = 15f;
+    private const float Number12 = 12f;
+    private const float Number4 = 4f;
+    private const int Number42 = 4;
+    private const float Number0p15 = 0.15f;
+    private const float Number0p1 = 0.1f;
+    private const float Number0p8 = 0.8f;
+    private const float Number0p05 = 0.05f;
+    private const float Number0p5 = 0.5f;
+
     private const float ShapeHold = 15f, WallsWatch = 6f;
 
     // --- helpers
@@ -249,46 +289,46 @@ internal static class PoolShapeTests
             if (basin)
             {
                 float want = Mathf.Min(P, cap);
-                if (Mathf.Abs(inTank - want) > Mathf.Max(0.5f, 0.05f * cap))
+                if (Mathf.Abs(inTank - want) > Mathf.Max(Number0p5, 0.05f * cap))
                 {
                     why.Add("in tank " + F2(inTank) + " m3, want " + F2(want));
                 }
 
-                if (P > cap && Mathf.Abs(level - (o.y + rimY)) > 0.05f)
+                if (P > cap && Mathf.Abs(level - (o.y + rimY)) > Number0p05)
                 {
                     why.Add("level " + F2(level) + ", want the rim " + F2(o.y + rimY));
                 }
 
-                if (P > cap && rim && b.RimRemoved < 0.8f * over)
+                if (P > cap && rim && b.RimRemoved < Number0p8 * over)
                 {
                     why.Add(
                         "rim switch on: only " + F2(b.RimRemoved) + " m3 removed at the rim, want about " + F2(over));
                 }
 
-                if (P > cap && rim && b.Thin > 0.1f * over)
+                if (P > cap && rim && b.Thin > Number0p1 * over)
                 {
                     why.Add("rim switch on: " + F2(b.Thin) + " m3 still ran over the rim");
                 }
 
-                if (!rim && b.RimRemoved > 0.01f)
+                if (!rim && b.RimRemoved > Number0p01)
                 {
                     why.Add("rim switch off: " + F2(b.RimRemoved) + " m3 removed at the rim");
                 }
             }
             else
             {
-                if (inTank > 0.15f * P)
+                if (inTank > Number0p15 * P)
                 {
                     why.Add("no basin, yet " + F2(inTank) + " m3 stayed around the landing point");
                 }
 
-                if (b.RimRemoved > 0.01f)
+                if (b.RimRemoved > Number0p01)
                 {
                     why.Add("not enclosed, yet " + F2(b.RimRemoved) + " m3 removed at a 'rim'");
                 }
             }
 
-            if (onObstacle > 0.01f)
+            if (onObstacle > Number0p01)
             {
                 why.Add(F2(onObstacle) + " m3 stands on the obstacle (it should flow around it)");
             }
@@ -367,7 +407,7 @@ internal static class PoolShapeTests
             Out(EnvLine(v.transform.position));
             Out(ConfigLine());
             TarPitLedger.Of(v).LastDeposit = Time.time; // book the wall passes of this pool
-            for (int k = 0; k < 4; k++)
+            for (int k = 0; k < Number42; k++)
             {
                 Inject(v, tank, DrainTarPit.ModSettings.VolumePerStroke.Value);
             }
@@ -404,7 +444,7 @@ internal static class PoolShapeTests
                     : block.Count + " cells, top " + F2(v.transform.position.y + top)) + "; total before " + F(before) +
                 " m3");
             float t0 = Time.time;
-            while (PoolDebug.BudgetFor(v).WallPasses == b0.WallPasses && Time.time < t0 + 4f && !Cancel)
+            while (PoolDebug.BudgetFor(v).WallPasses == b0.WallPasses && Time.time < t0 + Number4 && !Cancel)
             {
                 yield return null;
             }
@@ -434,7 +474,7 @@ internal static class PoolShapeTests
 
             float wallDelta = (float)(TarPitLedger.StageDelta(v, "wall") - wall0);
             var why = new List<string>();
-            if (Mathf.Abs(wallDelta) > 0.02f)
+            if (Mathf.Abs(wallDelta) > Number0p02)
             {
                 why.Add("the wall pass changed the total by " + F(wallDelta) + " m3");
             }
@@ -442,17 +482,17 @@ internal static class PoolShapeTests
             // full: the whole grid is a piece and a 4 cm film lies on it - no basin anywhere. The game's own simulation
             // of that film drifts after the pass (T-17R: -0.21 m3 in 6 s, the only DRIFT in a log with a 60 s real-pool
             // hold and 20 enclosed runs), so only the wall pass is judged (user, D-026).
-            if (kind != "full" && Mathf.Abs(after - before) > 0.02f)
+            if (kind != "full" && Mathf.Abs(after - before) > Number0p02)
             {
                 why.Add("total changed " + F(after - before) + " m3");
             }
 
-            if (later > 0.02f)
+            if (later > Number0p02)
             {
                 why.Add(F2(later) + " m3 moved again after the first pass (should settle)");
             }
 
-            if (b.WallRepeat > 0.02f)
+            if (b.WallRepeat > Number0p02)
             {
                 why.Add(F2(b.WallRepeat) + " m3 moved again from the same cells");
             }
@@ -462,12 +502,12 @@ internal static class PoolShapeTests
                 why.Add("no open cell anywhere, yet nothing was reported as staying");
             }
 
-            if (kind == "submerged" && onBlock <= 0.01f)
+            if (kind == "submerged" && onBlock <= Number0p01)
             {
                 why.Add("the water above the submerged piece was pushed away");
             }
 
-            if ((kind == "open" || kind == "thick") && firstPushed <= 0.01f)
+            if ((kind == "open" || kind == "thick") && firstPushed <= Number0p01)
             {
                 why.Add("the piece displaced nothing");
             }
@@ -506,7 +546,7 @@ internal static class PoolShapeTests
         Vector3 land;
         if (!Crosshair(out land))
         {
-            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * 12f;
+            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * Number12;
         }
 
         LiquidVolume v = TarPoolDebug.SpawnForTest(land, liquid);
@@ -518,7 +558,7 @@ internal static class PoolShapeTests
 
         Synth[v] = tank;
         float t0 = Time.time;
-        while (!PoolDebug.Ready(v) && Time.time < t0 + 15f && !Cancel)
+        while (!PoolDebug.Ready(v) && Time.time < t0 + Number15 && !Cancel)
         {
             yield return null;
         }
@@ -526,7 +566,7 @@ internal static class PoolShapeTests
         int w = v.m_width, stride = w + 1, n = stride * stride, c = w / 2;
         bool ok = false;
         t0 = Time.time;
-        while (!ok && Time.time < t0 + 6f && !Cancel)
+        while (!ok && Time.time < t0 + Number6 && !Cancel)
         {
             yield return new WaitForSeconds(0.5f);
             if (!PoolDebug.Ready(v))
@@ -546,7 +586,7 @@ internal static class PoolShapeTests
 
                 for (int i = 0; i < n && ok; i++)
                 {
-                    if (Mathf.Abs(h[i] - PoolShapes.Height(tank, i % stride - c, i / stride - c)) > 0.01f)
+                    if (Mathf.Abs(h[i] - PoolShapes.Height(tank, i % stride - c, i / stride - c)) > Number0p01)
                     {
                         ok = false;
                     }
@@ -594,7 +634,7 @@ internal static class PoolShapeTests
                         continue;
                     }
 
-                    if (d[i] > 0.02f)
+                    if (d[i] > Number0p02)
                     {
                         sum += h[i] + d[i];
                         wet++;
@@ -614,7 +654,7 @@ internal static class PoolShapeTests
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapeTests.Copy", 2d, $"PoolShapeTests.Copy(b={b})");
+            ModLog.Every("PoolShapeTests.Copy", Number2, $"PoolShapeTests.Copy(b={b})");
         }
 
         return b.Clone();

@@ -1,4 +1,7 @@
+// PoolVolumeHooksPatches.cs - Harmony patches of PoolVolumeHooks (MIGRATION_DECISIONS A5: every patch lives in ...
+
 using System;
+using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using KydlCore.Common;
 using WaterAndTarPools.Core;
@@ -12,6 +15,8 @@ namespace WaterAndTarPools.Drain;
 ///     Harmony patches of <c>PoolVolumeHooks</c> (MIGRATION_DECISIONS A5: every patch lives in Integrations/Harmony;
 ///     the parent is partial so private members stay reachable).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed",
+    Justification = "Harmony patch methods and Unity messages are found by name or attribute at runtime")]
 internal static partial class PoolVolumeHooks
 {
     [HarmonyPatch(typeof(LiquidVolume), "UpdateHeights")]

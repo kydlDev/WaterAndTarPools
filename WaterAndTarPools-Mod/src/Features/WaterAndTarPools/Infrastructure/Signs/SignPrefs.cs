@@ -1,3 +1,5 @@
+// SignPrefs.cs - T-023 (user: "save preferred style (saves current values, besides name, as preferred ...
+
 using System;
 using System.Collections.Generic;
 using System.IO;

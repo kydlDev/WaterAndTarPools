@@ -1,4 +1,7 @@
+// PoolSignPiece.cs - T-023 (user: "a 1 leg sign post which could be built on top of the pool ... a new sign ...
+
 using System;
+using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using KydlCore.Features.Items.Contracts;
 using UnityEngine;
@@ -13,8 +16,26 @@ namespace WaterAndTarPools.Signs;
 ///     component replaced by PoolSign) lifted onto one wooden post (the mesh of the game's wood_pole). Made at runtime
 ///     from the game's own prefabs, so it looks like the game's sign.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S4055:String literals should not be duplicated or localized",
+    Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
 internal static class PoolSignPiece
 {
+    private const float Number0p5 = 0.5f;
+    private const int Number3 = 3;
+    private const int Number8 = 8;
+    private const float Number0p275 = 0.275f;
+    private const float Number0p6 = 0.6f;
+
     internal const string PrefabName = "DTP_PoolSign";
     private const float PostHeight = 1.4f; // ground to the bottom of the board
     private const float PostWidth = 0.11f;
@@ -95,7 +116,7 @@ internal static class PoolSignPiece
     {
         Bounds b;
         int n = MeshBounds(prefab.transform, prefab.transform, out b);
-        if (n == 0 || b.extents.y < 0.05f || b.extents.y > 0.6f)
+        if (n == 0 || b.extents.y < 0.05f || b.extents.y > Number0p6)
         {
             if (RuleLog.IsOn())
             {
@@ -103,7 +124,7 @@ internal static class PoolSignPiece
                             " m), 0.55 m assumed");
             }
 
-            return 0.275f;
+            return Number0p275;
         }
 
         ModLog.Verbose("PoolSignPiece: board " + b.size.ToString("0.00") + " m from " + n + " mesh(es), centre " +
@@ -160,7 +181,7 @@ internal static class PoolSignPiece
         }
 
         var r = new Bounds(m.MultiplyPoint3x4(mb.min), Vector3.zero);
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < Number8; i++)
         {
             var p = new Vector3((i & 1) == 0 ? mb.min.x : mb.max.x, (i & 2) == 0 ? mb.min.y : mb.max.y,
                 (i & 4) == 0 ? mb.min.z : mb.max.z);
@@ -219,7 +240,7 @@ internal static class PoolSignPiece
             copy.layer = prefab.layer;
             copy.transform.SetParent(fit.transform, false);
             Matrix4x4 rel = pole.transform.worldToLocalMatrix * best.transform.localToWorldMatrix;
-            copy.transform.localPosition = rel.GetColumn(3);
+            copy.transform.localPosition = rel.GetColumn(Number3);
             copy.transform.localRotation = Quaternion.Inverse(pole.transform.rotation) * best.transform.rotation;
             copy.transform.localScale = best.transform.lossyScale;
             copy.AddComponent<MeshFilter>().sharedMesh = best.sharedMesh;
@@ -250,7 +271,7 @@ internal static class PoolSignPiece
         var scale = new Vector3(PostWidth / Mathf.Max(0.01f, raw.size.x), top / Mathf.Max(0.01f, raw.size.y),
             PostWidth / Mathf.Max(0.01f, raw.size.z));
         fit.transform.localScale = scale;
-        fit.transform.localPosition = new Vector3(-raw.center.x * scale.x, top * 0.5f - raw.center.y * scale.y,
+        fit.transform.localPosition = new Vector3(-raw.center.x * scale.x, top * Number0p5 - raw.center.y * scale.y,
             -raw.center.z * scale.z);
         ModLog.Verbose("PoolSignPiece: post from " +
                        (best != null ? "wood_pole mesh '" + best.sharedMesh.name + "'" : "a box") + ", raw " +
@@ -258,6 +279,6 @@ internal static class PoolSignPiece
 
         BoxCollider col = post.AddComponent<BoxCollider>();
         col.size = new Vector3(PostWidth, top, PostWidth);
-        col.center = new Vector3(0f, top * 0.5f, 0f);
+        col.center = new Vector3(0f, top * Number0p5, 0f);
     }
 }

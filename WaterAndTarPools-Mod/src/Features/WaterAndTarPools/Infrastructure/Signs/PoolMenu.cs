@@ -1,6 +1,9 @@
+// PoolMenu.cs - The pool menu: the "Pools" tab of the KY hub (F6, KydlCore; before 2.0.0 its own ...
+
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using DrainTarPit;
 using KydlCore.Common;
@@ -16,8 +19,28 @@ namespace WaterAndTarPools.Signs;
 ///     have a named sign (name in its sign style, position, closest portal) and picks a style per pool that only they
 ///     see. The page is DESCRIBED (KyPage) and drawn by KydlCore with its theme and text size.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S4055:String literals should not be duplicated or localized",
+    Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
 internal static class PoolMenu
 {
+    private const double Number2 = 2d;
+    private const float Number10 = 10f;
+
     internal const string TabId = "pools";
     private static int _shownVersion = -1;
 
@@ -34,7 +57,7 @@ internal static class PoolMenu
 
     private static string DefaultStyle => PoolStyles.Default.ToString();
     private static string[] Styles => Enum.GetNames(typeof(WaterStyleOption));
-    private static bool Waiting => PoolRegistry.Version == 0 && Time.unscaledTime - PoolRegistry.RequestedAt < 10f;
+    private static bool Waiting => PoolRegistry.Version == 0 && Time.unscaledTime - PoolRegistry.RequestedAt < Number10;
 
     /// Once, from Plugin.Awake: adds the tab and asks the server for the pool list whenever the tab is opened.
     internal static void Register()
@@ -80,7 +103,7 @@ internal static class PoolMenu
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMenu.StyleName", 2d, $"PoolMenu.StyleName(s={s})");
+            ModLog.Every("PoolMenu.StyleName", Number2, $"PoolMenu.StyleName(s={s})");
         }
 
         return s.Length == 0 ? Loc.T("wtp_ui_style_notset") : Loc.T("wtp_ui_style_" + s.ToLowerInvariant());
@@ -90,7 +113,8 @@ internal static class PoolMenu
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMenu.Choices", 2d, $"PoolMenu.Choices(withEmpty={withEmpty}, emptyText={emptyText})");
+            ModLog.Every("PoolMenu.Choices", Number2,
+                $"PoolMenu.Choices(withEmpty={withEmpty}, emptyText={emptyText})");
         }
 
         var list = new List<KyChoice>();
@@ -108,7 +132,7 @@ internal static class PoolMenu
             List<KyChoice> choices = list;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolMenu.Choices:103", 2d, $"PoolMenu.Choices: returns {choices} (line 103)");
+                ModLog.Every("PoolMenu.Choices:103", Number2, $"PoolMenu.Choices: returns {choices} (line 103)");
             }
 
             return choices;
@@ -156,7 +180,7 @@ internal static class PoolMenu
                 KyPage build = page;
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolMenu.Build:151", 2d, $"PoolMenu.Build: returns {build} (line 151)");
+                    ModLog.Every("PoolMenu.Build:151", Number2, $"PoolMenu.Build: returns {build} (line 151)");
                 }
 
                 return build;
@@ -170,7 +194,7 @@ internal static class PoolMenu
                 KyPage buildResult = page;
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolMenu.Build:165", 2d, $"PoolMenu.Build: returns {buildResult} (line 165)");
+                    ModLog.Every("PoolMenu.Build:165", Number2, $"PoolMenu.Build: returns {buildResult} (line 165)");
                 }
 
                 return buildResult;

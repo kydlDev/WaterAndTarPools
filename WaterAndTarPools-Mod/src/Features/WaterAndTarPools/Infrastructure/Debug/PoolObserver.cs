@@ -1,3 +1,6 @@
+// PoolObserver.cs - Pool Observer
+
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using DrainTarPit.Drain;
 using KydlCore.Common;
@@ -12,6 +15,21 @@ namespace WaterAndTarPools.Debug;
 
 /// One observed pool: takes a sample, tracks revision / save events and drops, and writes the sample line to the report
 /// (PoolTests).
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolObserver
 {
     private const float DropEvent = 0.3f; // m3 lost between two samples without a pour = an event worth a line
@@ -165,17 +183,17 @@ internal static class PoolObserver
     // -----------------------------------------------------------------------------------
     internal sealed class Obs
     {
-        public int Drops, Reloads, Saves, InvalidSnapshots;
-        public bool HasLand;
-        public string Label;
-        public Vector3 Land; // pour test: the landing point must stay inside the observed grid (step 4)
-        public Snap Last;
-        public float MaxLevel = float.MinValue;
-        public float PouredAtLast;
-        public int PrevBytes = int.MinValue, PrevHash;
-        public long PrevOwn = long.MinValue, PrevZdo = long.MinValue;
-        public float T0, Poured, Expected = float.NaN;
-        public Tank Tank;
-        public LiquidVolume V;
+        internal int Drops, Reloads, Saves, InvalidSnapshots;
+        internal bool HasLand;
+        internal string Label;
+        internal Vector3 Land; // pour test: the landing point must stay inside the observed grid (step 4)
+        internal Snap Last;
+        internal float MaxLevel = float.MinValue;
+        internal float PouredAtLast;
+        internal int PrevBytes = int.MinValue, PrevHash;
+        internal long PrevOwn = long.MinValue, PrevZdo = long.MinValue;
+        internal float T0, Poured, Expected = float.NaN;
+        internal Tank Tank;
+        internal LiquidVolume V;
     }
 }

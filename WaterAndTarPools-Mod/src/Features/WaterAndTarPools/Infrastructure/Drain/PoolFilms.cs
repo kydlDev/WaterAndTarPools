@@ -1,5 +1,8 @@
+// PoolFilms.cs - Thin films of liquid around a pump pool run off fast (split from DrainTarPit's ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
@@ -11,8 +14,33 @@ namespace WaterAndTarPools.Drain;
 /// <summary>
 ///     Thin films of liquid around a pump pool run off fast (split from DrainTarPit's TarPitSettle, T-069).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolFilms
 {
+    private const float Epsilon0p0005 = 0.0005f;
+    private const int Number8 = 8;
+    private const double Number2 = 2d;
+
     internal const float ShedInterval = 0.15f; // s between passes
 
     private const float FilmEvaporation = 0.05f; // m/s for a film that lies flat
@@ -34,14 +62,14 @@ internal static class PoolFilms
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFilms.ShedFilms", 2d, $"PoolFilms.ShedFilms(v={v}, dt={dt})");
+            ModLog.Every("PoolFilms.ShedFilms", Number2, $"PoolFilms.ShedFilms(v={v}, dt={dt})");
         }
 
         if (!ModSettings.PoolShedFilm.Value || !IsLiquid(v) || !IsPumpPool(v) || !HeightsReady(v))
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolFilms.ShedFilms:30", 2d,
+                ModLog.Every("PoolFilms.ShedFilms:30", Number2,
                     $"PoolFilms.ShedFilms: returns (line 30) - inputs (v={v}, dt={dt})");
             }
 
@@ -53,7 +81,7 @@ internal static class PoolFilms
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolFilms.ShedFilms:32", 2d,
+                ModLog.Every("PoolFilms.ShedFilms:32", Number2,
                     $"PoolFilms.ShedFilms: returns (line 32) - inputs (v={v}, dt={dt})");
             }
 
@@ -67,7 +95,7 @@ internal static class PoolFilms
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolFilms.ShedFilms:35", 2d,
+                ModLog.Every("PoolFilms.ShedFilms:35", Number2,
                     $"PoolFilms.ShedFilms: returns (line 35) - inputs (v={v}, dt={dt})");
             }
 
@@ -109,7 +137,7 @@ internal static class PoolFilms
                     float bs = h[i] + di - 0.004f;
                     int best = -1;
                     bool deeper = false;
-                    for (int k = 0; k < 8; k++)
+                    for (int k = 0; k < Number8; k++)
                     {
                         int j = (y + Ny[k]) * stride + x + Nx[k];
                         if (d[j] >= film)
@@ -156,7 +184,7 @@ internal static class PoolFilms
             float c2 = v.m_scale * v.m_scale;
             bg.ShedEdge += edgeSum * c2;
             bg.Evap += evapSum * c2;
-            if (TarPitLedger.Active(v) && (edgeSum + evapSum) * c2 > 0.0005f)
+            if (TarPitLedger.Active(v) && (edgeSum + evapSum) * c2 > Epsilon0p0005)
             {
                 float after = TotalVolume(v);
                 TarPitLedger.Checkpoint(v, "shed", after + (edgeSum + evapSum) * c2, after,

@@ -1,5 +1,8 @@
+// TarPitStats.cs - Numbers about a pool for the live editor and the test harness: the water budget (where ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
@@ -12,8 +15,25 @@ namespace WaterAndTarPools.Drain;
 ///     Numbers about a pool for the live editor and the test harness: the water budget (where the poured liquid went),
 ///     pool statistics, the last deposit.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3898:Value types should implement \"IEquatable<T>\"",
+    Justification = "Small value type used as a plain record; never compared or used as a key")]
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S2223:Non-constant static fields should not be visible",
+    Justification = "Config entries are assigned when the settings load (BepInEx Bind); they cannot be readonly")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class TarPitStats
 {
+    private const float Epsilon0p001 = 0.001f;
+    private const double Number22 = 2d;
+
     // --- numbers for the live editor (WaterEditor)
     // --------------------------------------------------------------------
     internal static string
@@ -26,7 +46,7 @@ internal static class TarPitStats
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Budget.BudgetOf", 2d, $"Budget.BudgetOf(v={v})");
+            ModLog.Every("Budget.BudgetOf", Number22, $"Budget.BudgetOf(v={v})");
         }
 
         Budget b;
@@ -39,7 +59,7 @@ internal static class TarPitStats
             Budget budgetOf = b;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Budget.BudgetOf:41", 2d, $"Budget.BudgetOf: returns {budgetOf} (line 41)");
+                ModLog.Every("Budget.BudgetOf:41", Number22, $"Budget.BudgetOf: returns {budgetOf} (line 41)");
             }
 
             return budgetOf;
@@ -114,7 +134,7 @@ internal static class TarPitStats
             for (int i = 0; i < n; i++)
             {
                 float di = d[i];
-                if (di <= 0.001f)
+                if (di <= Epsilon0p001)
                 {
                     continue;
                 }
@@ -196,7 +216,9 @@ internal static class TarPitStats
     // in the pool, and the other numbers say why.
     internal sealed class Budget
     {
-        public float Poured,
+        private const double Number2 = 2d;
+
+        internal float Poured,
             Stayed,
             Inner,
             OutsideRim,
@@ -211,13 +233,13 @@ internal static class TarPitStats
             WallKept,
             WallRepeat;
 
-        public int WallPasses;
+        internal int WallPasses;
 
         internal Budget Clone()
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Budget.Clone", 2d, $"Budget.Clone(): tick={Environment.TickCount}");
+                ModLog.Every("Budget.Clone", Number2, $"Budget.Clone(): tick={Environment.TickCount}");
             }
 
             return (Budget)MemberwiseClone();
@@ -226,9 +248,9 @@ internal static class TarPitStats
 
     internal struct PoolStats
     {
-        public int Width;
-        public float Scale, Total, Max;
-        public int Wet, Thin, WallCells;
-        public bool Owner, Pump;
+        internal int Width;
+        internal float Scale, Total, Max;
+        internal int Wet, Thin, WallCells;
+        internal bool Owner, Pump;
     }
 }

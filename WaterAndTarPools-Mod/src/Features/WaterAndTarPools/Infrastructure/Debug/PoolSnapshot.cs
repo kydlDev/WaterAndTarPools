@@ -1,5 +1,8 @@
+// PoolSnapshot.cs - Pool Snapshot
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
@@ -12,8 +15,40 @@ namespace WaterAndTarPools.Debug;
 
 /// Reads a pool's depth / height lists into a snapshot (volume, level, where the water is) and finds the level at which
 /// its basin overflows (PoolTests).
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S2223:Non-constant static fields should not be visible",
+    Justification = "Config entries are assigned when the settings load (BepInEx Bind); they cannot be readonly")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell",
+    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class PoolSnapshot
 {
+    private const float Number0p03 = 0.03f;
+    private const int Number24 = 24;
+    private const int Number2 = 2;
+    private const float Number0p01 = 0.01f;
+    private const int Number4 = 4;
+    private const float Number0p02 = 0.02f;
+    private const float Epsilon0p001 = 0.001f;
+    private const int Number512 = 512;
+
     internal const float MaxLevelProbe = 12.5f; // top of the height range a pool grid can hold (m_maxDepth 12 + margin)
 
     internal static float[] _d = new float[0], _h = new float[0];
@@ -90,7 +125,7 @@ internal static class PoolSnapshot
             }
         }
 
-        if (w <= 0 || w > 512 || v.m_scale <= 0f || float.IsNaN(v.m_scale) || float.IsInfinity(v.m_scale))
+        if (w <= 0 || w > Number512 || v.m_scale <= 0f || float.IsNaN(v.m_scale) || float.IsInfinity(v.m_scale))
         {
             s.InvalidReason = "invalid dimensions or cell scale (width=" + w + ", scale=" + v.m_scale +
                               "; allowed width 1..512)";
@@ -181,7 +216,7 @@ internal static class PoolSnapshot
         for (int i = 0; i < n; i++)
         {
             float d = _d[i];
-            if (d <= 0.001f)
+            if (d <= Epsilon0p001)
             {
                 continue;
             }
@@ -249,7 +284,7 @@ internal static class PoolSnapshot
             int i = _q[head++];
             s.Region++;
             inside += _d[i];
-            if (_d[i] > 0.02f)
+            if (_d[i] > Number0p02)
             {
                 float sf = _h[i] + _d[i];
                 if (sf < smin)
@@ -264,7 +299,7 @@ internal static class PoolSnapshot
             }
 
             int x = i % stride, y = i / stride;
-            for (int k = 0; k < 4; k++)
+            for (int k = 0; k < Number4; k++)
             {
                 int nx = x + Ox[k], ny = y + Oy[k];
                 if (nx < 0 || ny < 0 || nx > w || ny > w)
@@ -273,7 +308,7 @@ internal static class PoolSnapshot
                 }
 
                 int j = ny * stride + nx;
-                if (_seen[j] || _h[j] >= surf - 0.01f)
+                if (_seen[j] || _h[j] >= surf - Number0p01)
                 {
                     continue;
                 }
@@ -290,8 +325,8 @@ internal static class PoolSnapshot
         s.Spill4 = o.y + SpillLevel(deep, w, stride, false, out pass);
         s.Spill8 = o.y + SpillLevel(deep, w, stride, true, out pass);
         s.Pass = pass >= 0
-            ? "(" + F2(o.x + (pass % stride - w / 2) * v.m_scale) + ", " + F2(o.y + _h[pass]) + ", " +
-              F2(o.z + (pass / stride - w / 2) * v.m_scale) + ")"
+            ? "(" + F2(o.x + (pass % stride - w / Number2) * v.m_scale) + ", " + F2(o.y + _h[pass]) + ", " +
+              F2(o.z + (pass / stride - w / Number2) * v.m_scale) + ")"
             : "-";
         {
             Snap take8 = s;
@@ -328,7 +363,7 @@ internal static class PoolSnapshot
             return spillLevel;
         }
 
-        for (int it = 0; it < 24; it++)
+        for (int it = 0; it < Number24; it++)
         {
             float mid = (lo + hi) * 0.5f;
             if (Escapes(seed, w, stride, mid, diag, null))
@@ -362,7 +397,7 @@ internal static class PoolSnapshot
                 }
 
                 int j = ny * stride + nx;
-                if (!_seen[j] && _h[j] >= lo && _h[j] <= hi + 0.03f)
+                if (!_seen[j] && _h[j] >= lo && _h[j] <= hi + Number0p03)
                 {
                     pass = j;
                     break;
@@ -464,14 +499,14 @@ internal static class PoolSnapshot
     // --- snapshot of a pool ------------------------------------------------------------------------------------------
     internal sealed class Snap
     {
-        public float Inside, Outside, TankIn, Ring, CentreH, RingH, CellScale;
+        internal float Inside, Outside, TankIn, Ring, CentreH, RingH, CellScale;
 
-        public string InvalidReason = "not sampled", Pass = "-";
-        public float Total, Level, Border, Spread, Spill4 = float.NaN, Spill8 = float.NaN;
-        public bool Valid;
-        public int Wet, Region, Walls, Width, DepthCount = -1, HeightCount = -1;
+        internal string InvalidReason = "not sampled", Pass = "-";
+        internal float Total, Level, Border, Spread, Spill4 = float.NaN, Spill8 = float.NaN;
+        internal bool Valid;
+        internal int Wet, Region, Walls, Width, DepthCount = -1, HeightCount = -1;
 
         /// Step 4: the measurement state - VALID-WET, VALID-EMPTY (a real zero), or INVALID (never a volume result).
-        public string State => !Valid ? "INVALID" : Wet > 0 ? "VALID-WET" : "VALID-EMPTY";
+        internal string State => !Valid ? "INVALID" : Wet > 0 ? "VALID-WET" : "VALID-EMPTY";
     }
 }

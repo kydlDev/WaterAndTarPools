@@ -1,3 +1,5 @@
+// WaterTint.cs - / T-053 / T-054 (user: hose water and the nozzle stream stayed blue next to a red ...
+
 using System;
 using DrainTarPit;
 using DrainTarPit.Building;
@@ -14,6 +16,10 @@ namespace WaterAndTarPools.Visuals;
 /// pool water style in use. Game style = the fixed blue the effects always had.
 internal static class WaterTint
 {
+    private const double Number2 = 2d;
+    private const float Number22 = 2f;
+    private const float Number0p6 = 0.6f;
+
     internal static readonly Color GameBody = new(0.30f, 0.55f, 0.72f, 1f);
     private static string _lastKey = "";
 
@@ -23,7 +29,7 @@ internal static class WaterTint
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterTint.Current", 2d, $"WaterTint.Current(): tick={Environment.TickCount}");
+            ModLog.Every("WaterTint.Current", Number2, $"WaterTint.Current(): tick={Environment.TickCount}");
         }
 
         return Current(PoolWater.StyleInUse, out body, out glow);
@@ -34,7 +40,7 @@ internal static class WaterTint
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterTint.Current", 2d, $"WaterTint.Current(wanted={wanted})");
+            ModLog.Every("WaterTint.Current", Number2, $"WaterTint.Current(wanted={wanted})");
         }
 
         body = GameBody;
@@ -49,7 +55,7 @@ internal static class WaterTint
                 WaterStyleOption current = WaterStyleOption.Game;
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("WaterTint.Current:47", 2d, $"WaterTint.Current: returns {current} (line 47)");
+                    ModLog.Every("WaterTint.Current:47", Number2, $"WaterTint.Current: returns {current} (line 47)");
                 }
 
                 return current;
@@ -61,7 +67,7 @@ internal static class WaterTint
             WaterStyleOption currentResult = wanted;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WaterTint.Current:59", 2d, $"WaterTint.Current: returns {currentResult} (line 59)");
+                ModLog.Every("WaterTint.Current:59", Number2, $"WaterTint.Current: returns {currentResult} (line 59)");
             }
 
             return currentResult;
@@ -140,7 +146,7 @@ internal static class WaterTint
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterTint.ForPump:136", 2d,
+            ModLog.Every("WaterTint.ForPump:136", Number2,
                 $"WaterTint.ForPump: returns StyleFor(src, nozzle) (line 136) - inputs (pump={pump}, nozzle={nozzle})");
         }
 
@@ -178,7 +184,7 @@ internal static class WaterTint
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterTint.Derive", 2d, $"WaterTint.Derive(style={style})");
+            ModLog.Every("WaterTint.Derive", Number2, $"WaterTint.Derive(style={style})");
         }
 
         Color a = style.HasProperty("_Absorption") ? style.GetColor("_Absorption") : new Color(0.3f, 0.1f, 0.05f);
@@ -186,9 +192,9 @@ internal static class WaterTint
         var through = new Color(Mathf.Exp(-a.r * 4f), Mathf.Exp(-a.g * 4f), Mathf.Exp(-a.b * 4f));
         Color c = through * 0.6f + s * 0.6f;
         float max = Mathf.Max(c.maxColorComponent, 0.001f);
-        body = c * (0.6f / max);
+        body = c * (Number0p6 / max);
         body.a = 1f;
-        glow = style.HasProperty("_Emission") ? style.GetColor("_Emission") * 2f : Color.black;
+        glow = style.HasProperty("_Emission") ? style.GetColor("_Emission") * Number22 : Color.black;
         glow.a = 1f;
         Note(style.name, body, glow, "absorption " + a + ", scatter " + s + ", through 1 m " + through);
     }
@@ -202,7 +208,7 @@ internal static class WaterTint
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WaterTint.Note:104", 2d,
+                ModLog.Every("WaterTint.Note:104", Number2,
                     $"WaterTint.Note: returns (line 195) - inputs (from={from}, body={body}, glow={glow}, how={how})");
             }
 

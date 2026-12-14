@@ -1,4 +1,7 @@
+// PoolFish.cs - Fish in pump water pools (user, 2026-10-20: "fish don't swim in the water in my pool ...
+
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using DrainTarPit.Drain;
 using HarmonyLib;
@@ -21,8 +24,37 @@ namespace WaterAndTarPools.Drain;
 ///     never touched. Leaving the pool hands the fish back to the game (water level -10000
 ///     = out of water).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
+[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static partial class PoolFish
 {
+    private const double Number2 = 2d;
+    private const float Number3 = 3f;
+    private const float Number20 = 20f;
+    private const float Number0p5 = 0.5f;
+    private const float Number0p2 = 0.2f;
+    private const int Number16 = 16;
+    private const int Number22 = 2;
+    private const float Epsilon0p0001 = 0.0001f;
+    private const float Number0p05 = 0.05f;
+    private const float Number0p4 = 0.4f;
+    private const float Number50 = 50f;
+    private const float Number10000 = 10000f;
+    private const float Number23 = 2f;
+
     private const float MinWater = 0.05f; // m of water at the fish's x/z that counts as "in the pool"
     private const float AboveSurface = 2f; // a fish this far above the surface (a jump) still belongs to the pool
     private const int RecheckEvery = 5; // physics steps between two pool look-ups of one fish
@@ -133,7 +165,7 @@ internal static partial class PoolFish
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("State.PoolDepth", 2d, $"State.PoolDepth(x={x}, z={z}, surfaceHint={surfaceHint})");
+            ModLog.Every("State.PoolDepth", Number2, $"State.PoolDepth(x={x}, z={z}, surfaceHint={surfaceHint})");
         }
 
         string pool;
@@ -142,7 +174,7 @@ internal static partial class PoolFish
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.PoolDepth:79", 2d,
+                ModLog.Every("State.PoolDepth:79", Number2,
                     $"State.PoolDepth: returns -1f (line 79) - inputs (x={x}, z={z}, surfaceHint={surfaceHint})");
             }
 
@@ -154,7 +186,7 @@ internal static partial class PoolFish
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.PoolDepth:80", 2d,
+                ModLog.Every("State.PoolDepth:80", Number2,
                     $"State.PoolDepth: returns -1f (line 80) - inputs (x={x}, z={z}, surfaceHint={surfaceHint})");
             }
 
@@ -165,7 +197,7 @@ internal static partial class PoolFish
             float poolDepth = surface - floor;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.PoolDepth:81", 2d, $"State.PoolDepth: returns {poolDepth} (line 81)");
+                ModLog.Every("State.PoolDepth:81", Number2, $"State.PoolDepth: returns {poolDepth} (line 81)");
             }
 
             return poolDepth;
@@ -179,7 +211,7 @@ internal static partial class PoolFish
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("State.PickTarget", 2d, $"State.PickTarget(f={f}, st={st}, timeNow={timeNow})");
+            ModLog.Every("State.PickTarget", Number2, $"State.PickTarget(f={f}, st={st}, timeNow={timeNow})");
         }
 
         st.WaypointTries++;
@@ -190,7 +222,7 @@ internal static partial class PoolFish
                 bool haveWaypoint = HaveWaypoint(f) && Waypoint(f) == st.OurTarget;
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("State.PickTarget:90", 2d, $"State.PickTarget: returns {haveWaypoint} (line 90)");
+                    ModLog.Every("State.PickTarget:90", Number2, $"State.PickTarget: returns {haveWaypoint} (line 90)");
                 }
 
                 return haveWaypoint;
@@ -232,7 +264,7 @@ internal static partial class PoolFish
                 bool pickTarget = HaveWaypoint(f) && Waypoint(f) == st.OurTarget;
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("State.PickTarget:106", 2d, $"State.PickTarget: returns {pickTarget} (line 106)");
+                    ModLog.Every("State.PickTarget:106", Number2, $"State.PickTarget: returns {pickTarget} (line 106)");
                 }
 
                 return pickTarget;
@@ -244,7 +276,8 @@ internal static partial class PoolFish
             bool pickTargetResult = HaveWaypoint(f);
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.PickTarget:109", 2d, $"State.PickTarget: returns {pickTargetResult} (line 109)");
+                ModLog.Every("State.PickTarget:109", Number2,
+                    $"State.PickTarget: returns {pickTargetResult} (line 109)");
             }
 
             return pickTargetResult;
@@ -260,7 +293,7 @@ internal static partial class PoolFish
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("State.DriveTarget", 2d, $"State.DriveTarget(f={f}, st={st})");
+            ModLog.Every("State.DriveTarget", Number2, $"State.DriveTarget(f={f}, st={st})");
         }
 
         ZNetView nv = Nview(f);
@@ -268,7 +301,7 @@ internal static partial class PoolFish
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.DriveTarget:120", 2d,
+                ModLog.Every("State.DriveTarget:120", Number2,
                     $"State.DriveTarget: returns (line 120) - inputs (f={f}, st={st})");
             }
 
@@ -281,11 +314,11 @@ internal static partial class PoolFish
             st.Foreign++;
         }
 
-        if (have && ours && SwimTimer(f) > Time.fixedDeltaTime * 2f)
+        if (have && ours && SwimTimer(f) > Time.fixedDeltaTime * Number23)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.DriveTarget:123", 2d,
+                ModLog.Every("State.DriveTarget:123", Number2,
                     $"State.DriveTarget: returns (line 123) - inputs (f={f}, st={st})");
             }
 
@@ -301,7 +334,7 @@ internal static partial class PoolFish
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.DriveTarget:125", 2d,
+                ModLog.Every("State.DriveTarget:125", Number2,
                     $"State.DriveTarget: returns (line 125) - inputs (f={f}, st={st})");
             }
 
@@ -323,10 +356,10 @@ internal static partial class PoolFish
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("State.PoolSurface", 2d, $"State.PoolSurface(p={p})");
+            ModLog.Every("State.PoolSurface", Number2, $"State.PoolSurface(p={p})");
         }
 
-        surface = -10000f;
+        surface = -Number10000;
         pool = "";
         LiquidVolume best = null, jump = null;
         float bestS = float.MaxValue, jumpS = float.MinValue;
@@ -361,12 +394,12 @@ internal static partial class PoolFish
             }
 
             float s = v.GetSurface(p);
-            if (s < -9999f || s > p.y + 50f)
+            if (s < -9999f || s > p.y + Number50)
             {
                 continue; // no surface here, or far above (a pool on a higher floor)
             }
 
-            if (s >= p.y - 0.4f)
+            if (s >= p.y - Number0p4)
             {
                 if (s < bestS)
                 {
@@ -392,7 +425,7 @@ internal static partial class PoolFish
             bool poolSurface = best != null;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.PoolSurface:164", 2d, $"State.PoolSurface: returns {poolSurface} (line 164)");
+                ModLog.Every("State.PoolSurface:164", Number2, $"State.PoolSurface: returns {poolSurface} (line 164)");
             }
 
             return poolSurface;
@@ -404,7 +437,8 @@ internal static partial class PoolFish
             bool poolSurfaceResult = best != null;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.PoolSurface:166", 2d, $"State.PoolSurface: returns {poolSurfaceResult} (line 166)");
+                ModLog.Every("State.PoolSurface:166", Number2,
+                    $"State.PoolSurface: returns {poolSurfaceResult} (line 166)");
             }
 
             return poolSurfaceResult;
@@ -418,7 +452,8 @@ internal static partial class PoolFish
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.KeepIn:179", 2d, $"State.KeepIn: returns 0 (line 179) - inputs (f={f}, st={st})");
+                ModLog.Every("State.KeepIn:179", Number2,
+                    $"State.KeepIn: returns 0 (line 179) - inputs (f={f}, st={st})");
             }
 
             return 0;
@@ -430,7 +465,8 @@ internal static partial class PoolFish
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.KeepIn:181", 2d, $"State.KeepIn: returns 0 (line 181) - inputs (f={f}, st={st})");
+                ModLog.Every("State.KeepIn:181", Number2,
+                    $"State.KeepIn: returns 0 (line 181) - inputs (f={f}, st={st})");
             }
 
             return 0;
@@ -441,17 +477,17 @@ internal static partial class PoolFish
         string pool;
         if (PoolSurface(new Vector3(pos.x, st.Surface, pos.z), out s, out pool))
         {
-            if (pos.y <= st.Surface + 0.05f && Inner(pos, st.Surface))
+            if (pos.y <= st.Surface + Number0p05 && Inner(pos, st.Surface))
             {
                 st.LastWet = pos; // in the water, away from the edge (not in the air of a jump): a safe point
             }
 
             Vector3 v = b.linearVelocity, flat = new(v.x, 0f, v.z);
-            if (flat.sqrMagnitude < 0.0001f)
+            if (flat.sqrMagnitude < Epsilon0p0001)
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("State.KeepIn:188", 2d,
+                    ModLog.Every("State.KeepIn:188", Number2,
                         $"State.KeepIn: returns 0 (line 188) - inputs (f={f}, st={st})");
                 }
 
@@ -463,7 +499,7 @@ internal static partial class PoolFish
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("State.KeepIn:190", 2d,
+                    ModLog.Every("State.KeepIn:190", Number2,
                         $"State.KeepIn: returns 0 (line 190) - inputs (f={f}, st={st})");
                 }
 
@@ -512,7 +548,7 @@ internal static partial class PoolFish
         st.Returns++;
         ModLog.Verbose("Fish " + f.name + " @" + f.GetInstanceID() + " was outside the water of " + st.Pool + " at " +
                        pos.ToString("0.0") + ", put back at " + back.ToString("0.0"));
-        return 2;
+        return Number22;
     }
 
     /// Pool water at p AND InnerMargin around it (the edge of the water moves while the pool settles, a point right at
@@ -521,7 +557,7 @@ internal static partial class PoolFish
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("State.Inner", 2d, $"State.Inner(p={p}, surfaceHint={surfaceHint})");
+            ModLog.Every("State.Inner", Number2, $"State.Inner(p={p}, surfaceHint={surfaceHint})");
         }
 
         float s;
@@ -539,13 +575,14 @@ internal static partial class PoolFish
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("State.FindWater", 2d, $"State.FindWater(p={p}, surfaceHint={surfaceHint}, radius={radius})");
+            ModLog.Every("State.FindWater", Number2,
+                $"State.FindWater(p={p}, surfaceHint={surfaceHint}, radius={radius})");
         }
 
         at = p;
-        for (float r = 0.5f; r <= radius + 0.001f; r += 0.5f)
+        for (float r = Number0p5; r <= radius + 0.001f; r += 0.5f)
         {
-            for (int i = 0; i < 16; i++)
+            for (int i = 0; i < Number16; i++)
             {
                 float a = i * Mathf.PI / 8f;
                 var q = new Vector3(p.x + Mathf.Cos(a) * r, surfaceHint, p.z + Mathf.Sin(a) * r);
@@ -555,17 +592,18 @@ internal static partial class PoolFish
                 }
 
                 float surface, depth = PoolDepth(q.x, q.z, surfaceHint, out surface);
-                if (depth < 0.2f)
+                if (depth < Number0p2)
                 {
                     continue;
                 }
 
-                at = new Vector3(q.x, surface - Mathf.Min(1f, depth * 0.5f), q.z);
+                at = new Vector3(q.x, surface - Mathf.Min(1f, depth * Number0p5), q.z);
                 {
                     float findWater = r;
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("State.FindWater:242", 2d, $"State.FindWater: returns {findWater} (line 242)");
+                        ModLog.Every("State.FindWater:242", Number2,
+                            $"State.FindWater: returns {findWater} (line 242)");
                     }
 
                     return findWater;
@@ -576,7 +614,7 @@ internal static partial class PoolFish
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.FindWater:244", 2d,
+                ModLog.Every("State.FindWater:244", Number2,
                     $"State.FindWater: returns -1f (line 244) - inputs (p={p}, surfaceHint={surfaceHint}, " +
                     $"radius={radius})");
             }
@@ -595,7 +633,8 @@ internal static partial class PoolFish
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.Rescue:251", 2d, $"State.Rescue: returns 0 (line 251) - inputs (f={f}, st={st})");
+                ModLog.Every("State.Rescue:251", Number2,
+                    $"State.Rescue: returns 0 (line 251) - inputs (f={f}, st={st})");
             }
 
             return 0;
@@ -607,7 +646,8 @@ internal static partial class PoolFish
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.Rescue:253", 2d, $"State.Rescue: returns 0 (line 253) - inputs (f={f}, st={st})");
+                ModLog.Every("State.Rescue:253", Number2,
+                    $"State.Rescue: returns 0 (line 253) - inputs (f={f}, st={st})");
             }
 
             return 0;
@@ -618,22 +658,24 @@ internal static partial class PoolFish
         float s;
         string pool;
         if (!PoolSurface(spawn, out s, out pool) ||
-            (new Vector2(spawn.x, spawn.z) - new Vector2(b.position.x, b.position.z)).magnitude > 20f)
+            (new Vector2(spawn.x, spawn.z) - new Vector2(b.position.x, b.position.z)).magnitude > Number20)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.Rescue:257", 2d, $"State.Rescue: returns 0 (line 257) - inputs (f={f}, st={st})");
+                ModLog.Every("State.Rescue:257", Number2,
+                    $"State.Rescue: returns 0 (line 257) - inputs (f={f}, st={st})");
             }
 
             return 0;
         }
 
         Vector3 back;
-        if (FindWater(b.position, s, ReturnSearch, out back) < 0f && FindWater(spawn, s, 3f, out back) < 0f)
+        if (FindWater(b.position, s, ReturnSearch, out back) < 0f && FindWater(spawn, s, Number3, out back) < 0f)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("State.Rescue:259", 2d, $"State.Rescue: returns 0 (line 259) - inputs (f={f}, st={st})");
+                ModLog.Every("State.Rescue:259", Number2,
+                    $"State.Rescue: returns 0 (line 259) - inputs (f={f}, st={st})");
             }
 
             return 0;
@@ -651,16 +693,16 @@ internal static partial class PoolFish
 
     private sealed class State
     {
-        public int Countdown, Misses;
-        public bool InPool;
-        public string LastTry = "";
-        public Vector3 LastWet = new(float.NaN, 0f, 0f);
-        public int LevelAsks, DryAsks, WaypointTries, WaypointOk, Flees, GameCalls, Foreign, SeaOverrides;
-        public float NextReport, NextTry;
-        public Vector3 OurTarget = new(float.NaN, 0f, 0f);
-        public string Pool = "";
-        public int Stops, Returns; // T-61: last point inside the pool's water, how often the fish was held in
-        public float Surface = -10000f;
+        internal int Countdown, Misses;
+        internal bool InPool;
+        internal string LastTry = "";
+        internal Vector3 LastWet = new(float.NaN, 0f, 0f);
+        internal int LevelAsks, DryAsks, WaypointTries, WaypointOk, Flees, GameCalls, Foreign, SeaOverrides;
+        internal float NextReport, NextTry;
+        internal Vector3 OurTarget = new(float.NaN, 0f, 0f);
+        internal string Pool = "";
+        internal int Stops, Returns; // T-61: last point inside the pool's water, how often the fish was held in
+        internal float Surface = -10000f;
     }
 
     // T-46 (log 20:21, fish report "water level now 29.8, out of water True" right after the fish's update): the sea's

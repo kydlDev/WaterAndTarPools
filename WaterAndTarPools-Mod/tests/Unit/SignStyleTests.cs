@@ -1,3 +1,5 @@
+// SignStyleTests.cs - T-023: the pool sign's text style (SignStyle): text form round trip, bad input, rich ...
+
 using System.Collections.Generic;
 using WaterAndTarPools.Signs;
 

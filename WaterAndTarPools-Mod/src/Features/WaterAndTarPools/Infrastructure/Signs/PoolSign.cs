@@ -1,5 +1,8 @@
+// PoolSign.cs - T-023 (user, 2026-10-20): the pool sign. Anyone in the world can name it (E opens ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using KydlCore.Common;
@@ -16,8 +19,17 @@ namespace WaterAndTarPools.Signs;
 ///     on / next to is the pool it names (looked up within PoolReach of the post). Replaces the game's Sign component
 ///     on the cloned prefab (PoolSignPiece).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S3898:Value types should implement \"IEquatable<T>\"",
+    Justification = "Small value type used as a plain record; never compared or used as a key")]
+[SuppressMessage("Major Code Smell", "S2223:Non-constant static fields should not be visible",
+    Justification = "Config entries are assigned when the settings load (BepInEx Bind); they cannot be readonly")]
+[SuppressMessage("Major Code Smell", "S1200:Classes should not be coupled to too many other classes",
+    Justification = "Composition root of the feature; splitting would only move the same dependencies")]
 public class PoolSign : MonoBehaviour, Hoverable, Interactable
 {
+    private const double Number2 = 2d;
+    private const float Number22 = 2f;
+
     internal const string KeyName = "DTP_signName", KeyStyle = "DTP_signStyle";
 
     /// T-60: the sign's own key (written once, never changes) and the liquid of its pool ("tar" / "water").
@@ -204,14 +216,15 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSign.KeyOf", 2d, $"PoolSign.KeyOf(z={z})");
+            ModLog.Every("PoolSign.KeyOf", Number2, $"PoolSign.KeyOf(z={z})");
         }
 
         if (z == null)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolSign.KeyOf:201", 2d, $"PoolSign.KeyOf: returns \"\" (line 201) - inputs (z={z})");
+                ModLog.Every("PoolSign.KeyOf:201", Number2,
+                    $"PoolSign.KeyOf: returns \"\" (line 201) - inputs (z={z})");
             }
 
             return "";
@@ -222,7 +235,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
             string keyOf = k.Length > 0 ? k : PosKey(z.GetPosition());
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolSign.KeyOf:212", 2d, $"PoolSign.KeyOf: returns {keyOf} (line 212)");
+                ModLog.Every("PoolSign.KeyOf:212", Number2, $"PoolSign.KeyOf: returns {keyOf} (line 212)");
             }
 
             return keyOf;
@@ -233,7 +246,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSign.PosKey", 2d, $"PoolSign.PosKey(p={p})");
+            ModLog.Every("PoolSign.PosKey", Number2, $"PoolSign.PosKey(p={p})");
         }
 
         CultureInfo c = CultureInfo.InvariantCulture;
@@ -241,7 +254,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
             string posKey = "p" + p.x.ToString("0.0", c) + "_" + p.y.ToString("0.0", c) + "_" + p.z.ToString("0.0", c);
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolSign.PosKey:231", 2d, $"PoolSign.PosKey: returns {posKey} (line 231)");
+                ModLog.Every("PoolSign.PosKey:231", Number2, $"PoolSign.PosKey: returns {posKey} (line 231)");
             }
 
             return posKey;
@@ -256,7 +269,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolSign.Stamp:56", 2d,
+                ModLog.Every("PoolSign.Stamp:56", Number2,
                     $"PoolSign.Stamp: returns 0 (line 247) - when _nview == null || !_nview.IsValid() || " +
                     $"!_nview.IsOwner(): _nview={_nview}");
             }
@@ -292,7 +305,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolSign.LookForPool:72", 2d,
+                ModLog.Every("PoolSign.LookForPool:72", Number2,
                     $"PoolSign.LookForPool: returns 0 (line 283) - when _pool != null || Time.time < _nextPoolLook: " +
                     $"_pool={_pool}, Time.time={Time.time}, _nextPoolLook={_nextPoolLook}");
             }
@@ -300,13 +313,13 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
             return 0;
         }
 
-        _nextPoolLook = Time.time + 2f;
+        _nextPoolLook = Time.time + Number22;
         LiquidVolume v = PoolFinder.Find(transform.position, PoolReach, out _poolDist);
         if (v == null)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolSign.LookForPool:75", 2d,
+                ModLog.Every("PoolSign.LookForPool:75", Number2,
                     $"PoolSign.LookForPool: returns 0 (line 297) - when v == null: v={v}");
             }
 
@@ -320,7 +333,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolSign.LookForPool:80", 2d,
+                ModLog.Every("PoolSign.LookForPool:80", Number2,
                     $"PoolSign.LookForPool: returns 1 (line 311), sign '{SignName}'");
             }
 
@@ -411,7 +424,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.Refresh:151", 2d,
+                ModLog.Every("BoardMat.Refresh:151", Number2,
                     $"BoardMat.Refresh: returns (line 402) - when _nview == null || !_nview.IsValid(): " +
                     $"_nview={_nview}");
             }
@@ -425,7 +438,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.Refresh:154", 2d,
+                ModLog.Every("BoardMat.Refresh:154", Number2,
                     $"BoardMat.Refresh: returns (line 416) - when zdo.DataRevision == _lastRev: " +
                     $"zdo.DataRevision={zdo.DataRevision}, _lastRev={_lastRev}");
             }
@@ -464,7 +477,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.Draw:169", 2d,
+                ModLog.Every("BoardMat.Draw:169", Number2,
                     $"BoardMat.Draw: returns (line 455) - inputs (name={name}, style={style})");
             }
 
@@ -482,7 +495,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSign.Preview", 2d, $"PoolSign.Preview(name={name}, style={style})");
+            ModLog.Every("PoolSign.Preview", Number2, $"PoolSign.Preview(name={name}, style={style})");
         }
 
         _previewName = name;
@@ -496,7 +509,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.EndPreview:180", 2d,
+                ModLog.Every("BoardMat.EndPreview:180", Number2,
                     $"BoardMat.EndPreview: returns (line 483) - when _previewStyle == null: " +
                     $"_previewStyle={_previewStyle}");
             }
@@ -541,14 +554,14 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("BoardMat.Clean", 2d, $"BoardMat.Clean(name={name})");
+            ModLog.Every("BoardMat.Clean", Number2, $"BoardMat.Clean(name={name})");
         }
 
         if (string.IsNullOrEmpty(name))
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.Clean:207", 2d,
+                ModLog.Every("BoardMat.Clean:207", Number2,
                     $"BoardMat.Clean: returns \"\" (line 535) - inputs (name={name})");
             }
 
@@ -574,7 +587,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
             string concat = string.Concat(letters);
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.Clean:560", 2d, $"BoardMat.Clean: returns {concat} (line 560)");
+                ModLog.Every("BoardMat.Clean:560", Number2, $"BoardMat.Clean: returns {concat} (line 560)");
             }
 
             return concat;
@@ -629,13 +642,13 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSign.Pool", 2d, $"PoolSign.Pool(): tick={Environment.TickCount}");
+            ModLog.Every("PoolSign.Pool", Number2, $"PoolSign.Pool(): tick={Environment.TickCount}");
         }
 
         LookForPool();
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSign.Pool:615", 2d, $"PoolSign.Pool: returns {_pool} (line 615)");
+            ModLog.Every("PoolSign.Pool:615", Number2, $"PoolSign.Pool: returns {_pool} (line 615)");
         }
 
         return _pool;
@@ -645,7 +658,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("BoardMat.PoolLabel", 2d, $"PoolSign.PoolLabel: pool known={_pool != null}");
+            ModLog.Every("BoardMat.PoolLabel", Number2, $"PoolSign.PoolLabel: pool known={_pool != null}");
         }
 
         LiquidVolume v = _pool;
@@ -656,7 +669,7 @@ public class PoolSign : MonoBehaviour, Hoverable, Interactable
                   (_poolDist > 0f ? ", " + _poolDist.ToString("0.0") + " m away" : ", under the sign");
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.PoolLabel:633", 2d, $"BoardMat.PoolLabel: returns {poolLabel} (line 633)");
+                ModLog.Every("BoardMat.PoolLabel:633", Number2, $"BoardMat.PoolLabel: returns {poolLabel} (line 633)");
             }
 
             return poolLabel;

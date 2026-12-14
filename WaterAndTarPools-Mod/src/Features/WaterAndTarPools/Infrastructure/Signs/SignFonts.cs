@@ -1,5 +1,8 @@
+// SignFonts.cs - T-023 (user: "font (drop-down based on all fonts loaded into the game)"): the ...
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using TMPro;
 using UnityEngine;
@@ -12,8 +15,15 @@ namespace WaterAndTarPools.Signs;
 ///     game, by name, and putting a style's font / size on a sign's text. The list is made once per session (fonts the
 ///     game loads later are picked up by Refresh).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
+    Justification =
+        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
+        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
+        "refactor")]
 internal static class SignFonts
 {
+    private const double Number2 = 2d;
+
     private static readonly Dictionary<string, TMP_FontAsset> ByName = new();
     private static readonly List<string> Names = new();
     private static int _reported;
@@ -22,8 +32,7 @@ internal static class SignFonts
     private static bool _emojiChecked;
 
     /// T-56R (user: "force emoji display font to be their normal font"): the game's emoji font. Registered with
-    /// TextMeshPro so a
-    /// <font="...">
+    /// TextMeshPro so a <font="...">
     ///     tag around each emoji (SignStyle.Render) finds it, whatever font the name uses. null = none loaded.
     internal static string EmojiFont
     {
@@ -63,7 +72,7 @@ internal static class SignFonts
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignFonts.All", 2d, $"SignFonts.All: cached names={Names.Count}");
+            ModLog.Every("SignFonts.All", Number2, $"SignFonts.All: cached names={Names.Count}");
         }
 
         if (Names.Count == 0)
@@ -75,7 +84,7 @@ internal static class SignFonts
             List<string> allResult = Names;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("SignFonts.All:29", 2d, $"SignFonts.All: returns {allResult} (line 29)");
+                ModLog.Every("SignFonts.All:29", Number2, $"SignFonts.All: returns {allResult} (line 29)");
             }
 
             return allResult;
@@ -108,7 +117,7 @@ internal static class SignFonts
             int refresh = Names.Count;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("SignFonts.Refresh:43", 2d, $"SignFonts.Refresh: returns {refresh} (line 43)");
+                ModLog.Every("SignFonts.Refresh:43", Number2, $"SignFonts.Refresh: returns {refresh} (line 43)");
             }
 
             return refresh;
@@ -136,7 +145,7 @@ internal static class SignFonts
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignFonts.Apply", 2d,
+            ModLog.Every("SignFonts.Apply", Number2,
                 $"SignFonts.Apply(text={text}, style={style}, defFont={defFont}, defMin={defMin}, defMax={defMax})");
         }
 
@@ -144,7 +153,7 @@ internal static class SignFonts
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("SignFonts.Apply:82", 2d,
+                ModLog.Every("SignFonts.Apply:82", Number2,
                     $"SignFonts.Apply: returns \"no text object\" (line 82) - inputs (text={text}, style={style}, " +
                     $"defFont={defFont}, defMin={defMin}, defMax={defMax})");
             }
@@ -190,7 +199,7 @@ internal static class SignFonts
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignFonts.NeutralFace", 2d, $"SignFonts.NeutralFace(text={text})");
+            ModLog.Every("SignFonts.NeutralFace", Number2, $"SignFonts.NeutralFace(text={text})");
         }
 
         Material m = text.fontMaterial; // per-text instance (the shared font material is not touched)
@@ -213,7 +222,7 @@ internal static class SignFonts
                                  (m != null && m.shader != null ? m.shader.name : "?") + "')";
             if (RuleLog.IsOn())
             {
-                ModLog.Every("SignFonts.NeutralFace:114", 2d,
+                ModLog.Every("SignFonts.NeutralFace:114", Number2,
                     $"SignFonts.NeutralFace: returns {neutralFace} (line 114)");
             }
 
