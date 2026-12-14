@@ -1,147 +1,295 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
-using DrainTarPit;
 using DrainTarPit.Building;
 using DrainTarPit.Drain;
 using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Signs;
-using WaterAndTarPools.Ui;
-using WaterAndTarPools.Visuals;
 using WaterAndTarPools.Core;
+using WaterAndTarPools.Visuals;
+using Object = UnityEngine.Object;
 
 namespace WaterAndTarPools.Drain;
 
 /// <summary>
-/// Where the pumped liquid ends up. There is NO hole / pool model of our own: the liquid is poured into a real vanilla LiquidVolume
-/// (the same component the world's tar pits use), so it is physical - a mesh surface, the liquid trigger that slows / floats players,
-/// saved in the world, pumpable again with the strainer.
-///
-/// Tar and water use the same machinery. From the IL of assembly_valheim.dll: LiquidVolume's simulation never reads m_liquidType (only
-/// the constructor writes it); the type is read by LiquidSurface (GetLiquidType) and handed to Character / Floating.SetLiquidLevel, where
-/// Water sets m_waterLevel and Tar sets m_tarLevel. So a water pool is a tar volume whose type is Water, whose material is water and
-/// whose viscosity is lower (it runs more freely).
-///
-///   1) Every time the game scene is created (ZNetScene.Awake postfix) runtime clones of a vanilla tar volume prefab are registered as
-///      `DTP_TarPool`, `DTP_WaterPool2` (and `DTP_WaterPool`, the older coarse-grid one, only so saved pools keep loading) (found in ZNetScene.m_prefabs: the prefab 'TarLiquid', or any prefab with a Tar LiquidVolume;
-///      the grids are smaller, empty). Nothing is shipped in the asset bundle for them.
-///      (0.6.1 did this from the main menu, where ZNetScene does not exist yet -> nothing was ever found.)
-///   2) Every stroke the point where the nozzle stream lands is worked out (same exit speed / gravity arc as the visible stream).
-///   3) If a volume of that liquid (a vanilla pit or one of ours) already covers that point, the liquid goes into it; otherwise a new pool
-///      is spawned there, its origin at rim height so its ground-height rays see a hole dug with the pickaxe.
-///   4) The owner of the volume raises the liquid in the basin around the landing point (TarPitDeposit.DepositLocal). The game's own simulation
-///      does the rest. What does not fit runs over the lowest point of the rim; what reaches the edge of the grid while the ground goes on
-///      downhill (a long moat) continues into the next pool (Continue).
+///     Where the pumped liquid ends up. There is NO hole / pool model of our own: the liquid is poured into a real
+///     vanilla LiquidVolume (the same component the world's tar pits use), so it is physical - a mesh surface, the
+///     liquid trigger that slows / floats players, saved in the world, pumpable again with the strainer. Tar and water
+///     use the same machinery. From the IL of assembly_valheim.dll: LiquidVolume's simulation never reads m_liquidType
+///     (only the constructor writes it); the type is read by LiquidSurface (GetLiquidType) and handed to Character /
+///     Floating.SetLiquidLevel, where Water sets m_waterLevel and Tar sets m_tarLevel. So a water pool is a tar volume
+///     whose type is Water, whose material is water and whose viscosity is lower (it runs more freely).
+///     1) Every time the game scene is created (ZNetScene.Awake postfix) runtime clones of a vanilla tar volume prefab
+///     are registered as `DTP_TarPool`, `DTP_WaterPool2` (and `DTP_WaterPool`, the older coarse-grid one, only so saved
+///     pools keep loading)
+///     (found in ZNetScene.m_prefabs: the prefab 'TarLiquid', or any prefab with a Tar LiquidVolume;
+///     the grids are smaller, empty). Nothing is shipped in the asset bundle for them. (0.6.1 did this from the main
+///     menu, where ZNetScene does not exist yet -> nothing was ever found.)
+///     2) Every stroke the point where the nozzle stream lands is worked out (same exit speed / gravity arc as the
+///     visible stream).
+///     3) If a volume of that liquid (a vanilla pit or one of ours) already covers that point, the liquid goes into it;
+///     otherwise a new pool is spawned there, its origin at rim height so its ground-height rays see a hole dug with
+///     the pickaxe.
+///     4) The owner of the volume raises the liquid in the basin around the landing point (TarPitDeposit.DepositLocal).
+///     The game's own simulation does the rest. What does not fit runs over the lowest point of the rim; what reaches
+///     the edge of the grid while the ground goes on downhill (a long moat) continues into the next pool (Continue).
 /// </summary>
 internal static partial class TarPool
 {
-    public const string PrefabName = "DTP_TarPool3";                 // like water: 0.25 m cells over 24 m (user, 2026-10-20: finer edge along walls)
-    public const string LegacyTar2PrefabName = "DTP_TarPool2";       // 48x48 x 0.5 m (24 m), made for a few hours on 2026-10-20
-    public const string LegacyTarPrefabName = "DTP_TarPool";         // 32x32 (16 m): pools saved by older versions keep loading with this one
+    public const string
+        PrefabName = "DTP_TarPool3"; // like water: 0.25 m cells over 24 m (user, 2026-10-20: finer edge along walls)
+
+    public const string
+        LegacyTar2PrefabName = "DTP_TarPool2"; // 48x48 x 0.5 m (24 m), made for a few hours on 2026-10-20
+
+    public const string
+        LegacyTarPrefabName = "DTP_TarPool"; // 32x32 (16 m): pools saved by older versions keep loading with this one
+
     public const string WaterPrefabName = "DTP_WaterPool2";
-    public const string LegacyWaterPrefabName = "DTP_WaterPool";      // 0.5 m cells, 48x48: pools saved by older versions keep loading with this one
-    public const string ZPool = TarPits.ZPool, ZPoolOld = TarPits.ZPoolOld;                 // ZDO flag on our own volumes (no self-refill)
-    const int TarGridWidth = 48, LegacyTarGridWidth = 32;
-    const float CellScale = 0.5f;
-    const float MaxDepth = 12f;
-    public const int MaxRunoffHops = 6;                     // pools in a row that one stroke may continue into
 
-    const string VanillaPitName = "TarLiquid";
-    static readonly FieldInfo FNamedPrefabs = AccessTools.Field(typeof(ZNetScene), "m_namedPrefabs");
-    static readonly FieldInfo FViscosity = AccessTools.Field(typeof(LiquidVolume), "m_viscocity");
+    public const string
+        LegacyWaterPrefabName =
+            "DTP_WaterPool"; // 0.5 m cells, 48x48: pools saved by older versions keep loading with this one
 
-    static GameObject _prefab;          // the tar clone (lives in an inactive container, survives scene changes)
-    static GameObject _waterPrefab;     // the water clone
-    static GameObject _legacyWaterPrefab, _legacyTarPrefab, _legacyTar2Prefab;   // the clones older worlds were saved with (Legacy*PrefabName)
-    static GameObject _container;
+    public const string
+        ZPool = TarPits.ZPool,
+        ZPoolOld = TarPits.ZPoolOld; // ZDO flag on our own volumes (no self-refill)
 
-    static GameObject Get(PumpLiquid liquid) { return liquid == PumpLiquid.Water ? _waterPrefab : _prefab; }
+    private const int TarGridWidth = 48, LegacyTarGridWidth = 32;
+    private const float CellScale = 0.5f;
+    private const float MaxDepth = 12f;
+    public const int MaxRunoffHops = 6; // pools in a row that one stroke may continue into
 
-    /// Builds the pool prefabs once and (re)registers them in this ZNetScene so the game can spawn them and re-create them from the saved ZDOs.
-    /// Both are always registered (even when depositing is switched off in the config) so pools that are already in the world keep loading.
-    static void RegisterIn(ZNetScene scene)
+    private const string VanillaPitName = "TarLiquid";
+    private static readonly FieldInfo FNamedPrefabs = AccessTools.Field(typeof(ZNetScene), "m_namedPrefabs");
+    private static readonly FieldInfo FViscosity = AccessTools.Field(typeof(LiquidVolume), "m_viscocity");
+
+    private static GameObject _prefab; // the tar clone (lives in an inactive container, survives scene changes)
+    private static GameObject _waterPrefab; // the water clone
+
+    private static GameObject
+        _legacyWaterPrefab,
+        _legacyTarPrefab,
+        _legacyTar2Prefab; // the clones older worlds were saved with (Legacy*PrefabName)
+
+    private static GameObject _container;
+
+    // --- live water flow
+    // ----------------------------------------------------------------------------------------------------
+    private static float
+        _tarBaseVisc; // the vanilla tar viscosity the water pools are derived from (water = this x [Drain] WaterFlow)
+
+    // --- landing point of the stream ---------------------------------------------------------------------------------
+    private static readonly RaycastHit[] LandHits = new RaycastHit[16];
+
+    private static GameObject Get(PumpLiquid liquid)
     {
-        if (scene == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.RegisterIn: returns (line 67) - inputs (scene={scene})"); return; }
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("TarPool.Get", 2d, $"TarPool.Get(liquid={liquid})");
+        }
+
+        return liquid == PumpLiquid.Water ? _waterPrefab : _prefab;
+    }
+
+    /// Builds the pool prefabs once and (re)registers them in this ZNetScene so the game can spawn them and re-create
+    /// them from the saved ZDOs. Both are always registered (even when depositing is switched off in the config) so
+    /// pools that are already in the world keep loading.
+    private static void RegisterIn(ZNetScene scene)
+    {
+        if (scene == null)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TarPool.RegisterIn: returns (line 103) - inputs (scene={scene})");
+            }
+
+            return;
+        }
+
         try
         {
-            var named = FNamedPrefabs != null ? FNamedPrefabs.GetValue(scene) as Dictionary<int, GameObject> : null;
-            if (named == null) { ModLog.Warn($"TarPool: ZNetScene.m_namedPrefabs not found (field known={(FNamedPrefabs != null)}) - the pumped liquid cannot be deposited."); return; }
+            Dictionary<int, GameObject> named = FNamedPrefabs != null
+                ? FNamedPrefabs.GetValue(scene) as Dictionary<int, GameObject>
+                : null;
+            if (named == null)
+            {
+                ModLog.Warn(
+                    $"TarPool: ZNetScene.m_namedPrefabs not found (field known={FNamedPrefabs != null}) - the pumped " +
+                    $"liquid cannot be deposited.");
+                return;
+            }
+
             RegisterOne(scene, named, PumpLiquid.Tar);
             RegisterOne(scene, named, PumpLiquid.Water);
             RegisterLegacy(scene, named, PumpLiquid.Water);
             RegisterLegacy(scene, named, PumpLiquid.Tar);
         }
-        catch (System.Exception e) { ModLog.Error("TarPool.RegisterIn failed: " + e); }
+        catch (Exception e)
+        {
+            ModLog.Error("TarPool.RegisterIn failed: " + e);
+        }
     }
 
-    static void RegisterOne(ZNetScene scene, Dictionary<int, GameObject> named, PumpLiquid liquid)
+    private static void RegisterOne(ZNetScene scene, Dictionary<int, GameObject> named, PumpLiquid liquid)
     {
-        var go = Get(liquid);
+        GameObject go = Get(liquid);
         if (go == null)
         {
             go = BuildPrefab(scene, liquid);
-            if (liquid == PumpLiquid.Water) _waterPrefab = go; else _prefab = go;
+            if (liquid == PumpLiquid.Water)
+            {
+                _waterPrefab = go;
+            }
+            else
+            {
+                _prefab = go;
+            }
         }
-        if (go == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.RegisterOne: returns (line 88) - inputs (scene={scene}, named={named}, liquid={liquid})"); return; }
-        if (!scene.m_prefabs.Contains(go)) scene.m_prefabs.Add(go);
+
+        if (go == null)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose(
+                    $"TarPool.RegisterOne: returns (line 154) - inputs (scene={scene}, named={named}, " +
+                    $"liquid={liquid})");
+            }
+
+            return;
+        }
+
+        if (!scene.m_prefabs.Contains(go))
+        {
+            scene.m_prefabs.Add(go);
+        }
+
         named[go.name.GetStableHashCode()] = go;
         ModLog.Verbose("TarPool: '" + go.name + "' registered in the ZNetScene.");
     }
 
-    static void RegisterLegacy(ZNetScene scene, Dictionary<int, GameObject> named, PumpLiquid liquid)
+    private static void RegisterLegacy(ZNetScene scene, Dictionary<int, GameObject> named, PumpLiquid liquid)
     {
-        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.RegisterLegacy(scene={scene}, named={named}, liquid={liquid})");
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.RegisterLegacy(scene={scene}, named={named}, liquid={liquid})");
+        }
+
         bool water = liquid == PumpLiquid.Water;
-        if (water && _legacyWaterPrefab == null) _legacyWaterPrefab = BuildPrefab(scene, liquid, true);
-        if (!water && _legacyTarPrefab == null) _legacyTarPrefab = BuildPrefab(scene, liquid, true);
-        if (!water && _legacyTar2Prefab == null) _legacyTar2Prefab = BuildPrefab(scene, liquid, true, LegacyTar2PrefabName, TarGridWidth);
-        if (!water && _legacyTar2Prefab != null) { if (!scene.m_prefabs.Contains(_legacyTar2Prefab)) scene.m_prefabs.Add(_legacyTar2Prefab); named[_legacyTar2Prefab.name.GetStableHashCode()] = _legacyTar2Prefab; }
-        var go = water ? _legacyWaterPrefab : _legacyTarPrefab;
-        if (go == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.RegisterLegacy: returns (line 103) - inputs (scene={scene}, named={named}, liquid={liquid})"); return; }
-        if (!scene.m_prefabs.Contains(go)) scene.m_prefabs.Add(go);
+        if (water && _legacyWaterPrefab == null)
+        {
+            _legacyWaterPrefab = BuildPrefab(scene, liquid, true);
+        }
+
+        if (!water && _legacyTarPrefab == null)
+        {
+            _legacyTarPrefab = BuildPrefab(scene, liquid, true);
+        }
+
+        if (!water && _legacyTar2Prefab == null)
+        {
+            _legacyTar2Prefab = BuildPrefab(scene, liquid, true, LegacyTar2PrefabName, TarGridWidth);
+        }
+
+        if (!water && _legacyTar2Prefab != null)
+        {
+            if (!scene.m_prefabs.Contains(_legacyTar2Prefab))
+            {
+                scene.m_prefabs.Add(_legacyTar2Prefab);
+            }
+
+            named[_legacyTar2Prefab.name.GetStableHashCode()] = _legacyTar2Prefab;
+        }
+
+        GameObject go = water ? _legacyWaterPrefab : _legacyTarPrefab;
+        if (go == null)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose(
+                    $"TarPool.RegisterLegacy: returns (line 208) - inputs (scene={scene}, named={named}, " +
+                    $"liquid={liquid})");
+            }
+
+            return;
+        }
+
+        if (!scene.m_prefabs.Contains(go))
+        {
+            scene.m_prefabs.Add(go);
+        }
+
         named[go.name.GetStableHashCode()] = go;
     }
 
-    static GameObject BuildPrefab(ZNetScene scene, PumpLiquid liquid, bool legacy = false, string legacyName = null, int legacyWidth = 0)
+    private static GameObject BuildPrefab(ZNetScene scene, PumpLiquid liquid, bool legacy = false,
+        string legacyName = null, int legacyWidth = 0)
     {
         bool water = liquid == PumpLiquid.Water;
-        var source = FindVanillaTarVolume(scene);
+        GameObject source = FindVanillaTarVolume(scene);
         if (source == null)
         {
-            ModLog.Warn($"TarPool: no vanilla tar LiquidVolume prefab found for {liquid} - the pumped liquid cannot be deposited (it only pours out visually).");
+            ModLog.Warn(
+                $"TarPool: no vanilla tar LiquidVolume prefab found for {liquid} - the pumped liquid cannot be " +
+                $"deposited (it only pours out visually).");
             LogCandidates(scene);
-            { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.BuildPrefab: returns null (line 116) - inputs (scene={scene}, liquid={liquid}, legacy={legacy}, legacyName={legacyName}, legacyWidth={legacyWidth})"); return null; }
+            {
+                if (RuleLog.IsOn())
+                {
+                    ModLog.Verbose(
+                        $"TarPool.BuildPrefab: returns null (line 238) - inputs (scene={scene}, liquid={liquid}, " +
+                        $"legacy={legacy}, legacyName={legacyName}, legacyWidth={legacyWidth})");
+                }
+
+                return null;
+            }
         }
+
         if (_container == null)
         {
             _container = new GameObject("DTP_PrefabContainer");
-            _container.SetActive(false);                      // clones below never run Awake / create a ZDO
+            _container.SetActive(false); // clones below never run Awake / create a ZDO
             Object.DontDestroyOnLoad(_container);
         }
-        var go = Object.Instantiate(source, _container.transform, false);
-        go.name = legacyName ?? (water ? (legacy ? LegacyWaterPrefabName : WaterPrefabName) : legacy ? LegacyTarPrefabName : PrefabName);
-        var lv = go.GetComponentInChildren<LiquidVolume>(true);
-        // water pools use finer cells: the surface mesh ends at a grid point, so the gap between the liquid and a wall is up to one cell wide
+
+        GameObject go = Object.Instantiate(source, _container.transform, false);
+        go.name = legacyName ?? (water ? legacy ? LegacyWaterPrefabName : WaterPrefabName :
+            legacy ? LegacyTarPrefabName : PrefabName);
+        LiquidVolume lv = go.GetComponentInChildren<LiquidVolume>(true);
+        // water pools use finer cells: the surface mesh ends at a grid point, so the gap between the liquid and a wall
+        // is up to one cell wide
         float cell = !legacy ? ModSettings.LiquidCellSize.Value : CellScale;
-        int width = legacyWidth > 0 ? legacyWidth : legacy ? (water ? 48 : LegacyTarGridWidth) : Mathf.Clamp(Mathf.RoundToInt(ModSettings.WaterPoolSize.Value / cell), 16, 128);
+        int width = legacyWidth > 0 ? legacyWidth :
+            legacy ? water ? 48 : LegacyTarGridWidth :
+            Mathf.Clamp(Mathf.RoundToInt(ModSettings.WaterPoolSize.Value / cell), 16, 128);
         Set(lv, "m_width", width);
         Set(lv, "m_scale", cell);
         Set(lv, "m_maxDepth", MaxDepth);
-        Set(lv, "m_initialVolume", 0f);                  // starts empty: only pumped liquid goes in
-        var nv = go.GetComponent<ZNetView>();
-        if (nv != null) nv.m_persistent = true;
-        if (water) MakeWater(go, lv);
-        ModLog.Info("TarPool: '" + go.name + "' registered (clone of vanilla '" + source.name + "', " + width + "x" + width + " cells of " + cell + " m).");
+        Set(lv, "m_initialVolume", 0f); // starts empty: only pumped liquid goes in
+        ZNetView nv = go.GetComponent<ZNetView>();
+        if (nv != null)
+        {
+            nv.m_persistent = true;
+        }
+
+        if (water)
+        {
+            MakeWater(go, lv);
+        }
+
+        ModLog.Info("TarPool: '" + go.name + "' registered (clone of vanilla '" + source.name + "', " + width + "x" +
+                    width + " cells of " + cell + " m).");
         return go;
     }
 
     // --- water ------------------------------------------------------------------------------------------------------
-    /// Turns the tar clone into a water volume: liquid type Water (LiquidSurface hands that type to Character.SetLiquidLevel -> m_waterLevel, so
-    /// players swim and items float instead of getting tarred), a freer-flowing simulation, a water look, and none of the tar bubbles / sounds.
-    static void MakeWater(GameObject go, LiquidVolume lv)
+    /// Turns the tar clone into a water volume: liquid type Water (LiquidSurface hands that type to
+    /// Character.SetLiquidLevel -> m_waterLevel, so players swim and items float instead of getting tarred), a
+    /// freer-flowing simulation, a water look, and none of the tar bubbles / sounds.
+    private static void MakeWater(GameObject go, LiquidVolume lv)
     {
         lv.m_liquidType = LiquidType.Water;
         try
@@ -149,170 +297,411 @@ internal static partial class TarPool
             if (FViscosity != null)
             {
                 float v = (float)FViscosity.GetValue(lv);
-                if (v > 0f) { _tarBaseVisc = v; FViscosity.SetValue(lv, v * ModSettings.WaterFlow.Value); }     // flow between cells grows with sqrt(viscosity)
+                if (v > 0f)
+                {
+                    _tarBaseVisc = v;
+                    FViscosity.SetValue(lv, v * ModSettings.WaterFlow.Value);
+                } // flow between cells grows with sqrt(viscosity)
             }
-            Set(lv, "m_randomEffectInterval", 1000000f);      // the tar's random bubble effects
+
+            Set(lv, "m_randomEffectInterval", 1000000f); // the tar's random bubble effects
             Set(lv, "m_castShadow", false);
         }
-        catch (System.Exception e) { ModLog.Warn("TarPool: water tuning failed: " + e.Message); }
+        catch (Exception e)
+        {
+            ModLog.Warn("TarPool: water tuning failed: " + e.Message);
+        }
 
         Material tarMat = null;
-        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-            if (!(r is ParticleSystemRenderer) && r.sharedMaterial != null) { tarMat = r.sharedMaterial; break; }
-        var mat = PoolWater.ClearLook(tarMat);        // the fallback look; PoolWater swaps in the game's ocean material once it is loaded
-        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
         {
-            if (r is ParticleSystemRenderer) continue;
-            if (mat == null) continue;
+            if (!(r is ParticleSystemRenderer) && r.sharedMaterial != null)
+            {
+                tarMat = r.sharedMaterial;
+                break;
+            }
+        }
+
+        Material
+            mat = PoolWater
+                .ClearLook(tarMat); // the fallback look; PoolWater swaps in the game's ocean material once it is loaded
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r is ParticleSystemRenderer)
+            {
+                continue;
+            }
+
+            if (mat == null)
+            {
+                continue;
+            }
+
             var mats = new Material[Mathf.Max(1, r.sharedMaterials.Length)];
-            for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                mats[i] = mat;
+            }
+
             r.sharedMaterials = mats;
         }
-        foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true)) if (!HostsLiquid(ps.gameObject)) ps.gameObject.SetActive(false);
-        foreach (var z in go.GetComponentsInChildren<ZSFX>(true)) Quiet(z.gameObject, z);
-        foreach (var a in go.GetComponentsInChildren<AudioSource>(true)) Quiet(a.gameObject, a);
+
+        foreach (ParticleSystem ps in go.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            if (!HostsLiquid(ps.gameObject))
+            {
+                ps.gameObject.SetActive(false);
+            }
+        }
+
+        foreach (ZSFX z in go.GetComponentsInChildren<ZSFX>(true))
+        {
+            Quiet(z.gameObject, z);
+        }
+
+        foreach (AudioSource a in go.GetComponentsInChildren<AudioSource>(true))
+        {
+            Quiet(a.gameObject, a);
+        }
     }
 
-    // --- live water flow ----------------------------------------------------------------------------------------------------
-    static float _tarBaseVisc;       // the vanilla tar viscosity the water pools are derived from (water = this x [Drain] WaterFlow)
-
-    /// [Drain] WaterFlow changed (the editor's slider, the config manager, the .cfg file): the water pools that exist and the prefabs for new ones get the new
-    /// viscosity right away. A pouring boost that is running keeps its factor (TarPitFlow.SetBaseViscosity). Nothing happens before the first pool prefab was built.
+    /// [Drain] WaterFlow changed (the editor's slider, the config manager, the .cfg file): the water pools that exist
+    /// and the prefabs for new ones get the new viscosity right away. A pouring boost that is running keeps its factor
+    /// (TarPitFlow.SetBaseViscosity). Nothing happens before the first pool prefab was built.
     internal static void ApplyWaterFlow()
     {
-        if (_tarBaseVisc <= 0f || FViscosity == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.ApplyWaterFlow: returns (line 183) - when _tarBaseVisc <= 0f || FViscosity == null: _tarBaseVisc={(_tarBaseVisc)}, FViscosity={(FViscosity)}"); return; }
+        if (_tarBaseVisc <= 0f || FViscosity == null)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose(
+                    $"TarPool.ApplyWaterFlow: returns (line 373) - when _tarBaseVisc <= 0f || FViscosity == null: " +
+                    $"_tarBaseVisc={_tarBaseVisc}, FViscosity={FViscosity}");
+            }
+
+            return;
+        }
+
         float value = _tarBaseVisc * ModSettings.WaterFlow.Value;
         try
         {
-            foreach (var p in new[] { _waterPrefab, _legacyWaterPrefab })
+            foreach (GameObject p in new[] { _waterPrefab, _legacyWaterPrefab })
             {
-                var plv = p != null ? p.GetComponentInChildren<LiquidVolume>(true) : null;
-                if (plv != null) FViscosity.SetValue(plv, value);
+                LiquidVolume plv = p != null ? p.GetComponentInChildren<LiquidVolume>(true) : null;
+                if (plv != null)
+                {
+                    FViscosity.SetValue(plv, value);
+                }
             }
-            foreach (var v in TarPits.All)
-                if (v != null && v.m_liquidType == LiquidType.Water) TarPitFlow.SetBaseViscosity(v, value);
+
+            foreach (LiquidVolume v in TarPits.All)
+            {
+                if (v != null && v.m_liquidType == LiquidType.Water)
+                {
+                    TarPitFlow.SetBaseViscosity(v, value);
+                }
+            }
         }
-        catch (System.Exception e) { if (RuleLog.IsOn()) ModLog.Warn("TarPool.ApplyWaterFlow: " + e.Message); }
+        catch (Exception e)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Warn("TarPool.ApplyWaterFlow: " + e.Message);
+            }
+        }
     }
 
     // switches a tar-only effect off without touching the objects that carry the liquid itself
-    static void Quiet(GameObject host, Behaviour b)
+    private static void Quiet(GameObject host, Behaviour b)
     {
-        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Quiet(host={host}, b={b})");
-        if (HostsLiquid(host)) { b.enabled = false; { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Quiet: returns (line 202) - inputs (host={host}, b={b})"); return; } }
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.Quiet(host={host}, b={b})");
+        }
+
+        if (HostsLiquid(host))
+        {
+            b.enabled = false;
+            {
+                if (RuleLog.IsOn())
+                {
+                    ModLog.Verbose($"TarPool.Quiet: returns (line 423) - inputs (host={host}, b={b})");
+                }
+
+                return;
+            }
+        }
+
         host.SetActive(false);
     }
 
-    static bool HostsLiquid(GameObject host)
+    private static bool HostsLiquid(GameObject host)
     {
-        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.HostsLiquid(host={host})");
-        { var hostsLiquid = host.GetComponent<LiquidVolume>() != null || host.GetComponent<LiquidSurface>() != null || host.GetComponent<MeshRenderer>() != null; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.HostsLiquid: returns {hostsLiquid} (line 209)"); return hostsLiquid; }
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.HostsLiquid(host={host})");
+        }
+
+        {
+            bool hostsLiquid = host.GetComponent<LiquidVolume>() != null ||
+                               host.GetComponent<LiquidSurface>() != null || host.GetComponent<MeshRenderer>() != null;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TarPool.HostsLiquid: returns {hostsLiquid} (line 445)");
+            }
+
+            return hostsLiquid;
+        }
     }
 
     // diagnostics for the next log when nothing was found
-    static void LogCandidates(ZNetScene scene)
+    private static void LogCandidates(ZNetScene scene)
     {
         int n = 0;
-        foreach (var p in scene.m_prefabs)
+        foreach (GameObject p in scene.m_prefabs)
         {
-            if (p == null) continue;
-            var lv = p.GetComponentInChildren<LiquidVolume>(true);
-            bool tarName = p.name.IndexOf("tar", System.StringComparison.OrdinalIgnoreCase) >= 0;
-            if (lv == null && !tarName) continue;
-            if (++n > 25) { ModLog.Info($"TarPool: ... more candidates not listed (the first 25 of at least {n} were shown)"); break; }
-            ModLog.Info("TarPool: candidate '" + p.name + "' LiquidVolume=" + (lv != null ? lv.m_liquidType.ToString() : "none") + " ZNetView=" + (p.GetComponent<ZNetView>() != null));
+            if (p == null)
+            {
+                continue;
+            }
+
+            LiquidVolume lv = p.GetComponentInChildren<LiquidVolume>(true);
+            bool tarName = p.name.IndexOf("tar", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (lv == null && !tarName)
+            {
+                continue;
+            }
+
+            if (++n > 25)
+            {
+                ModLog.Info($"TarPool: ... more candidates not listed (the first 25 of at least {n} were shown)");
+                break;
+            }
+
+            ModLog.Info("TarPool: candidate '" + p.name + "' LiquidVolume=" +
+                        (lv != null ? lv.m_liquidType.ToString() : "none") + " ZNetView=" +
+                        (p.GetComponent<ZNetView>() != null));
         }
     }
 
-    static void Set(object o, string field, object value)
+    private static void Set(object o, string field, object value)
     {
-        var f = AccessTools.Field(o.GetType(), field);
-        if (f == null) { ModLog.Warn("TarPool: LiquidVolume has no field " + field); return; }
-        f.SetValue(o, System.Convert.ChangeType(value, f.FieldType));
+        FieldInfo f = AccessTools.Field(o.GetType(), field);
+        if (f == null)
+        {
+            ModLog.Warn("TarPool: LiquidVolume has no field " + field);
+            return;
+        }
+
+        f.SetValue(o, Convert.ChangeType(value, f.FieldType));
     }
 
-    // a game prefab with a ZNetView on its root and a tar LiquidVolume (on the root or below it), so cloning it gives just the liquid, not a whole
-    // location. The vanilla pit prefab 'TarLiquid' wins.
-    static GameObject FindVanillaTarVolume(ZNetScene scene)
+    // a game prefab with a ZNetView on its root and a tar LiquidVolume (on the root or below it), so cloning it gives
+    // just the liquid, not a whole location. The vanilla pit prefab 'TarLiquid' wins.
+    private static GameObject FindVanillaTarVolume(ZNetScene scene)
     {
         GameObject best = null;
-        foreach (var p in scene.m_prefabs)
+        foreach (GameObject p in scene.m_prefabs)
         {
-            if (p == null) continue;
-            var lv = p.GetComponentInChildren<LiquidVolume>(true);
-            if (lv == null || lv.m_liquidType != LiquidType.Tar || p.GetComponent<ZNetView>() == null) continue;
-            if (p.name.StartsWith("DTP_TarPool") || p.name.StartsWith("DTP_WaterPool")) continue;       // our own clones (a second ZNetScene.Awake)
+            if (p == null)
+            {
+                continue;
+            }
+
+            LiquidVolume lv = p.GetComponentInChildren<LiquidVolume>(true);
+            if (lv == null || lv.m_liquidType != LiquidType.Tar || p.GetComponent<ZNetView>() == null)
+            {
+                continue;
+            }
+
+            if (p.name.StartsWith("DTP_TarPool") || p.name.StartsWith("DTP_WaterPool"))
+            {
+                continue; // our own clones (a second ZNetScene.Awake)
+            }
+
             ModLog.Verbose("TarPool: tar volume prefab candidate '" + p.name + "'");
-            if (p.name == VanillaPitName) return p;
-            if (best == null) best = p;
+            if (p.name == VanillaPitName)
+            {
+                if (RuleLog.IsOn())
+                {
+                    ModLog.Every("TarPool.FindVanillaTarVolume:520", 2d,
+                        $"TarPool.FindVanillaTarVolume: returns {p} (line 520) - inputs (scene={scene})");
+                }
+
+                return p;
+            }
+
+            if (best == null)
+            {
+                best = p;
+            }
         }
-        { var findVanillaTarVolume = best; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.FindVanillaTarVolume: returns {findVanillaTarVolume} (line 249)"); return findVanillaTarVolume; }
+
+        {
+            GameObject findVanillaTarVolume = best;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TarPool.FindVanillaTarVolume: returns {findVanillaTarVolume} (line 533)");
+            }
+
+            return findVanillaTarVolume;
+        }
     }
 
-    // --- landing point of the stream ---------------------------------------------------------------------------------
-    static readonly RaycastHit[] LandHits = new RaycastHit[16];
-
     // ReSharper disable Unity.PerformanceAnalysis
-    /// Follows the stream from the nozzle (exit speed NozzlePressure along dir, gravity) until it hits ground. `time` = flight time.
-    static Vector3 Landing(Vector3 pos, Vector3 dir, out float time)
+    /// Follows the stream from the nozzle (exit speed NozzlePressure along dir, gravity) until it hits ground. `time` =
+    /// flight time.
+    private static Vector3 Landing(Vector3 pos, Vector3 dir, out float time)
     {
-        if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Landing(pos={pos}, dir={dir})");
-        Vector3 v = dir.normalized * Mathf.Max(0.5f, DrainTarPit.ModSettings.NozzlePressure.Value), p = pos, g = new(0f, -9.81f, 0f);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.Landing(pos={pos}, dir={dir})");
+        }
+
+        Vector3 v = dir.normalized * Mathf.Max(0.5f, DrainTarPit.ModSettings.NozzlePressure.Value),
+            p = pos,
+            g = new(0f, -9.81f, 0f);
         const float dt = 0.02f;
         time = 0f;
         for (int i = 0; i < 250; i++)
         {
             Vector3 np = p + v * dt + g * (0.5f * dt * dt);
-            Vector3 seg = np - p; float len = seg.magnitude;
+            Vector3 seg = np - p;
+            float len = seg.magnitude;
             if (len > 1e-4f)
             {
                 int cnt = Physics.RaycastNonAlloc(p, seg / len, LandHits, len, ~0, QueryTriggerInteraction.Ignore);
-                float best = float.MaxValue; Vector3 hp = Vector3.zero;
+                float best = float.MaxValue;
+                Vector3 hp = Vector3.zero;
                 for (int k = 0; k < cnt; k++)
                 {
-                    var h = LandHits[k];
-                    if (h.collider == null || h.distance >= best) continue;
-                    if (h.collider.GetComponentInParent<DtpPiece>() != null || h.collider.GetComponentInParent<Character>() != null) continue;
-                    if (h.normal.y < 0.3f) continue;
-                    best = h.distance; hp = h.point;
+                    RaycastHit h = LandHits[k];
+                    if (h.collider == null || h.distance >= best)
+                    {
+                        continue;
+                    }
+
+                    if (h.collider.GetComponentInParent<DtpPiece>() != null ||
+                        h.collider.GetComponentInParent<Character>() != null)
+                    {
+                        continue;
+                    }
+
+                    if (h.normal.y < 0.3f)
+                    {
+                        continue;
+                    }
+
+                    best = h.distance;
+                    hp = h.point;
                 }
-                if (best < float.MaxValue) { time += dt * (best / len); { var landingResult = hp; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Landing: returns {landingResult} (line 279)"); return landingResult; } }
+
+                if (best < float.MaxValue)
+                {
+                    time += dt * (best / len);
+                    {
+                        Vector3 landingResult = hp;
+                        if (RuleLog.IsOn())
+                        {
+                            ModLog.Verbose($"TarPool.Landing: returns {landingResult} (line 595)");
+                        }
+
+                        return landingResult;
+                    }
+                }
             }
-            v += g * dt; p = np; time += dt;
+
+            v += g * dt;
+            p = np;
+            time += dt;
         }
-        if (ZoneSystem.instance != null) p.y = ZoneSystem.instance.GetGroundHeight(p);
-        { var landingValue = p; if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.Landing: returns {landingValue} (line 284)"); return landingValue; }
+
+        if (ZoneSystem.instance != null)
+        {
+            p.y = ZoneSystem.instance.GetGroundHeight(p);
+        }
+
+        {
+            Vector3 landingValue = p;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TarPool.Landing: returns {landingValue} (line 617)");
+            }
+
+            return landingValue;
+        }
     }
 
-    // highest ground around the landing point = the rim; the pool's origin sits there so its rays (MaxDepth up, 2 x MaxDepth down) see the hole
-    static float RimHeight(Vector3 p)
+    // highest ground around the landing point = the rim; the pool's origin sits there so its rays (MaxDepth up, 2 x
+    // MaxDepth down) see the hole
+    private static float RimHeight(Vector3 p)
     {
-        if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight", 2d, $"TarPool.RimHeight(p={p})");
-        if (ZoneSystem.instance == null) { var rimHeight = p.y; if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight:291", 2d, $"TarPool.RimHeight: returns {rimHeight} (line 291)"); return rimHeight; }
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("TarPool.RimHeight", 2d, $"TarPool.RimHeight(p={p})");
+        }
+
+        if (ZoneSystem.instance == null)
+        {
+            float rimHeight = p.y;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("TarPool.RimHeight:638", 2d, $"TarPool.RimHeight: returns {rimHeight} (line 638)");
+            }
+
+            return rimHeight;
+        }
+
         float top = ZoneSystem.instance.GetGroundHeight(p);
         for (int i = 0; i < 8; i++)
         {
             float a = i * Mathf.PI * 0.25f;
-            top = Mathf.Max(top, ZoneSystem.instance.GetGroundHeight(p + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 2.5f));
+            top = Mathf.Max(top,
+                ZoneSystem.instance.GetGroundHeight(p + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 2.5f));
         }
-        { var rimHeightResult = top + 0.2f; if (RuleLog.IsOn()) ModLog.Every("TarPool.RimHeight:298", 2d, $"TarPool.RimHeight: returns {rimHeightResult} (line 298)"); return rimHeightResult; }
+
+        {
+            float rimHeightResult = top + 0.2f;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("TarPool.RimHeight:656", 2d, $"TarPool.RimHeight: returns {rimHeightResult} (line 656)");
+            }
+
+            return rimHeightResult;
+        }
     }
 
-    // --- deposit ------------------------------------------------------------------------------------------------------
-    /// Called on the pumping client with the volume that really left the source. The liquid arrives when the stream lands.
+    // --- deposit
+    // ------------------------------------------------------------------------------------------------------
+    /// Called on the pumping client with the volume that really left the source. The liquid arrives when the stream
+    /// lands.
     public static void DepositAtNozzle(Vector3 at, Vector3 dir, float volume, PumpLiquid liquid = PumpLiquid.Tar)
     {
-        if (volume <= 0f || Plugin.Instance == null) { if (RuleLog.IsOn()) ModLog.Verbose($"TarPool.DepositAtNozzle: returns (line 305) - inputs (at={at}, dir={dir}, volume={volume}, liquid={liquid})"); return; }
+        if (volume <= 0f || Plugin.Instance == null)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose(
+                    $"TarPool.DepositAtNozzle: returns (line 674) - inputs (at={at}, dir={dir}, volume={volume}, " +
+                    $"liquid={liquid})");
+            }
+
+            return;
+        }
+
         try
         {
             float flight;
-            var land = Landing(at, dir, out flight);
+            Vector3 land = Landing(at, dir, out flight);
             Plugin.Instance.RunCoroutine(DepositAfter(flight, land, volume, liquid));
         }
-        catch (System.Exception e) { ModLog.Warn("TarPool deposit failed: " + e.Message); }
+        catch (Exception e)
+        {
+            ModLog.Warn("TarPool deposit failed: " + e.Message);
+        }
     }
 
-    static IEnumerator DepositAfter(float delay, Vector3 land, float volume, PumpLiquid liquid)
+    private static IEnumerator DepositAfter(float delay, Vector3 land, float volume, PumpLiquid liquid)
     {
         yield return new WaitForSeconds(Mathf.Clamp(delay, 0f, 3f));
         try
@@ -320,72 +709,185 @@ internal static partial class TarPool
             if (liquid == PumpLiquid.Water)
             {
                 float depth, surface;
-                if (Liquids.WaterDepthAt(land, out depth, out surface)) yield break;      // lands in the sea / a lake: it just joins it
+                if (Liquids.WaterDepthAt(land, out depth, out surface))
+                {
+                    yield break; // lands in the sea / a lake: it just joins it
+                }
             }
-            var target = FindVolume(land, liquid);
+
+            LiquidVolume target = FindVolume(land, liquid);
             bool made = target == null;
-            if (made) target = Spawn(land, liquid);
-            if (target == null) yield break;
-            ModLog.Verbose("TarPool: deposit " + volume.ToString("0.000", CultureInfo.InvariantCulture) + " m3 at " + land.ToString("0.00") +
-                " into " + TarPoolDiagnostics.DescribeVolume(target) + (made ? " (new pool)" : " (existing pool)"));
-            TarPitDeposit.RequestDeposit(target, land, volume, 0);
+            if (made)
+            {
+                target = Spawn(land, liquid);
+            }
+
+            if (target == null)
+            {
+                yield break;
+            }
+
+            ModLog.Verbose("TarPool: deposit " + volume.ToString("0.000", CultureInfo.InvariantCulture) + " m3 at " +
+                           land.ToString("0.00") +
+                           " into " + TarPoolDiagnostics.DescribeVolume(target) +
+                           (made ? " (new pool)" : " (existing pool)"));
+            TarPitDeposit.RequestDeposit(target, land, volume);
         }
-        catch (System.Exception e) { ModLog.Warn("TarPool deposit failed: " + e.Message); }
+        catch (Exception e)
+        {
+            ModLog.Warn("TarPool deposit failed: " + e.Message);
+        }
     }
 
-    internal static LiquidVolume FindVolume(Vector3 p, PumpLiquid liquid) { return PoolTarget.Find(p, liquid); }
+    internal static LiquidVolume FindVolume(Vector3 p, PumpLiquid liquid)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("TarPool.FindVolume", 2d, $"TarPool.FindVolume(p={p}, liquid={liquid})");
+        }
+
+        return PoolTarget.Find(p, liquid);
+    }
 
     internal static LiquidVolume Spawn(Vector3 land, PumpLiquid liquid)
     {
-        var prefab = Get(liquid);
-        if (prefab == null || ZNetScene.instance == null) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Spawn:368", 2d, $"TarPool.Spawn: returns null (line 368) - inputs (land={land}, liquid={liquid})"); return null; }
+        GameObject prefab = Get(liquid);
+        if (prefab == null || ZNetScene.instance == null)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("TarPool.Spawn:368", 2d,
+                    $"TarPool.Spawn: returns null (line 745) - inputs (land={land}, liquid={liquid})");
+            }
+
+            return null;
+        }
+
         var pos = new Vector3(land.x, RimHeight(land), land.z);
-        var go = Object.Instantiate(prefab, pos, Quaternion.identity);
-        var lv = go.GetComponentInChildren<LiquidVolume>(true);
-        if (lv == null) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Spawn:372", 2d, $"TarPool.Spawn: returns null (line 372) - inputs (land={land}, liquid={liquid})"); return null; }
+        GameObject go = Object.Instantiate(prefab, pos, Quaternion.identity);
+        LiquidVolume lv = go.GetComponentInChildren<LiquidVolume>(true);
+        if (lv == null)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("TarPool.Spawn:372", 2d,
+                    $"TarPool.Spawn: returns null (line 759) - inputs (land={land}, liquid={liquid})");
+            }
+
+            return null;
+        }
+
         TarPits.MarkPool(lv);
         ModLog.Verbose("TarPool: new " + liquid + " pool at " + pos.ToString("0.0"));
         return lv;
     }
 
-    // --- runoff into the next pool --------------------------------------------------------------------------------------
-    /// Runs on the owner of `from`. The liquid reached the edge of from's grid and the ground goes on downhill there (a long moat, a ditch, a slope):
-    /// the rest `volume` (m3) is poured into the pool beyond the edge, which is made if it does not exist yet. `hop` counts the pools in a row,
-    /// so a stroke can never spread over the whole map.
-    /// Returns true when the liquid was handed to the next pool (counted as 'nextPool' in the stroke accounting), false when it was discarded.
-    /// `origin` = where the player's stroke landed, `prevAt` = where it landed in `from`. User (2026-10-20, D-029): overflow runs down to the
-    /// low point and collects there, but only within MaxRunoffDistance of the pool it came from; it never flows back towards it (two pools on a
-    /// slope used to hand it back and forth until the hop limit); reaching the sea / a river (ground under the water level) ends it there.
-    /// false = the rest vanishes at the ground (booked as edgeDiscarded).
+    // --- runoff into the next pool
+    // --------------------------------------------------------------------------------------
+    /// Runs on the owner of `from`. The liquid reached the edge of from's grid and the ground goes on downhill there (a
+    /// long moat, a ditch, a slope): the rest `volume` (m3) is poured into the pool beyond the edge, which is made if
+    /// it does not exist yet. `hop` counts the pools in a row, so a stroke can never spread over the whole map. Returns
+    /// true when the liquid was handed to the next pool (counted as 'nextPool' in the stroke accounting), false when it
+    /// was discarded. `origin` = where the player's stroke landed, `prevAt` = where it landed in `from`. User
+    /// (2026-10-20, D-029): overflow runs down to the low point and collects there, but only within MaxRunoffDistance
+    /// of the pool it came from; it never flows back towards it (two pools on a slope used to hand it back and forth
+    /// until the hop limit); reaching the sea / a river (ground under the water level) ends it there. false = the rest
+    /// vanishes at the ground (booked as edgeDiscarded).
     public static bool Continue(LiquidVolume from, Vector3 edge, float volume, int hop, Vector3 origin, Vector3 prevAt)
     {
-        if (from == null || volume < 0.05f || hop > MaxRunoffHops || ZNetScene.instance == null || !ModSettings.PoolRunoff.Value) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Continue:405", 2d, $"TarPool.Continue: returns false (line 405) - inputs (from={from}, edge={edge}, volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})"); return false; }
+        if (from == null || volume < 0.05f || hop > MaxRunoffHops || ZNetScene.instance == null ||
+            !ModSettings.PoolRunoff.Value)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("TarPool.Continue:405", 2d,
+                    $"TarPool.Continue: returns false (line 789) - inputs (from={from}, edge={edge}, " +
+                    $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
+            }
+
+            return false;
+        }
+
         try
         {
-            var liquid = TarPits.LiquidOf(from);
-            var o = from.transform.position;
+            PumpLiquid liquid = TarPits.LiquidOf(from);
+            Vector3 o = from.transform.position;
             var dir = new Vector3(edge.x - o.x, 0f, edge.z - o.z);
-            if (dir.sqrMagnitude < 0.01f) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Continue:411", 2d, $"TarPool.Continue: returns false (line 411) - inputs (from={from}, edge={edge}, volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})"); return false; }
+            if (dir.sqrMagnitude < 0.01f)
+            {
+                if (RuleLog.IsOn())
+                {
+                    ModLog.Every("TarPool.Continue:411", 2d,
+                        $"TarPool.Continue: returns false (line 806) - inputs (from={from}, edge={edge}, " +
+                        $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
+                }
+
+                return false;
+            }
+
             dir.Normalize();
-            var into = edge + dir * 1.5f;                              // lands just beyond the edge
+            Vector3 into = edge + dir * 1.5f; // lands just beyond the edge
             string why;
-            if (!RunoffRules.Allowed(into, origin, prevAt, out why)) { ModLog.Verbose("TarPool: runoff " + why); return false; }
-            var target = FindVolume(into, liquid);
+            if (!RunoffRules.Allowed(into, origin, prevAt, out why))
+            {
+                ModLog.Verbose("TarPool: runoff " + why);
+                return false;
+            }
+
+            LiquidVolume target = FindVolume(into, liquid);
             if (target == null)
             {
-                var prefab = Get(liquid);
-                var plv = prefab != null ? prefab.GetComponentInChildren<LiquidVolume>(true) : null;
-                if (plv == null) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Continue:421", 2d, $"TarPool.Continue: returns false (line 421) - inputs (from={from}, edge={edge}, volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})"); return false; }
+                GameObject prefab = Get(liquid);
+                LiquidVolume plv = prefab != null ? prefab.GetComponentInChildren<LiquidVolume>(true) : null;
+                if (plv == null)
+                {
+                    if (RuleLog.IsOn())
+                    {
+                        ModLog.Every("TarPool.Continue:421", 2d,
+                            $"TarPool.Continue: returns false (line 832) - inputs (from={from}, edge={edge}, " +
+                            $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
+                    }
+
+                    return false;
+                }
+
                 float half = plv.m_width * plv.m_scale * 0.5f;
-                target = Spawn(edge + dir * Mathf.Max(3f, half - 4f), liquid);    // the new grid covers the edge point with 4 m to spare
-                RunoffCleanup.MarkRunoff(target);                                     // removed again if it keeps (almost) nothing
+                target = Spawn(edge + dir * Mathf.Max(3f, half - 4f),
+                    liquid); // the new grid covers the edge point with 4 m to spare
+                RunoffCleanup.MarkRunoff(target); // removed again if it keeps (almost) nothing
             }
-            if (target == null || target == from) { if (RuleLog.IsOn()) ModLog.Every("TarPool.Continue:426", 2d, $"TarPool.Continue: returns false (line 426) - inputs (from={from}, edge={edge}, volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})"); return false; }
-            ModLog.Verbose("TarPool: " + volume.ToString("0.00", CultureInfo.InvariantCulture) + " m3 continues from " + TarPoolDiagnostics.DescribeVolume(from) +
-                " into next pool " + TarPoolDiagnostics.DescribeVolume(target) + " (hop " + hop + ")");
+
+            if (target == null || target == from)
+            {
+                if (RuleLog.IsOn())
+                {
+                    ModLog.Every("TarPool.Continue:426", 2d,
+                        $"TarPool.Continue: returns false (line 850) - inputs (from={from}, edge={edge}, " +
+                        $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
+                }
+
+                return false;
+            }
+
+            ModLog.Verbose("TarPool: " + volume.ToString("0.00", CultureInfo.InvariantCulture) + " m3 continues from " +
+                           TarPoolDiagnostics.DescribeVolume(from) +
+                           " into next pool " + TarPoolDiagnostics.DescribeVolume(target) + " (hop " + hop + ")");
             TarPitDeposit.RequestDeposit(target, into, volume, hop, origin);
-            { if (RuleLog.IsOn()) ModLog.Every("TarPool.Continue:430", 2d, $"TarPool.Continue: returns true (line 430) - inputs (from={from}, edge={edge}, volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})"); return true; }
+            {
+                if (RuleLog.IsOn())
+                {
+                    ModLog.Every("TarPool.Continue:430", 2d,
+                        $"TarPool.Continue: returns true (line 865) - inputs (from={from}, edge={edge}, " +
+                        $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
+                }
+
+                return true;
+            }
         }
-        catch (System.Exception e) { ModLog.Warn("TarPool runoff failed: " + e.Message); return false; }
+        catch (Exception e)
+        {
+            ModLog.Warn("TarPool runoff failed: " + e.Message);
+            return false;
+        }
     }
 }

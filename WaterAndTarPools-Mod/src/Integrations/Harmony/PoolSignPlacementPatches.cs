@@ -1,17 +1,36 @@
-using DrainTarPit;
 using HarmonyLib;
+using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
-/// <summary>Harmony patches of the pool sign placement (MIGRATION_DECISIONS A5: every patch lives in Integrations/Harmony).</summary>
+/// <summary>
+///     Harmony patches of the pool sign placement (MIGRATION_DECISIONS A5: every patch lives in Integrations/Harmony).
+/// </summary>
 [HarmonyPatch(typeof(Player), "UpdatePlacementGhost")]
-static class Patch_PoolSignGhost
+internal static class Patch_PoolSignGhost
 {
-    static void Postfix(Player __instance) { PoolSignPlacement.Check(__instance); }
+    private static void Postfix(Player __instance)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("Patch_PoolSignGhost.Postfix", 2d, $"Patch_PoolSignGhost.Postfix(__instance={__instance})");
+        }
+
+        PoolSignPlacement.Check(__instance);
+    }
 }
 
 [HarmonyPatch(typeof(Player), "TryPlacePiece")]
-static class Patch_PoolSignPlace
+internal static class Patch_PoolSignPlace
 {
-    static void Prefix(Player __instance, Piece __0) { PoolSignPlacement.Tell(__instance, __0); }   // __0: the parameter's name is not checked
+    private static void Prefix(Player __instance, Piece __0)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("Patch_PoolSignPlace.Prefix", 2d,
+                $"Patch_PoolSignPlace.Prefix(__instance={__instance}, __0={__0})");
+        }
+
+        PoolSignPlacement.Tell(__instance, __0);
+    } // __0: the parameter's name is not checked
 }

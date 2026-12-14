@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using BepInEx;
 using KydlCore.Common;
@@ -6,8 +7,9 @@ using WaterAndTarPools.Core;
 namespace WaterAndTarPools;
 
 /// <summary>
-/// T-069: the files this mod keeps in the BepInEx config folder were named DrainTarPit.* while it was part of DrainTarPit. They are renamed
-/// once (only when the new name does not exist yet), so the saved water look, preferred sign style and personal pool styles stay.
+///     T-069: the files this mod keeps in the BepInEx config folder were named DrainTarPit.* while it was part of
+///     DrainTarPit. They are renamed once (only when the new name does not exist yet), so the saved water look,
+///     preferred sign style and personal pool styles stay.
 /// </summary>
 internal static class OldFiles
 {
@@ -22,17 +24,44 @@ internal static class OldFiles
         return n;
     }
 
-    static int Move(string oldName, string newName, bool folder)
+    private static int Move(string oldName, string newName, bool folder)
     {
         string from = Path.Combine(Paths.ConfigPath, oldName), to = Path.Combine(Paths.ConfigPath, newName);
         try
         {
-            if (folder ? !Directory.Exists(from) || Directory.Exists(to) : !File.Exists(from) || File.Exists(to)) { if (RuleLog.IsOn()) ModLog.Verbose($"OldFiles.Move: returns 0 (line 30) - inputs (oldName={oldName}, newName={newName}, folder={folder})"); return 0; }
-            if (folder) Directory.Move(from, to); else File.Move(from, to);
+            if (folder ? !Directory.Exists(from) || Directory.Exists(to) : !File.Exists(from) || File.Exists(to))
+            {
+                if (RuleLog.IsOn())
+                {
+                    ModLog.Verbose(
+                        $"OldFiles.Move: returns 0 (line 30) - inputs (oldName={oldName}, newName={newName}, " +
+                        $"folder={folder})");
+                }
+
+                return 0;
+            }
+
+            if (folder)
+            {
+                Directory.Move(from, to);
+            }
+            else
+            {
+                File.Move(from, to);
+            }
+
             ModLog.Info("OldFiles: " + oldName + " renamed to " + newName);
             return 1;
         }
-        catch (IOException e) { ModLog.Warn("OldFiles: " + oldName + " could not be renamed to " + newName + ": " + e.Message); return 0; }
-        catch (System.UnauthorizedAccessException e) { ModLog.Warn("OldFiles: no permission to rename " + oldName + ": " + e.Message); return 0; }
+        catch (IOException e)
+        {
+            ModLog.Warn("OldFiles: " + oldName + " could not be renamed to " + newName + ": " + e.Message);
+            return 0;
+        }
+        catch (UnauthorizedAccessException e)
+        {
+            ModLog.Warn("OldFiles: no permission to rename " + oldName + ": " + e.Message);
+            return 0;
+        }
     }
 }

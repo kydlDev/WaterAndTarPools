@@ -2,13 +2,20 @@ using System.Collections.Generic;
 
 namespace WaterAndTarPools;
 
-/// <summary>The player-facing English text of WaterAndTarPools (pool tab, sign menu, sign piece). Keys start with wtp_; registered with KydlCore.Common.Loc in Plugin.Awake.</summary>
+/// <summary>
+///     The player-facing English text of WaterAndTarPools (pool tab, sign menu, sign piece). Keys start with wtp_;
+///     registered with KydlCore.Common.Loc in Plugin.Awake.
+/// </summary>
 internal static class WtpText
 {
-    internal static readonly Dictionary<string, string> En = new Dictionary<string, string>
+    internal static readonly Dictionary<string, string> En = new()
     {
         { "wtp_piece_sign", "Pool sign" },
-        { "wtp_piece_sign_desc", "A sign post for a pool. Build it on a pool (or within 5 m of one): a pool the pump made or a tar pit. Give the pool a name (E). Named pools are listed in the Pools tab of the KY hub (F6)." },
+        {
+            "wtp_piece_sign_desc",
+            "A sign post for a pool. Build it on a pool (or within 5 m of one): a pool the pump made or a tar pit. " +
+            "Give the pool a name (E). Named pools are listed in the Pools tab of the KY hub (F6)."
+        },
         { "wtp_sign_edit", "Edit sign" },
         { "wtp_sign_need_pool", "A pool sign has to stand on a pool or within {0} m of one (pump pool or tar pit)" },
         { "wtp_sign_pool_none", "No pool within 5 m" },
@@ -32,7 +39,11 @@ internal static class WtpText
         { "wtp_ui_italic", "Italic" },
         { "wtp_ui_left", "Left" },
         { "wtp_ui_letters", "Letter colours" },
-        { "wtp_ui_letters_note", "Click letters to select them, then pick a colour below: the selected letters take it at once. Gradient runs from the text colour to the picked colour." },
+        {
+            "wtp_ui_letters_note",
+            "Click letters to select them, then pick a colour below: the selected letters take it at once. Gradient " +
+            "runs from the text colour to the picked colour."
+        },
         { "wtp_ui_letters_reset", "Every letter had its own colour - cleared, so the text colour shows" },
         { "wtp_ui_my_style", "My style" },
         { "wtp_ui_name", "Name" },
@@ -48,7 +59,10 @@ internal static class WtpText
         { "wtp_ui_pools_count", "{0} pool(s)" },
         { "wtp_ui_pools_loading", "Asking the server..." },
         { "wtp_ui_pools_none", "No pool has a named sign yet. Build a pool sign at a pool and name it (E)." },
-        { "wtp_ui_pools_note", "Pools with a named pool sign, anywhere in the world. Your style choice is only on your screen." },
+        {
+            "wtp_ui_pools_note",
+            "Pools with a named pool sign, anywhere in the world. Your style choice is only on your screen."
+        },
         { "wtp_ui_pools_title", "Pools" },
         { "wtp_ui_pref", "Preferred style" },
         { "wtp_ui_pref_failed", "Saving the preferred style failed (see the log)." },
@@ -82,8 +96,12 @@ internal static class WtpText
         { "wtp_ui_world_style", "World water style" },
         { "wtp_ui_world_style_admin_only", "Only a server admin can change this." },
         { "wtp_ui_world_style_all", "All pools" },
-        { "wtp_ui_world_style_note", "Every pool in this world shows this style for every player. A player's own choice for a pool (below) still wins on their screen. Not set: each player's config decides." },
+        {
+            "wtp_ui_world_style_note",
+            "Every pool in this world shows this style for every player. A player's own choice for a pool (below) " +
+            "still wins on their screen. Not set: each player's config decides."
+        },
         { "wtp_ui_col_position", "Position" },
-        { "wtp_ui_col_portal", "Closest portal" },
+        { "wtp_ui_col_portal", "Closest portal" }
     };
 }

@@ -1,116 +1,223 @@
+using System;
 using System.Collections.Generic;
-using DrainTarPit;
-using DrainTarPit.Drain;
 using KydlCore.Common;
 using TMPro;
 using UnityEngine;
-using WaterAndTarPools.Drain;
-using WaterAndTarPools.Ui;
-using WaterAndTarPools.Visuals;
 using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
 /// <summary>
-/// T-023 (user: "font (drop-down based on all fonts loaded into the game)"): the TextMeshPro fonts loaded in the game, by name, and putting a
-/// style's font / size on a sign's text. The list is made once per session (fonts the game loads later are picked up by Refresh).
+///     T-023 (user: "font (drop-down based on all fonts loaded into the game)"): the TextMeshPro fonts loaded in the
+///     game, by name, and putting a style's font / size on a sign's text. The list is made once per session (fonts the
+///     game loads later are picked up by Refresh).
 /// </summary>
 internal static class SignFonts
 {
-    static readonly Dictionary<string, TMP_FontAsset> ByName = new();
-    static readonly List<string> Names = new();
-    static int _reported;
+    private static readonly Dictionary<string, TMP_FontAsset> ByName = new();
+    private static readonly List<string> Names = new();
+    private static int _reported;
 
-    /// Every font name (sorted); "" (the sign's default font) is not in the list.
-    internal static IList<string> All()
-    {
-        if (RuleLog.IsOn()) ModLog.Every("SignFonts.All", 2d, $"SignFonts.All: cached names={Names.Count}");
-        if (Names.Count == 0) Refresh();
-        { var allResult = Names; if (RuleLog.IsOn()) ModLog.Every("SignFonts.All:29", 2d, $"SignFonts.All: returns {allResult} (line 29)"); return allResult; }
-    }
+    private static string _emoji;
+    private static bool _emojiChecked;
 
-    internal static int Refresh()
-    {
-        ByName.Clear(); Names.Clear();
-        foreach (var f in Resources.FindObjectsOfTypeAll<TMP_FontAsset>())
-        {
-            if (f == null || string.IsNullOrEmpty(f.name) || ByName.ContainsKey(f.name)) continue;
-            ByName[f.name] = f; Names.Add(f.name);
-        }
-        Names.Sort(System.StringComparer.OrdinalIgnoreCase);
-        ModLog.Verbose("SignFonts: " + Names.Count + " TextMeshPro font(s) loaded: " + string.Join(", ", Names));
-        if (_reported++ == 0) ReportEmoji();
-        { var refresh = Names.Count; if (RuleLog.IsOn()) ModLog.Every("SignFonts.Refresh:43", 2d, $"SignFonts.Refresh: returns {refresh} (line 43)"); return refresh; }
-    }
-
-    /// T-56R (user: "force emoji display font to be their normal font"): the game's emoji font. Registered with TextMeshPro so a
-    /// <font="..."> tag around each emoji (SignStyle.Render) finds it, whatever font the name uses. null = none loaded.
+    /// T-56R (user: "force emoji display font to be their normal font"): the game's emoji font. Registered with
+    /// TextMeshPro so a
+    /// <font="...">
+    ///     tag around each emoji (SignStyle.Render) finds it, whatever font the name uses. null = none loaded.
     internal static string EmojiFont
     {
         get
         {
-            if (_emojiChecked) return _emoji;
+            if (_emojiChecked)
+            {
+                return _emoji;
+            }
+
             _emojiChecked = true;
-            if (Names.Count == 0) Refresh();
-            foreach (var n in new[] { "NotoEmoji-Regular SDF", "NotoEmoji-Light SDF" })
+            if (Names.Count == 0)
+            {
+                Refresh();
+            }
+
+            foreach (string n in new[] { "NotoEmoji-Regular SDF", "NotoEmoji-Light SDF" })
             {
                 TMP_FontAsset f;
-                if (!ByName.TryGetValue(n, out f) || f == null) continue;
+                if (!ByName.TryGetValue(n, out f) || f == null)
+                {
+                    continue;
+                }
+
                 MaterialReferenceManager.AddFontAsset(f);
                 _emoji = n;
                 break;
             }
+
             ModLog.Verbose("SignFonts: emoji font for signs: " + (_emoji ?? "none found (emoji use the name's font)"));
             return _emoji;
         }
     }
-    static string _emoji;
-    static bool _emojiChecked;
 
-    /// Emoji on signs (user: "Valheim allows some emoji usage into signs"): what the game's TextMeshPro has for them, for the debug log.
-    static void ReportEmoji()
+    /// Every font name (sorted); "" (the sign's default font) is not in the list.
+    internal static IList<string> All()
     {
-        var sa = TMP_Settings.defaultSpriteAsset;
-        ModLog.Verbose("SignFonts: default sprite asset " + (sa != null ? "'" + sa.name + "' with " + (sa.spriteCharacterTable != null ? sa.spriteCharacterTable.Count : 0) + " sprite(s)" : "none") +
-            ", emoji fallback sprite assets " + (TMP_Settings.emojiFallbackTextAssets != null ? TMP_Settings.emojiFallbackTextAssets.Count : 0));
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignFonts.All", 2d, $"SignFonts.All: cached names={Names.Count}");
+        }
+
+        if (Names.Count == 0)
+        {
+            Refresh();
+        }
+
+        {
+            List<string> allResult = Names;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("SignFonts.All:29", 2d, $"SignFonts.All: returns {allResult} (line 29)");
+            }
+
+            return allResult;
+        }
     }
 
-    /// Puts the style's font and size on the text. `defFont` / `defMin` / `defMax` are the sign's own (kept from the prefab).
+    internal static int Refresh()
+    {
+        ByName.Clear();
+        Names.Clear();
+        foreach (TMP_FontAsset f in Resources.FindObjectsOfTypeAll<TMP_FontAsset>())
+        {
+            if (f == null || string.IsNullOrEmpty(f.name) || ByName.ContainsKey(f.name))
+            {
+                continue;
+            }
+
+            ByName[f.name] = f;
+            Names.Add(f.name);
+        }
+
+        Names.Sort(StringComparer.OrdinalIgnoreCase);
+        ModLog.Verbose("SignFonts: " + Names.Count + " TextMeshPro font(s) loaded: " + string.Join(", ", Names));
+        if (_reported++ == 0)
+        {
+            ReportEmoji();
+        }
+
+        {
+            int refresh = Names.Count;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("SignFonts.Refresh:43", 2d, $"SignFonts.Refresh: returns {refresh} (line 43)");
+            }
+
+            return refresh;
+        }
+    }
+
+    /// Emoji on signs (user: "Valheim allows some emoji usage into signs"): what the game's TextMeshPro has for them,
+    /// for the debug log.
+    private static void ReportEmoji()
+    {
+        TMP_SpriteAsset sa = TMP_Settings.defaultSpriteAsset;
+        ModLog.Verbose("SignFonts: default sprite asset " +
+                       (sa != null
+                           ? "'" + sa.name + "' with " +
+                             (sa.spriteCharacterTable != null ? sa.spriteCharacterTable.Count : 0) + " sprite(s)"
+                           : "none") +
+                       ", emoji fallback sprite assets " + (TMP_Settings.emojiFallbackTextAssets != null
+                           ? TMP_Settings.emojiFallbackTextAssets.Count
+                           : 0));
+    }
+
+    /// Puts the style's font and size on the text. `defFont` / `defMin` / `defMax` are the sign's own (kept from the
+    /// prefab).
     internal static string Apply(TMP_Text text, SignStyle style, TMP_FontAsset defFont, float defMin, float defMax)
     {
-        if (RuleLog.IsOn()) ModLog.Every("SignFonts.Apply", 2d, $"SignFonts.Apply(text={text}, style={style}, defFont={defFont}, defMin={defMin}, defMax={defMax})");
-        if (text == null) { if (RuleLog.IsOn()) ModLog.Every("SignFonts.Apply:82", 2d, $"SignFonts.Apply: returns \"no text object\" (line 82) - inputs (text={text}, style={style}, defFont={defFont}, defMin={defMin}, defMax={defMax})"); return "no text object"; }
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignFonts.Apply", 2d,
+                $"SignFonts.Apply(text={text}, style={style}, defFont={defFont}, defMin={defMin}, defMax={defMax})");
+        }
+
+        if (text == null)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("SignFonts.Apply:82", 2d,
+                    $"SignFonts.Apply: returns \"no text object\" (line 82) - inputs (text={text}, style={style}, " +
+                    $"defFont={defFont}, defMin={defMin}, defMax={defMax})");
+            }
+
+            return "no text object";
+        }
+
         TMP_FontAsset f = null;
         if (!string.IsNullOrEmpty(style.Font))
         {
-            if (!ByName.TryGetValue(style.Font, out f) || f == null) { Refresh(); ByName.TryGetValue(style.Font, out f); }
+            if (!ByName.TryGetValue(style.Font, out f) || f == null)
+            {
+                Refresh();
+                ByName.TryGetValue(style.Font, out f);
+            }
         }
+
         text.font = f != null ? f : defFont;
-        if (style.Size <= 0f) { text.enableAutoSizing = true; text.fontSizeMin = defMin; text.fontSizeMax = defMax; }
-        else { text.enableAutoSizing = false; text.fontSize = style.Size; }
+        if (style.Size <= 0f)
+        {
+            text.enableAutoSizing = true;
+            text.fontSizeMin = defMin;
+            text.fontSizeMax = defMax;
+        }
+        else
+        {
+            text.enableAutoSizing = false;
+            text.fontSize = style.Size;
+        }
+
         string face = NeutralFace(text);
-        return "font " + (f != null ? f.name : "default" + (string.IsNullOrEmpty(style.Font) ? "" : " ('" + style.Font + "' not loaded)")) +
+        return "font " + (f != null
+                   ? f.name
+                   : "default" + (string.IsNullOrEmpty(style.Font) ? "" : " ('" + style.Font + "' not loaded)")) +
                ", size " + (style.Size <= 0f ? "auto" : style.Size.ToString("0.0")) + ", " + face;
     }
 
-    /// T-56R2 (user: "colors are darker than it should be"): the game's sign text material has a dark ink face colour, and TextMeshPro
-    /// multiplies every letter colour with it (cream came out dark teal, red nearly black). Each pool sign gets its own material instance
-    /// (fontMaterial) with a white face colour and a white base colour, so the colours on the sign are the ones picked in the menu.
-    static string NeutralFace(TMP_Text text)
+    /// T-56R2 (user: "colors are darker than it should be"): the game's sign text material has a dark ink face colour,
+    /// and TextMeshPro multiplies every letter colour with it (cream came out dark teal, red nearly black). Each pool
+    /// sign gets its own material instance (fontMaterial) with a white face colour and a white base colour, so the
+    /// colours on the sign are the ones picked in the menu.
+    private static string NeutralFace(TMP_Text text)
     {
-        if (RuleLog.IsOn()) ModLog.Every("SignFonts.NeutralFace", 2d, $"SignFonts.NeutralFace(text={text})");
-        var m = text.fontMaterial;                                              // per-text instance (the shared font material is not touched)
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignFonts.NeutralFace", 2d, $"SignFonts.NeutralFace(text={text})");
+        }
+
+        Material m = text.fontMaterial; // per-text instance (the shared font material is not touched)
         string before = "?";
         if (m != null && m.HasProperty(ShaderUtilities.ID_FaceColor))
         {
             before = "#" + ColorUtility.ToHtmlStringRGBA(m.GetColor(ShaderUtilities.ID_FaceColor));
-            // T-59b (user: "a bit more brighter"): [Visuals] SignTextBrightness lifts the face colour above white (HDR), so the picked colours read brighter
+            // T-59b (user: "a bit more brighter"): [Visuals] SignTextBrightness lifts the face colour above white
+            // (HDR), so the picked colours read brighter
             float b = ModSettings.SignTextBrightness != null ? ModSettings.SignTextBrightness.Value : 1f;
             m.SetColor(ShaderUtilities.ID_FaceColor, new Color(b, b, b, 1f));
             before += " -> x" + b.ToString("0.00");
         }
+
         string baseBefore = "#" + ColorUtility.ToHtmlStringRGBA(text.color);
         text.color = Color.white;
-        { var neutralFace = "face colour " + before + ", base colour " + baseBefore + " -> white (material '" + (m != null ? m.name : "none") + "', shader '" + (m != null && m.shader != null ? m.shader.name : "?") + "')"; if (RuleLog.IsOn()) ModLog.Every("SignFonts.NeutralFace:114", 2d, $"SignFonts.NeutralFace: returns {neutralFace} (line 114)"); return neutralFace; }
+        {
+            string neutralFace = "face colour " + before + ", base colour " + baseBefore + " -> white (material '" +
+                                 (m != null ? m.name : "none") + "', shader '" +
+                                 (m != null && m.shader != null ? m.shader.name : "?") + "')";
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("SignFonts.NeutralFace:114", 2d,
+                    $"SignFonts.NeutralFace: returns {neutralFace} (line 114)");
+            }
+
+            return neutralFace;
+        }
     }
 }

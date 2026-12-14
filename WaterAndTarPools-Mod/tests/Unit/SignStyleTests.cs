@@ -3,14 +3,29 @@ using WaterAndTarPools.Signs;
 
 namespace WaterAndTarPools.Tests.Unit;
 
-/// <summary>T-023: the pool sign's text style (SignStyle): text form round trip, bad input, rich text, letters, gradient.</summary>
+/// <summary>
+///     T-023: the pool sign's text style (SignStyle): text form round trip, bad input, rich text, letters, gradient.
+/// </summary>
 [TestFixture]
 public class SignStyleTests
 {
-    static SignStyle Full()
+    private static SignStyle Full()
     {
-        var s = new SignStyle { Font = "Norse|Bold=x", Size = 4.5f, Bold = true, Italic = true, Underline = true, Strike = true, Upper = true, Align = 'r', Color = "#112233", Spacing = 7.5f };
-        s.Letters[0] = "#FF0000"; s.Letters[3] = "#00FF00";
+        var s = new SignStyle
+        {
+            Font = "Norse|Bold=x",
+            Size = 4.5f,
+            Bold = true,
+            Italic = true,
+            Underline = true,
+            Strike = true,
+            Upper = true,
+            Align = 'r',
+            Color = "#112233",
+            Spacing = 7.5f
+        };
+        s.Letters[0] = "#FF0000";
+        s.Letters[3] = "#00FF00";
         return s;
     }
 
@@ -27,6 +42,7 @@ public class SignStyleTests
             Assert.That(back.Font, Is.EqualTo("Norse|Bold=x"), "separators inside a value are escaped");
             Assert.That(back.Letters, Has.Count.EqualTo(2));
         }
+
         Assert.That(back.Letters[3], Is.EqualTo("#00FF00"));
     }
 
@@ -52,6 +68,7 @@ public class SignStyleTests
             Assert.That(s.Color, Is.EqualTo("#FFFFFF"));
             Assert.That(s.Letters, Has.Count.EqualTo(1));
         }
+
         using (Assert.EnterMultipleScope())
         {
             Assert.That(s.Letters[4], Is.EqualTo("#00FF00"), "#rgb short form is read");
@@ -126,7 +143,7 @@ public class SignStyleTests
     [Test]
     public void SplitLetters_EmojiIsOneLetter()
     {
-        var letters = SignStyle.SplitLetters("a\U0001F41Fb");          // a, fish emoji (two UTF-16 chars), b
+        List<string> letters = SignStyle.SplitLetters("a\U0001F41Fb"); // a, fish emoji (two UTF-16 chars), b
         Assert.That(letters, Has.Count.EqualTo(3));
         Assert.That(letters[1], Is.EqualTo("\U0001F41F"));
     }
@@ -185,9 +202,10 @@ public class SignStyleTests
     [Test]
     public void Clone_IsIndependent()
     {
-        var a = Full();
-        var b = a.Clone();
-        b.Letters[0] = "#FFFFFF"; b.Bold = false;
+        SignStyle a = Full();
+        SignStyle b = a.Clone();
+        b.Letters[0] = "#FFFFFF";
+        b.Bold = false;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(a.Letters[0], Is.EqualTo("#FF0000"));

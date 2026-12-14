@@ -1,14 +1,19 @@
-using System;
 using FsCheck;
 using WaterAndTarPools.Drain;
 
 namespace WaterAndTarPools.Tests.Unit;
 
-/// <summary>D-029: runoff goes on into the next pool only within 20 m of the pour point, never back towards it, and never into the sea.</summary>
+/// <summary>
+///     D-029: runoff goes on into the next pool only within 20 m of the pour point, never back towards it, and never
+///     into the sea.
+/// </summary>
 [TestFixture]
 public class RunoffMathTests
 {
-    static bool Decide(float into, float prev, bool sea, out string why) { return RunoffMath.Decide(into, prev, () => sea, out why); }
+    private static bool Decide(float into, float prev, bool sea, out string why)
+    {
+        return RunoffMath.Decide(into, prev, () => sea, out why);
+    }
 
     [Test]
     public void Allowed_WhenNearEnough_FartherThanBefore_AndNotTheSea()
@@ -49,7 +54,8 @@ public class RunoffMathTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Decide(5.25f, 5f, false, out why), Is.False, "within 0.25 m of the previous landing counts as flowing back");
+            Assert.That(Decide(5.25f, 5f, false, out why), Is.False,
+                "within 0.25 m of the previous landing counts as flowing back");
             Assert.That(why, Does.Contain("flow back"));
             Assert.That(Decide(5.26f, 5f, false, out why), Is.True);
         }
@@ -80,12 +86,24 @@ public class RunoffMathTests
     [Test]
     public void SeaCheck_IsOnlyAskedWhenTheCheapChecksPass()
     {
-        var asked = 0;
+        int asked = 0;
         string why;
 
-        RunoffMath.Decide(30f, 1f, () => { asked++; return false; }, out why);
-        RunoffMath.Decide(2f, 5f, () => { asked++; return false; }, out why);
-        RunoffMath.Decide(10f, 5f, () => { asked++; return false; }, out why);
+        RunoffMath.Decide(30f, 1f, () =>
+        {
+            asked++;
+            return false;
+        }, out why);
+        RunoffMath.Decide(2f, 5f, () =>
+        {
+            asked++;
+            return false;
+        }, out why);
+        RunoffMath.Decide(10f, 5f, () =>
+        {
+            asked++;
+            return false;
+        }, out why);
 
         Assert.That(asked, Is.EqualTo(1));
     }
@@ -101,13 +119,14 @@ public class RunoffMathTests
     [Test]
     public void Property_AllowedExactlyWhenAllThreeRulesPass()
     {
-        var dist = Gen.Choose(0, 400).Select(x => x / 10f);
-        Props.Check(Prop.ForAll(Arb.From(dist), Arb.From(dist), Arb.From(Gen.Elements(true, false)), (into, prev, sea) =>
-        {
-            string why;
-            var ok = Decide(into, prev, sea, out why);
-            var expected = into <= RunoffMath.MaxRunoffDistance && into > prev + RunoffMath.BackflowMargin && !sea;
-            return ok == expected && (ok == (why.Length == 0));
-        }));
+        Gen<float> dist = Gen.Choose(0, 400).Select(x => x / 10f);
+        Props.Check(Prop.ForAll(Arb.From(dist), Arb.From(dist), Arb.From(Gen.Elements(true, false)),
+            (into, prev, sea) =>
+            {
+                string why;
+                bool ok = Decide(into, prev, sea, out why);
+                bool expected = into <= RunoffMath.MaxRunoffDistance && into > prev + RunoffMath.BackflowMargin && !sea;
+                return ok == expected && ok == (why.Length == 0);
+            }));
     }
 }

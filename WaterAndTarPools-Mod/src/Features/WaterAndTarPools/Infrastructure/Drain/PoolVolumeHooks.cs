@@ -1,21 +1,20 @@
 using DrainTarPit;
-using DrainTarPit.Drain;
-using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;
+using WaterAndTarPools.Core;
 using WaterAndTarPools.Visuals;
 using static DrainTarPit.Drain.TarPits;
 using static WaterAndTarPools.Drain.PoolFilms;
 using static WaterAndTarPools.Drain.TarPitDeposit;
 using static WaterAndTarPools.Drain.TarPitStats;
 using static WaterAndTarPools.Drain.TarPitWalls;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
 /// <summary>
-/// T-069: what the pools do on every liquid volume, hooked into DrainTarPit's LiquidVolume patches (PoolHooks): the deposit RPC, deposits waiting
-/// for the grid, the ledger, runoff cleanup, the pump pool mesh, thin films; and the walls pass after the game rewrote the ground heights.
+///     T-069: what the pools do on every liquid volume, hooked into DrainTarPit's LiquidVolume patches (PoolHooks): the
+///     deposit RPC, deposits waiting for the grid, the ledger, runoff cleanup, the pump pool mesh, thin films; and the
+///     walls pass after the game rewrote the ground heights.
 /// </summary>
 internal static partial class PoolVolumeHooks
 {
@@ -26,24 +25,48 @@ internal static partial class PoolVolumeHooks
         PoolHooks.VolumeUpdate += Update;
         PoolHooks.VolumeDestroyed += Destroyed;
         int hooks = 3;
-        ModLog.Verbose($"PoolVolumeHooks.Install: deposit RPC, per-frame pool work and clean-up hooked into DrainTarPit, returns {hooks}");
+        ModLog.Verbose(
+            $"PoolVolumeHooks.Install: deposit RPC, per-frame pool work and clean-up hooked into DrainTarPit, " +
+            $"returns {hooks}");
         return hooks;
     }
 
-    static void Register(LiquidVolume vol, ZNetView nv)
+    private static void Register(LiquidVolume vol, ZNetView nv)
     {
         nv.Register<ZPackage>(RpcDeposit, (sender, pkg) => OnDepositRequest(vol, sender, pkg));
-        ModLog.Verbose("PoolVolumeHooks: deposit RPC registered on '" + vol.name + "' @ " + vol.transform.position.ToString("0"));
+        ModLog.Verbose("PoolVolumeHooks: deposit RPC registered on '" + vol.name + "' @ " +
+                       vol.transform.position.ToString("0"));
     }
 
-    static void Update(LiquidVolume v)
+    private static void Update(LiquidVolume v)
     {
-        if (RuleLog.IsOn()) ModLog.Every("PoolVolumeHooks.Update", 2d, $"PoolVolumeHooks.Update(v={v})");
-        if (PendingDeposits.Count > 0) FlushDeposits(v);
-        if (TarPitLedger.Books.Count > 0) TarPitLedger.Tick(v);
-        if (ZNetScene.instance != null) RunoffCleanup.Tick(v);
-        if (v.m_liquidType == LiquidType.Tar && IsPumpPool(v)) PoolMesh.MarkPumpPool(v);
-        float shedAt; ShedTimers.TryGetValue(v, out shedAt);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolVolumeHooks.Update", 2d, $"PoolVolumeHooks.Update(v={v})");
+        }
+
+        if (PendingDeposits.Count > 0)
+        {
+            FlushDeposits(v);
+        }
+
+        if (TarPitLedger.Books.Count > 0)
+        {
+            TarPitLedger.Tick(v);
+        }
+
+        if (ZNetScene.instance != null)
+        {
+            RunoffCleanup.Tick(v);
+        }
+
+        if (v.m_liquidType == LiquidType.Tar && IsPumpPool(v))
+        {
+            PoolMesh.MarkPumpPool(v);
+        }
+
+        float shedAt;
+        ShedTimers.TryGetValue(v, out shedAt);
         if (Time.time >= shedAt)
         {
             float dt = shedAt > 0f ? Mathf.Min(ShedInterval * 4f, Time.time - (shedAt - ShedInterval)) : ShedInterval;
@@ -52,11 +75,19 @@ internal static partial class PoolVolumeHooks
         }
     }
 
-    static void Destroyed(LiquidVolume v)
+    private static void Destroyed(LiquidVolume v)
     {
-        if (RuleLog.IsOn()) ModLog.Verbose($"PoolVolumeHooks.Destroyed(v={v})");
-        Memos.Remove(v); PendingDeposits.Remove(v); ShedTimers.Remove(v); Budgets.Remove(v);
-        TarPitLedger.Destroyed(v); RunoffCleanup.Forget(v); PoolMesh.Forget(v);
-    }
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolVolumeHooks.Destroyed(v={v})");
+        }
 
+        Memos.Remove(v);
+        PendingDeposits.Remove(v);
+        ShedTimers.Remove(v);
+        Budgets.Remove(v);
+        TarPitLedger.Destroyed(v);
+        RunoffCleanup.Forget(v);
+        PoolMesh.Forget(v);
+    }
 }

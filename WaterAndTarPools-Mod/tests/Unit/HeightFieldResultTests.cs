@@ -3,8 +3,9 @@ using WaterAndTarPools.Drain;
 namespace WaterAndTarPools.Tests.Unit;
 
 /// <summary>
-/// The plain data of a pour: what a new basin and a new fill result start with, and how the totals of a fill result add up
-/// (accounted = every place the liquid went, residual = poured - accounted, kept = what stays in the pool and around it).
+///     The plain data of a pour: what a new basin and a new fill result start with, and how the totals of a fill result
+///     add up (accounted = every place the liquid went, residual = poured - accounted, kept = what stays in the pool
+///     and around it).
 /// </summary>
 [TestFixture]
 public class HeightFieldResultTests
@@ -37,7 +38,14 @@ public class HeightFieldResultTests
     {
         var r = new HeightField.FillResult
         {
-            Retained = 1f, OtherBasins = 2f, Outside = 4f, ToEdge = 8f, RimRemoved = 16f, OverflowRemoved = 32f, Unplaced = 64f, Numeric = 128f
+            Retained = 1f,
+            OtherBasins = 2f,
+            Outside = 4f,
+            ToEdge = 8f,
+            RimRemoved = 16f,
+            OverflowRemoved = 32f,
+            Unplaced = 64f,
+            Numeric = 128f
         };
         Assert.That(r.Accounted, Is.EqualTo(255f), "each place counted once, with its own weight");
     }
@@ -52,7 +60,15 @@ public class HeightFieldResultTests
     [Test]
     public void FillResult_Kept_IsRetainedPlusOtherBasinsPlusOutside_NotTheRest()
     {
-        var r = new HeightField.FillResult { Retained = 1f, OtherBasins = 2f, Outside = 4f, ToEdge = 100f, RimRemoved = 200f, Unplaced = 400f };
+        var r = new HeightField.FillResult
+        {
+            Retained = 1f,
+            OtherBasins = 2f,
+            Outside = 4f,
+            ToEdge = 100f,
+            RimRemoved = 200f,
+            Unplaced = 400f
+        };
         Assert.That(r.Kept, Is.EqualTo(7f), "only the three places where the liquid stays");
     }
 }
