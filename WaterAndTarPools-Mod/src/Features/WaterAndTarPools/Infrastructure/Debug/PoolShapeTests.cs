@@ -21,8 +21,7 @@ namespace WaterAndTarPools.Debug;
 ///     Synthetic tests of the liquid rules (steps 8, 9, 13, 14, 15 of
 ///     _agent/DrainTarPit_Water_and_Tar_First_15_Steps.md). Each test spawns a fresh pump pool, forces known heights
 ///     (PoolShapes), pours through the real deposit path and checks the result against numbers known by construction:
-///     shape
-///     <name>
+///     shape <name>
 ///         [water|tar] [rim0|rim1] [strokes] one shape (PoolShapes.All) with [Drain] PoolRimDisappear off / on. walls
 ///         <open| thick| submerged| full| real>
 ///             the wall pass against synthetic pieces put into standing water (real = real colliders). suite all of
@@ -435,6 +434,10 @@ internal static class PoolShapeTests
                         block[y * stride + x] = top;
                     }
                 }
+            }
+            else
+            {
+                // nothing else to do for this case
             }
 
             tank.Block = block;

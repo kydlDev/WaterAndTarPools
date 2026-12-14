@@ -50,6 +50,11 @@ namespace WaterAndTarPools.Visuals;
     Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
 internal static class WaterLook
 {
+    private const int Number4 = 4;
+    private const int Number23 = 2;
+    private const int Number52 = 5;
+    private const int Number32 = 3;
+
     private const double Number2 = 2d;
     private const int Number5 = 5;
     private const int Number3 = 3;
@@ -161,7 +166,7 @@ internal static class WaterLook
 
     private static string[] BuiltInLines()
     {
-        var asm = Assembly.GetExecutingAssembly();
+        Assembly asm = typeof(Plugin).Assembly;
         using (Stream st = asm.GetManifestResourceStream(BuiltInResource))
         {
             if (st == null)
@@ -257,7 +262,8 @@ internal static class WaterLook
                         case "color":
                             if (p.Length >= 6 && m.HasProperty(p[1]))
                             {
-                                m.SetColor(p[1], new Color(Parse(p[Number22]), Parse(p[3]), Parse(p[4]), Parse(p[5])));
+                                m.SetColor(p[1],
+                                    new Color(Parse(p[Number22]), Parse(p[Number32]), Parse(p[4]), Parse(p[5])));
                                 applied++;
                             }
 
@@ -266,7 +272,7 @@ internal static class WaterLook
                             if (p.Length >= 6 && m.HasProperty(p[1]))
                             {
                                 m.SetVector(p[1],
-                                    new Vector4(Parse(p[Number22]), Parse(p[3]), Parse(p[4]), Parse(p[5])));
+                                    new Vector4(Parse(p[Number22]), Parse(p[3]), Parse(p[4]), Parse(p[Number52])));
                                 applied++;
                             }
 
@@ -274,8 +280,8 @@ internal static class WaterLook
                         case "tiling":
                             if (p.Length >= 6 && m.HasProperty(p[1]))
                             {
-                                m.SetTextureScale(p[1], new Vector2(Parse(p[2]), Parse(p[Number3])));
-                                m.SetTextureOffset(p[1], new Vector2(Parse(p[4]), Parse(p[Number5])));
+                                m.SetTextureScale(p[1], new Vector2(Parse(p[Number23]), Parse(p[Number3])));
+                                m.SetTextureOffset(p[1], new Vector2(Parse(p[Number4]), Parse(p[Number5])));
                                 applied++;
                             }
 

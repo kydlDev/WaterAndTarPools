@@ -65,6 +65,8 @@ namespace WaterAndTarPools.Drain;
     Justification = "Composition root of the feature; splitting would only move the same dependencies")]
 internal static partial class TarPool
 {
+    private const float Number4 = 4f;
+
     private const double Number2 = 2d;
     private const float Number3 = 3f;
     private const float Number0p01 = 0.01f;
@@ -892,7 +894,7 @@ internal static partial class TarPool
                 }
 
                 float half = plv.m_width * plv.m_scale * 0.5f;
-                target = Spawn(edge + dir * Mathf.Max(Number3, half - 4f),
+                target = Spawn(edge + dir * Mathf.Max(Number3, half - Number4),
                     liquid); // the new grid covers the edge point with 4 m to spare
                 RunoffCleanup.MarkRunoff(target); // removed again if it keeps (almost) nothing
             }

@@ -43,6 +43,9 @@ namespace WaterAndTarPools.Debug;
         "refactor")]
 internal static class MeshDump
 {
+    private const int Number9992 = 999;
+    private const float Number0p12 = 0.1f;
+
     private const double Number2 = 2d;
     private const int Number999 = 999;
     private const float Epsilon0p001 = 0.001f;
@@ -244,8 +247,8 @@ internal static class MeshDump
                     .Append(',').Append(gameY.ToString("0.000", Inv)).Append(',').Append(drawn.ToString("0.000", Inv))
                     .Append(',').Append(dc.ToString("0", Inv)).AppendLine();
                 written++;
-                map.Append(isWall ? '#' : d[i] >= 0.1f ? '~' : d[i] >= Epsilon0p001 ? '.' : ' ');
-                delta.Append(Mathf.Clamp(Mathf.RoundToInt(dc), -Number999, 999).ToString(Inv).PadLeft(5));
+                map.Append(isWall ? '#' : d[i] >= Number0p12 ? '~' : d[i] >= Epsilon0p001 ? '.' : ' ');
+                delta.Append(Mathf.Clamp(Mathf.RoundToInt(dc), -Number999, Number9992).ToString(Inv).PadLeft(5));
             }
 
             map.AppendLine();

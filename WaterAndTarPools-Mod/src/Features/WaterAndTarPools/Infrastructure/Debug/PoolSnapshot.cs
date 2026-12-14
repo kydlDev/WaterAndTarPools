@@ -240,6 +240,10 @@ internal static class PoolSnapshot
                 {
                     ring += d;
                 }
+                else
+                {
+                    // nothing else to do for this case
+                }
             }
 
             if (d > dm)

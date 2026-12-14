@@ -30,6 +30,8 @@ namespace WaterAndTarPools.Signs;
     Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
 internal static class PoolSignPiece
 {
+    private const float Number0p05 = 0.05f;
+
     private const float Number0p5 = 0.5f;
     private const int Number3 = 3;
     private const int Number8 = 8;
@@ -116,7 +118,7 @@ internal static class PoolSignPiece
     {
         Bounds b;
         int n = MeshBounds(prefab.transform, prefab.transform, out b);
-        if (n == 0 || b.extents.y < 0.05f || b.extents.y > Number0p6)
+        if (n == 0 || b.extents.y < Number0p05 || b.extents.y > Number0p6)
         {
             if (RuleLog.IsOn())
             {

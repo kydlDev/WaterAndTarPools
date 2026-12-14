@@ -37,6 +37,8 @@ namespace WaterAndTarPools.Drain;
         "refactor")]
 internal static class TarPitDeposit
 {
+    private const float Number1p01 = 1.01f;
+
     private const double Number2 = 2d;
     private const float Number0p01 = 0.01f;
     private const float Epsilon0p001 = 0.001f;
@@ -167,7 +169,7 @@ internal static class TarPitDeposit
             origin = at;
         }
 
-        volume = Mathf.Min(volume, DrainTarPit.ModSettings.VolumePerStroke.Value * 1.01f + Epsilon0p001);
+        volume = Mathf.Min(volume, DrainTarPit.ModSettings.VolumePerStroke.Value * Number1p01 + Epsilon0p001);
         if (!InGrid(v, ToGrid(v, at)))
         {
             ModLog.Verbose(who + at.ToString("0.0") + " is outside the grid");

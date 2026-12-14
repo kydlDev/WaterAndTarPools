@@ -31,6 +31,8 @@ namespace WaterAndTarPools.Drain;
         "refactor")]
 internal static partial class PoolJump
 {
+    private const float Number0p52 = 0.5f;
+
     private const double Number2 = 2d;
     private const float Number0p05 = 0.05f;
     private const float Epsilon0p0001 = 0.0001f;
@@ -147,7 +149,7 @@ internal static partial class PoolJump
         {
             float a = i * Mathf.PI * 0.25f;
             var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-            for (float r = Number0p5; r <= EdgeReach + 0.001f; r += 0.5f)
+            for (float r = Number0p5; r <= EdgeReach + 0.001f; r += Number0p52)
             {
                 LiquidVolume v2;
                 float depth, s;

@@ -42,6 +42,8 @@ namespace WaterAndTarPools.Drain;
         "refactor")]
 internal static partial class HeightField
 {
+    private const int Number42 = 4;
+
     private const double Number22 = 2d;
     private const int Number4 = 4;
     private const float Epsilon7 = 1e-7f;
@@ -242,9 +244,9 @@ internal static partial class HeightField
         if (h[cur] <= o.Buried)
         {
             int best = -1, bd = int.MaxValue, cx0 = cur % stride, cy0 = cur / stride;
-            for (int dy = -Number4; dy <= 4; dy++)
+            for (int dy = -Number4; dy <= Number42; dy++)
             {
-                for (int dx = -Number4; dx <= 4; dx++)
+                for (int dx = -Number4; dx <= Number42; dx++)
                 {
                     // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped
                     // sign visits the same cells in another order
@@ -561,6 +563,10 @@ internal static partial class HeightField
             }
 
             rem = 0f;
+        }
+        else
+        {
+            // nothing else to do for this case
         }
 
         p.Level = level;

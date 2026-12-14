@@ -38,6 +38,9 @@ namespace WaterAndTarPools.Signs;
         "refactor")]
 public sealed class SignStyle
 {
+    private const int Number23 = 2;
+    private const float Number20 = 20f;
+
     private const double Number2 = 2d;
     private const float Number100 = 100f;
     private const int Number3 = 3;
@@ -211,14 +214,30 @@ public sealed class SignStyle
 
             switch (key)
             {
-                case "font": s.Font = val; break;
-                case "size": s.Size = Num(val, 0f, problems, key); break;
-                case "b": s.Bold = val == "1"; break;
-                case "i": s.Italic = val == "1"; break;
-                case "u": s.Underline = val == "1"; break;
-                case "s": s.Strike = val == "1"; break;
-                case "up": s.Upper = val == "1"; break;
-                case "al": s.Align = val == "l" || val == "r" ? val[0] : 'c'; break;
+                case "font":
+                    s.Font = val;
+                    break;
+                case "size":
+                    s.Size = Num(val, 0f, problems, key);
+                    break;
+                case "b":
+                    s.Bold = val == "1";
+                    break;
+                case "i":
+                    s.Italic = val == "1";
+                    break;
+                case "u":
+                    s.Underline = val == "1";
+                    break;
+                case "s":
+                    s.Strike = val == "1";
+                    break;
+                case "up":
+                    s.Upper = val == "1";
+                    break;
+                case "al":
+                    s.Align = val == "l" || val == "r" ? val[0] : 'c';
+                    break;
                 case "col":
                     string hex = Hex(val);
                     if (hex != null)
@@ -231,9 +250,15 @@ public sealed class SignStyle
                     }
 
                     break;
-                case "sp": s.Spacing = Num(val, 0f, problems, key); break;
-                case "lc": ReadLetters(s, val, problems); break;
-                default: problems?.Add("unknown key '" + key + "'"); break;
+                case "sp":
+                    s.Spacing = Num(val, 0f, problems, key);
+                    break;
+                case "lc":
+                    ReadLetters(s, val, problems);
+                    break;
+                default:
+                    problems?.Add("unknown key '" + key + "'");
+                    break;
             }
         }
 
@@ -337,7 +362,7 @@ public sealed class SignStyle
         v = v.Trim().TrimStart('#');
         if (v.Length == 3)
         {
-            v = new string(new[] { v[0], v[0], v[1], v[1], v[Number22], v[2] });
+            v = new string(new[] { v[0], v[0], v[1], v[1], v[Number22], v[Number23] });
         }
 
         if (v.Length != 6)
@@ -389,7 +414,7 @@ public sealed class SignStyle
             Size = Math.Max(MinSize, Math.Min(MaxSize, Size));
         }
 
-        Spacing = Math.Max(-20f, Math.Min(Number50, Spacing));
+        Spacing = Math.Max(-Number20, Math.Min(Number50, Spacing));
         if (Align != 'l' && Align != 'r')
         {
             Align = 'c';
@@ -488,7 +513,7 @@ public sealed class SignStyle
             RuleLog.Verbose($"SignStyle.Channel(hex={hex}, k={k})");
         }
 
-        return Convert.ToInt32(hex.Substring(1 + k * Number22, 2), 16);
+        return Convert.ToInt32(hex.Substring(1 + k * Number22, Number23), 16);
     }
 
     private static string Mix(string a, string b, float t)

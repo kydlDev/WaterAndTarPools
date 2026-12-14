@@ -169,6 +169,10 @@ internal static class PoolFilms
                         // [Drain] PoolFilmEvaporates (default off) - it was bound but never read, so thin pools always
                         // evaporated
                     }
+                    else
+                    {
+                        // nothing else to do for this case
+                    }
                 }
             }
 

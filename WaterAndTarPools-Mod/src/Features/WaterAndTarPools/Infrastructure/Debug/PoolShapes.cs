@@ -42,6 +42,10 @@ namespace WaterAndTarPools.Debug;
         "refactor")]
 internal static class PoolShapes
 {
+    private const int Number22 = 2;
+    private const int Number5 = 5;
+    private const int Number4 = 4;
+
     private const double Number2 = 2d;
     private const int Number6 = 6;
     private const int Number3 = 3;
@@ -133,7 +137,7 @@ internal static class PoolShapes
 
                 break;
             case "island":
-                if (dx >= 4 && dx <= Number6 && ay <= 1)
+                if (dx >= Number4 && dx <= Number6 && ay <= 1)
                 {
                     float height4 = t.Top;
                     if (RuleLog.IsOn())
@@ -153,7 +157,7 @@ internal static class PoolShapes
 
                 return height5;
             case "inside":
-                if (inTank && dx >= Number3 && dx <= 5 && ay <= 1)
+                if (inTank && dx >= Number3 && dx <= Number5 && ay <= 1)
                 {
                     float height6 = t.Top;
                     if (RuleLog.IsOn())
@@ -165,7 +169,7 @@ internal static class PoolShapes
                     return height6;
                 }
 
-                if (inTank && dx >= -Number6 && dx <= -2 && ay <= 2)
+                if (inTank && dx >= -Number6 && dx <= -Number22 && ay <= 2)
                 {
                     float height7 = t.Floor + 0.2f;
                     if (RuleLog.IsOn())

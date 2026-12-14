@@ -251,6 +251,10 @@ internal static partial class PoolWater
                 m.SetFloat("_Metallic", 0f);
             }
         }
+        else
+        {
+            // nothing else to do for this case
+        }
 
         if (m == null)
         {

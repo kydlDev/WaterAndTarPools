@@ -37,6 +37,10 @@ namespace WaterAndTarPools.Debug;
         "refactor")]
 internal static class PoolTankTests
 {
+    private const float Number1002 = 100f;
+    private const float Number0p012 = 0.01f;
+    private const int Number3 = 3;
+
     private const float Epsilon0p001 = 0.001f;
     private const float Number0p01 = 0.01f;
     private const float Number100 = 100f;
@@ -266,7 +270,7 @@ internal static class PoolTankTests
             land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * Number12;
         }
 
-        radius = Mathf.Clamp(radius, 3, Number30);
+        radius = Mathf.Clamp(radius, Number3, Number30);
         var tank = new Tank { R = radius, Floor = -1f };
         tank.Top = tank.Floor + Mathf.Clamp(wallH, 1f, Number10);
         LiquidVolume v = TarPoolDebug.SpawnForTest(land);
@@ -304,7 +308,8 @@ internal static class PoolTankTests
         {
             yield return new WaitForSeconds(0.5f);
             st = Take(v, tank);
-            if (st.Valid && Mathf.Abs(st.CentreH - tank.Floor) < Number0p01 && Mathf.Abs(st.RingH - tank.Top) < 0.01f)
+            if (st.Valid && Mathf.Abs(st.CentreH - tank.Floor) < Number0p01 &&
+                Mathf.Abs(st.RingH - tank.Top) < Number0p012)
             {
                 break;
             }
@@ -382,9 +387,10 @@ internal static class PoolTankTests
         TarPitStats.Budget b = PoolDebug.BudgetFor(v);
         res.Summary = label + ": poured " + F2(r.Poured) + " m3 -> after the last stroke " + F2(endPour.Total) +
                       " in the pool (" + F2(kept * Number100) + " %), final " + F2(fin.Total) + " (" +
-                      F2(fin.Total / Mathf.Max(Number0p01, r.Poured) * 100f) + " %); " +
+                      F2(fin.Total / Mathf.Max(Number0p01, r.Poured) * Number1002) + " %); " +
                       "level rise " + F2(levelRise) + " m (expected " + F2(r.Poured / areaIn) + ", " +
-                      F2(levelRise / Mathf.Max(Epsilon0p001, r.Poured / areaIn) * 100f) + " %), final level rise " +
+                      F2(levelRise / Mathf.Max(Epsilon0p001, r.Poured / areaIn) * Number1002) +
+                      " %), final level rise " +
                       F2(fin.Level - (o.y + tank.Floor)) + ", max level rise " + F2(r.MaxLevel - (o.y + tank.Floor)) +
                       "; final: in tank " + F2(fin.TankIn) + ", on wall cells " + F2(fin.Ring) + ", elsewhere " +
                       F2(fin.Total - fin.TankIn - fin.Ring) + ", grid edge " + F2(fin.Border) + "; reloads " +

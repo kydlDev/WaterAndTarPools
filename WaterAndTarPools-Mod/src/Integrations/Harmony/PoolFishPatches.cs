@@ -124,6 +124,10 @@ internal static partial class PoolFish
                     {
                         st.Misses = 0;
                     }
+                    else
+                    {
+                        // nothing else to do for this case
+                    }
 
                     if (inPool != st.InPool)
                     {

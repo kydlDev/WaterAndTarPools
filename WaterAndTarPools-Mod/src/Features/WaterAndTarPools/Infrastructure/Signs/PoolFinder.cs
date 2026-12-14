@@ -34,6 +34,8 @@ namespace WaterAndTarPools.Signs;
         "refactor")]
 internal static class PoolFinder
 {
+    private const float Number0p012 = 0.01f;
+
     private const double Number2 = 2d;
     private const float Epsilon0p001 = 0.001f;
     private const float Number0p01 = 0.01f;
@@ -75,7 +77,7 @@ internal static class PoolFinder
                 continue;
             }
 
-            if (d < bestD - Number0p01 || (Mathf.Abs(d - bestD) <= 0.01f && depth > bestDepth))
+            if (d < bestD - Number0p01 || (Mathf.Abs(d - bestD) <= Number0p012 && depth > bestDepth))
             {
                 best = v;
                 bestD = d;

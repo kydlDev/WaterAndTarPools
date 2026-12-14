@@ -401,6 +401,10 @@ internal static class PoolRegistry
             ModLog.Warn("PoolRegistry: admin check not possible for peer " + sender +
                         " (peer or game method missing) - treated as not admin");
         }
+        else
+        {
+            // nothing else to do for this case
+        }
 
         ModLog.Verbose("PoolRegistry: peer " + sender + " (" + host + ") admin: " + admin);
         return admin == 1;

@@ -41,6 +41,8 @@ namespace WaterAndTarPools.Drain;
         "refactor")]
 internal static partial class PoolFish
 {
+    private const float Number9999 = 9999f;
+
     private const double Number2 = 2d;
     private const float Number3 = 3f;
     private const float Number20 = 20f;
@@ -394,7 +396,7 @@ internal static partial class PoolFish
             }
 
             float s = v.GetSurface(p);
-            if (s < -9999f || s > p.y + Number50)
+            if (s < -Number9999 || s > p.y + Number50)
             {
                 continue; // no surface here, or far above (a pool on a higher floor)
             }
@@ -412,6 +414,10 @@ internal static partial class PoolFish
                 jumpS = s;
                 jump = v;
             } // the fish is a little above this surface (a jump)
+            else
+            {
+                // nothing else to do for this case
+            }
         }
 
         if (best == null && jump != null)

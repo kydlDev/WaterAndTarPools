@@ -50,6 +50,8 @@ public interface ISignMenuHost
     Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
 public sealed class SignMenuView
 {
+    private const float Number20 = 20f;
+
     private const double Number2 = 2d;
     private const float Number0p85 = 0.85f;
     private const int Number22 = 2;
@@ -208,7 +210,8 @@ public sealed class SignMenuView
                 Style.Align = a[0];
                 Changed("align");
             })));
-        _content.Add(UiControls.Row(_host.T("wtp_ui_spacing"), UiControls.Slider(-20f, Number50, Style.Spacing, "0",
+        _content.Add(UiControls.Row(_host.T("wtp_ui_spacing"), UiControls.Slider(-Number20, Number50, Style.Spacing,
+            "0",
             v =>
             {
                 Style.Spacing = v;

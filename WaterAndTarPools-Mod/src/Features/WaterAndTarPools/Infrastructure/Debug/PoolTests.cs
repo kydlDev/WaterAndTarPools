@@ -57,6 +57,10 @@ namespace WaterAndTarPools.Debug;
         "refactor")]
 internal static class PoolTests
 {
+    private const int Number3 = 3;
+    private const int Number22 = 2;
+    private const int Number42 = 4;
+
     private const float Number6 = 6f;
     private const int Number2 = 2;
     private const int Number4 = 4;
@@ -157,22 +161,40 @@ internal static class PoolTests
 
         switch (sub)
         {
-            case "fields": Fields(); break;
-            case "rim": Rim(); break;
-            case "watch": Start(Watch(Arg(args, 1, Number60))); break;
-            case "pour": Start(Pour((int)Arg(args, 1, Number10), Arg(args, 2, DefaultPourInterval))); break;
+            case "fields":
+                Fields();
+                break;
+            case "rim":
+                Rim();
+                break;
+            case "watch":
+                Start(Watch(Arg(args, 1, Number60)));
+                break;
+            case "pour":
+                Start(Pour((int)Arg(args, 1, Number10), Arg(args, Number22, DefaultPourInterval)));
+                break;
             case "tank":
-                Start(TankTest((int)Arg(args, 1, 10f), Arg(args, 2, Number6), (int)Arg(args, 3, 8f),
-                    args.Length > Number4 && args[4].ToLowerInvariant() == "inject")); break;
-            case "matrix": Start(Matrix()); break;
+                Start(TankTest((int)Arg(args, 1, 10f), Arg(args, Number22, Number6), (int)Arg(args, 3, 8f),
+                    args.Length > Number4 && args[Number42].ToLowerInvariant() == "inject")); break;
+            case "matrix":
+                Start(Matrix());
+                break;
             case "shape":
                 Start(PoolShapeTests.ShapeTest(args.Length > 1 ? args[1].ToLowerInvariant() : "closed",
-                    args.Length > Number2 && args[2].ToLowerInvariant() == "tar" ? PumpLiquid.Tar : PumpLiquid.Water,
-                    args.Length > 3 && args[3].ToLowerInvariant() == "rim1", (int)Arg(args, 4, Number6)));
+                    args.Length > Number2 && args[Number22].ToLowerInvariant() == "tar"
+                        ? PumpLiquid.Tar
+                        : PumpLiquid.Water,
+                    args.Length > Number3 && args[3].ToLowerInvariant() == "rim1", (int)Arg(args, 4, Number6)));
                 break;
-            case "walls": Start(PoolShapeTests.WallsTest(args.Length > 1 ? args[1].ToLowerInvariant() : "open")); break;
-            case "suite": Start(PoolShapeTests.Suite()); break;
-            default: Say(Help); break;
+            case "walls":
+                Start(PoolShapeTests.WallsTest(args.Length > 1 ? args[1].ToLowerInvariant() : "open"));
+                break;
+            case "suite":
+                Start(PoolShapeTests.Suite());
+                break;
+            default:
+                Say(Help);
+                break;
         }
     }
 

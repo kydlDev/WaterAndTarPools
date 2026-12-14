@@ -56,6 +56,8 @@ namespace WaterAndTarPools.Visuals;
         "null means \"no value\" here and every caller tests for it; an empty array would hide the difference")]
 internal static partial class PoolMesh
 {
+    private const float Number0p12 = 0.1f;
+
     private const float Epsilon0p001 = 0.001f;
     private const float Number0p1 = 0.1f;
     private const double Number2 = 2d;
@@ -214,7 +216,7 @@ internal static partial class PoolMesh
         for (int i = 0; i < n; i++)
         {
             a[i] = d[i] >= DrawDepth
-                ? h[i] + (d[i] > Number0p1 ? d[i] : 0.1f)
+                ? h[i] + (d[i] > Number0p1 ? d[i] : Number0p12)
                 : inf; // the same surface height CalcVertex gives a wet point
         }
 

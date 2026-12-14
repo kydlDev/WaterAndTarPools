@@ -134,6 +134,10 @@ public class PatchTargetsTests
             {
                 t.Kind = Convert.ToInt32(arg.Value);
             }
+            else
+            {
+                // nothing else to do for this case
+            }
         }
 
         if (strings.Count == 1)
@@ -145,6 +149,10 @@ public class PatchTargetsTests
             t.Type = t.Type ?? new TypeReference("", strings[0], null, null);
             t.Method = strings[1];
         } // (string type, string method)
+        else
+        {
+            // nothing else to do for this case
+        }
 
         return t;
     }
