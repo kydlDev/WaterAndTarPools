@@ -40,7 +40,7 @@ namespace WaterAndTarPools.Drain;
         "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
         "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
         "refactor")]
-internal static class PoolDebug
+internal static partial class PoolDebug
 {
     private const int Number31 = 31;
     private const double Number2 = 2d;
@@ -503,76 +503,5 @@ internal static class PoolDebug
         }
 
         return BudgetOf(v);
-    }
-
-    /// The numbers that show a save / reload cycle of the pool: the revision the volume believes it has loaded
-    /// (m_lastDataRevision), the ZDO's own revision, and size + checksum of the depth data the game saved in the ZDO
-    /// (-1 when it cannot be read).
-    internal static void Revisions(LiquidVolume v, out long own, out long zdo, out int savedBytes, out int savedHash)
-    {
-        own = -1;
-        zdo = -1;
-        savedBytes = -1;
-        savedHash = 0;
-        try
-        {
-            if (FLastRev != null)
-            {
-                own = Convert.ToInt64(FLastRev.GetValue(v));
-            }
-
-            ZNetView nv = Nview(v);
-            if (nv == null || !nv.IsValid())
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolDebug.Revisions: returns (line 476) - inputs (v={v})");
-                }
-
-                return;
-            }
-
-            ZDO z = nv.GetZDO();
-            zdo = Convert.ToInt64(z.DataRevision);
-            if (FLiquidDataHash == null || MGetBytes == null)
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolDebug.Revisions: returns (line 488) - inputs (v={v})");
-                }
-
-                return;
-            }
-
-            byte[] bytes = MGetBytes.Invoke(z, new object[] { (int)FLiquidDataHash.GetValue(null), null }) as byte[];
-            if (bytes == null)
-            {
-                savedBytes = 0;
-                {
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Verbose($"PoolDebug.Revisions: returns (line 501) - inputs (v={v})");
-                    }
-
-                    return;
-                }
-            }
-
-            savedBytes = bytes.Length;
-            int h = 17;
-            for (int i = 0; i < bytes.Length; i++)
-            {
-                h = h * Number31 + bytes[i];
-            }
-
-            savedHash = h;
-        }
-        catch (Exception e)
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Warn("Revisions: " + e.Message);
-            }
-        }
     }
 }

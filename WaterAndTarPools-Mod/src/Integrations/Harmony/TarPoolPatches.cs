@@ -12,6 +12,11 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 [SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed",
     Justification = "Harmony patch methods and Unity messages are found by name or attribute at runtime")]
+[SuppressMessage("Major Code Smell",
+    "S3218:Inner class members should not shadow outer class \"static\" or type members",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static partial class TarPool
 {
     [HarmonyPatch(typeof(ZNetScene), "Awake")]

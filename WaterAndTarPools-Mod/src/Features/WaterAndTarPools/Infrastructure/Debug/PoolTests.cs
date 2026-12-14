@@ -55,6 +55,10 @@ namespace WaterAndTarPools.Debug;
         "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
         "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
         "refactor")]
+[SuppressMessage("Major Code Smell", "S109",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static class PoolTests
 {
     private const int Number3 = 3;

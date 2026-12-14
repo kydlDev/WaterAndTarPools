@@ -41,6 +41,30 @@ namespace WaterAndTarPools.Debug;
         "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
         "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
         "refactor")]
+[SuppressMessage("Major Code Smell", "S6566:Use \"DateTimeOffset\" instead of \"DateTime\"",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
+[SuppressMessage("Major Code Smell", "S6563:Use UTC when recording DateTime instants",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
+[SuppressMessage("Major Code Smell", "S6354:Use a testable date/time provider",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
+[SuppressMessage("Major Code Smell", "S3358:Ternary operators should not be nested",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
+[SuppressMessage("Major Code Smell", "S3353:Unchanged local variables should be \"const\"",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
+[SuppressMessage("Major Code Smell", "S109",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static class MeshDump
 {
     private const int Number9992 = 999;

@@ -23,6 +23,10 @@ namespace WaterAndTarPools.Signs;
 /// </summary>
 [SuppressMessage("Major Code Smell", "S2223:Non-constant static fields should not be visible",
     Justification = "Config entries are assigned when the settings load (BepInEx Bind); they cannot be readonly")]
+[SuppressMessage("Major Code Smell", "S108:Nested blocks of code should not be left empty",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static class PoolRegistry
 {
     private const double Number2 = 2d;

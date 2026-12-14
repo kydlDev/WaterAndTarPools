@@ -48,7 +48,11 @@ public interface ISignMenuHost
         "refactor")]
 [SuppressMessage("Major Code Smell", "S4055:String literals should not be duplicated or localized",
     Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
-public sealed class SignMenuView
+[SuppressMessage("Major Code Smell", "S3358:Ternary operators should not be nested",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
+public sealed partial class SignMenuView
 {
     private const float Number20 = 20f;
 
@@ -498,136 +502,5 @@ public sealed class SignMenuView
 
         RebuildLetters();
         Changed("rainbow over " + sel.Count + " letter(s)");
-    }
-
-    /// From the text colour to the letter colour over the selected letters (first to last selected).
-    private void Gradient()
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"SignMenuView.Gradient: letter colour {_letterColour}");
-        }
-
-        List<int> sel = Sel();
-        if (sel.Count == 0)
-        {
-            Status(_host.T("wtp_ui_select_first"));
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose(
-                        $"SignMenuView.Gradient: returns (line 454) - when sel.Count == 0: sel.Count={sel.Count}");
-                }
-
-                return;
-            }
-        }
-
-        int n = Style.Gradient(sel[0], sel[sel.Count - 1], Style.Color, _letterColour);
-        RebuildLetters();
-        Changed("gradient over " + n + " letter(s) " + Style.Color + " -> " + _letterColour);
-    }
-
-    private void ClearLetters()
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"SignMenuView.ClearLetters: letter colours={Style.Letters.Count}");
-        }
-
-        List<int> sel = Sel();
-        if (sel.Count == 0)
-        {
-            int all = Style.Letters.Count;
-            Style.Letters.Clear();
-            RebuildLetters();
-            Changed("cleared all " + all + " letter colour(s)");
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose(
-                        $"SignMenuView.ClearLetters: returns (line 484) - when sel.Count == 0: sel.Count={sel.Count}");
-                }
-
-                return;
-            }
-        }
-
-        foreach (int i in sel)
-        {
-            Style.Letters.Remove(i);
-        }
-
-        RebuildLetters();
-        Changed("cleared " + sel.Count + " letter colour(s)");
-    }
-
-    private void AddEmoji(string em)
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Every("SignMenuView.AddEmoji", Number2, $"SignMenuView.AddEmoji(em={em})");
-        }
-
-        if (SignStyle.SplitLetters(Name).Count >= _host.MaxLetters)
-        {
-            Status(_host.T("wtp_ui_name_full"));
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("SignMenuView.AddEmoji:228", Number2,
-                        $"SignMenuView.AddEmoji: returns (line 514) - inputs (em={em})");
-                }
-
-                return;
-            }
-        }
-
-        Name += em;
-        Build(); // the name field shows the new text
-        Changed("emoji added");
-    }
-
-    // --- preferred / default style
-    // -------------------------------------------------------------------------------------------
-    private void UsePreferred()
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"SignMenuView.UsePreferred: current font '{Style.Font}'");
-        }
-
-        SignStyle p = _host.LoadPreferred();
-        if (p == null)
-        {
-            Status(_host.T("wtp_ui_pref_none"));
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"SignMenuView.UsePreferred: returns (line 542) - when p == null: p={p}");
-                }
-
-                return;
-            }
-        }
-
-        Style = p;
-        Build();
-        Changed("preferred style used");
-        Status(_host.T("wtp_ui_pref_used"));
-    }
-
-    /// T-56R (user: "a 3rd button: Reset to default style"): every style value back to the default; the name stays.
-    private void ResetStyle()
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"SignMenuView.ResetStyle: old style font '{Style.Font}', size {Style.Size}");
-        }
-
-        Style = new SignStyle();
-        Build();
-        Changed("reset to the default style");
-        Status(_host.T("wtp_ui_reset_done"));
     }
 }

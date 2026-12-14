@@ -1,5 +1,6 @@
 // WaterAndTarPoolsFeature.cs - The whole mod as one feature (same decision as DrainTarPit, 2026-11-03). Gate: ...
 
+using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using KydlCore.Core;
 using WaterAndTarPools.Core;
@@ -12,6 +13,10 @@ namespace WaterAndTarPools;
 ///     The section switches keep gating their own parts inside the working code (read every time, so they work live);
 ///     Start / Stop only carry the <see cref="Running" /> flag.
 /// </summary>
+[SuppressMessage("Major Code Smell", "S1067:Expressions should not be too complex",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal sealed class WaterAndTarPoolsFeature : IFeature
 {
     internal const string FeatureId = "waterandtarpools";

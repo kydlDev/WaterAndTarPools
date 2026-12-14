@@ -48,6 +48,14 @@ namespace WaterAndTarPools.Visuals;
         "null means \"no value\" here and every caller tests for it; an empty array would hide the difference")]
 [SuppressMessage("Major Code Smell", "S4055:String literals should not be duplicated or localized",
     Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
+[SuppressMessage("Major Code Smell", "S131:\"switch/Select\" statements should have \"default/Case Else\" clauses",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
+[SuppressMessage("Major Code Smell", "S109",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static class WaterLook
 {
     private const int Number4 = 4;

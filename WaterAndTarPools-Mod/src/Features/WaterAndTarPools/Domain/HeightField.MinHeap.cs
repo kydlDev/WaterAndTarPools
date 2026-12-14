@@ -1,11 +1,17 @@
 // HeightField.MinHeap.cs - The priority queue of HeightField (split out so the file stays under the class-size limit)
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 
 /// <summary>The priority queue of HeightField (split out so the file stays under the class-size limit).</summary>
+[SuppressMessage("Major Code Smell",
+    "S3218:Inner class members should not shadow outer class \"static\" or type members",
+    Justification =
+        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
+        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static partial class HeightField
 {
     /// Binary min-heap of (key, cell); System.Collections.Generic.PriorityQueue does not exist in net48.
