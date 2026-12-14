@@ -10,20 +10,6 @@ namespace WaterAndTarPools.Drain;
 ///     Wall-cell helpers of the height field (split out of HeightField, release gate G04). Pure, no Unity or game
 ///     types: compiled into the unit tests too.
 /// </summary>
-[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
-    Justification =
-        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
-        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
-        "refactor")]
-[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
-    Justification =
-        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
-        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
-        "refactor")]
-[SuppressMessage("Major Code Smell", "S1067:Expressions should not be too complex",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static class HeightWalls
 {
     private const double Number2 = 2d;

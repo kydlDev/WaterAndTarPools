@@ -11,8 +11,6 @@ namespace WaterAndTarPools.Signs;
 ///     Harmony patches of the pool sign placement (MIGRATION_DECISIONS A5: every patch lives in Integrations/Harmony).
 /// </summary>
 [HarmonyPatch(typeof(Player), "UpdatePlacementGhost")]
-[SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed",
-    Justification = "Harmony patch methods and Unity messages are found by name or attribute at runtime")]
 internal static class Patch_PoolSignGhost
 {
     private const double Number22 = 2d;
@@ -30,8 +28,6 @@ internal static class Patch_PoolSignGhost
 }
 
 [HarmonyPatch(typeof(Player), "TryPlacePiece")]
-[SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed",
-    Justification = "Harmony patch methods and Unity messages are found by name or attribute at runtime")]
 internal static class Patch_PoolSignPlace
 {
     private const double Number2 = 2d;

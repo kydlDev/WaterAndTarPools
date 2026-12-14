@@ -22,40 +22,6 @@ namespace WaterAndTarPools.Visuals;
 ///     v | color NAME r g b a | vector NAME x y z w | tiling NAME sx sy ox oy | keyword NAME | queue N | depth v | #
 ///     comment
 /// </summary>
-[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
-    Justification =
-        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
-        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
-        "refactor")]
-[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
-    Justification =
-        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
-        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
-        "refactor")]
-[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
-    Justification =
-        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
-        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
-        "refactor")]
-[SuppressMessage("Major Code Smell",
-    "S134:Control flow statements \"if\", \"for\", \"while\", \"switch\" and \"try\" should not be nested too deeply",
-    Justification =
-        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
-        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
-        "refactor")]
-[SuppressMessage("Major Code Smell", "S1168:Empty arrays and collections should be returned instead of null",
-    Justification =
-        "null means \"no value\" here and every caller tests for it; an empty array would hide the difference")]
-[SuppressMessage("Major Code Smell", "S4055:String literals should not be duplicated or localized",
-    Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
-[SuppressMessage("Major Code Smell", "S131:\"switch/Select\" statements should have \"default/Case Else\" clauses",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
-[SuppressMessage("Major Code Smell", "S109",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static class WaterLook
 {
     private const int Number4 = 4;

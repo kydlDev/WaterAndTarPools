@@ -13,8 +13,6 @@ namespace WaterAndTarPools.Presentation.Hub.Registration;
 ///     What WaterAndTarPools declares to the KY hub (F6, MIGRATION_DECISIONS B11): its title, the Pools page (PoolMenu)
 ///     and the settings tab (every config entry).
 /// </summary>
-[SuppressMessage("Major Code Smell", "S4055:String literals should not be duplicated or localized",
-    Justification = "Log lines are developer text; player-facing text goes through KydlCore Loc (gate G22 checks it)")]
 internal static class HubTabs
 {
     internal const string SettingsId = "settings";

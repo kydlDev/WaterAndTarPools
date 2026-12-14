@@ -17,31 +17,6 @@ namespace WaterAndTarPools.Debug;
 
 /// Report file, console output and the small environment helpers (config line, crosshair, nearest pool) shared by the
 /// pool tests (PoolTests).
-[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
-    Justification =
-        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
-        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
-        "refactor")]
-[SuppressMessage("Major Code Smell", "S6566:Use \"DateTimeOffset\" instead of \"DateTime\"",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
-[SuppressMessage("Major Code Smell", "S6563:Use UTC when recording DateTime instants",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
-[SuppressMessage("Major Code Smell", "S6354:Use a testable date/time provider",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
-[SuppressMessage("Major Code Smell", "S3902:\"Assembly.GetExecutingAssembly\" should not be called",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
-[SuppressMessage("Major Code Smell", "S1067:Expressions should not be too complex",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static class PoolTestOut
 {
     private const int Number512 = 512;

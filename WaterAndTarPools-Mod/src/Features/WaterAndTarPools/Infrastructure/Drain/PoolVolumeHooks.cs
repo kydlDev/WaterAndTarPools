@@ -19,10 +19,6 @@ namespace WaterAndTarPools.Drain;
 ///     deposit RPC, deposits waiting for the grid, the ledger, runoff cleanup, the pump pool mesh, thin films; and the
 ///     walls pass after the game rewrote the ground heights.
 /// </summary>
-[SuppressMessage("Major Code Smell", "S3353:Unchanged local variables should be \"const\"",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static partial class PoolVolumeHooks
 {
     private const double Number2 = 2d;

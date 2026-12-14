@@ -38,27 +38,6 @@ namespace WaterAndTarPools.Debug;
 ///     PoolTankTests = tank / matrix; PoolShapeTests
 ///     + PoolShapes = shape / walls / suite; PoolProbe = rim / fields.
 /// </summary>
-[SuppressMessage("Major Code Smell", "S3776:Cognitive Complexity of methods should not be too high",
-    Justification =
-        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
-        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
-        "refactor")]
-[SuppressMessage("Major Code Smell", "S2223:Non-constant static fields should not be visible",
-    Justification = "Config entries are assigned when the settings load (BepInEx Bind); they cannot be readonly")]
-[SuppressMessage("Major Code Smell", "S1541:Methods and properties should not be too complex",
-    Justification =
-        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
-        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
-        "refactor")]
-[SuppressMessage("Major Code Smell", "S138:Functions should not have too many lines of code",
-    Justification =
-        "Legacy Unity/IK/FX code that only the TestLab and the game exercise; splitting it unverified risks a " +
-        "behaviour change right before the lab runs. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified " +
-        "refactor")]
-[SuppressMessage("Major Code Smell", "S109",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static class PoolTests
 {
     private const int Number3 = 3;

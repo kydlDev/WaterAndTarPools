@@ -18,8 +18,6 @@ namespace WaterAndTarPools.Signs;
 ///     the preferred-style file. While it is open the character does not move (UiInputLock). Escape, X, Cancel or
 ///     walking 6 m away close it without saving.
 /// </summary>
-[SuppressMessage("Major Code Smell", "S2696:Instance members should not write to \"static\" fields",
-    Justification = "The plugin instance sets its own static singleton once in Awake")]
 internal sealed class PoolSignMenu : ISignMenuHost
 {
     private const double Number2 = 2d;

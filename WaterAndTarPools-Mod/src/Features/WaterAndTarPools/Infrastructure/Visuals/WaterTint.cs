@@ -15,14 +15,6 @@ namespace WaterAndTarPools.Visuals;
 /// T-053 / T-054 (user: hose water and the nozzle stream stayed blue next to a red Ashlands pool): the one colour every
 /// water effect outside the pool uses (water in see-through hoses, the spurt, its splashes and puddle), taken from the
 /// pool water style in use. Game style = the fixed blue the effects always had.
-[SuppressMessage("Major Code Smell", "S3358:Ternary operators should not be nested",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
-[SuppressMessage("Major Code Smell", "S3353:Unchanged local variables should be \"const\"",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 internal static class WaterTint
 {
     private const double Number2 = 2d;

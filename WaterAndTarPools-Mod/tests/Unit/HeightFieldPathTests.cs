@@ -11,10 +11,6 @@ namespace WaterAndTarPools.Tests.Unit;
 ///     grid and the pool numbers. Same synthetic tanks as HeightFieldTests.
 /// </summary>
 [TestFixture]
-[SuppressMessage("Major Code Smell", "S3358:Ternary operators should not be nested",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 public class HeightFieldPathTests
 {
     private const int W = 40;

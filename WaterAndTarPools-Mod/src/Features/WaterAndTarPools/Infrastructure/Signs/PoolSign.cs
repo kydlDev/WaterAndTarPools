@@ -18,16 +18,6 @@ namespace WaterAndTarPools.Signs;
 ///     on / next to is the pool it names (looked up within PoolReach of the post). Replaces the game's Sign component
 ///     on the cloned prefab (PoolSignPiece).
 /// </summary>
-[SuppressMessage("Major Code Smell", "S3898:Value types should implement \"IEquatable<T>\"",
-    Justification = "Small value type used as a plain record; never compared or used as a key")]
-[SuppressMessage("Major Code Smell", "S2223:Non-constant static fields should not be visible",
-    Justification = "Config entries are assigned when the settings load (BepInEx Bind); they cannot be readonly")]
-[SuppressMessage("Major Code Smell", "S1200:Classes should not be coupled to too many other classes",
-    Justification = "Composition root of the feature; splitting would only move the same dependencies")]
-[SuppressMessage("Major Code Smell", "S3358:Ternary operators should not be nested",
-    Justification =
-        "Diagnostic or test-lab code written for readability as one expression; verified by the TestLab and covered " +
-        "by the tests. Listed in ALL_MODS_PLAN_1.2.4.md for a later verified refactor")]
 public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
 {
     private const double Number2 = 2d;
