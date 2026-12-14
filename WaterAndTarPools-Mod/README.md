@@ -46,7 +46,7 @@ Press **F6** to open the KY hub, the one menu of all KydlDev mods, and pick **Wa
 
 ## Requirements
 
-DrainTarPit, KydlCore 1.2.0 or newer (the F6 hub, the shared UI and the version check) and BepInEx. **Everyone on the server needs the mod, with the same version (the network check compares major, minor and patch).** English only.
+DrainTarPit, KydlCore 1.2.4 or newer (the F6 hub, the shared UI and the version check) and BepInEx. **Everyone on the server needs the mod, with the same version (the network check compares major, minor and patch).** English is built in; to translate it, see Translation below.
 
 ---
 
@@ -55,3 +55,7 @@ DrainTarPit, KydlCore 1.2.0 or newer (the F6 hub, the shared UI and the version 
 ## Get help and stay in touch
 Questions, bug reports, ideas or mod requests? Come say hi in the **KydlDev Discord**: **https://discord.gg/tX2CcTNC4W**
 Everyone is welcome, and it is the quickest way to reach me. Source code and issues: https://github.com/kydlDev
+
+## Translation
+
+WaterAndTarPools writes `config/WaterAndTarPools/translation/English.json` the first time the game starts (KydlCore 1.2.4). To play it in your language, copy that file to `German.json`, `French.json` or the name of your language, and translate the right-hand side of each line. A line you leave out stays English. KydlCore's page has the list of language names.

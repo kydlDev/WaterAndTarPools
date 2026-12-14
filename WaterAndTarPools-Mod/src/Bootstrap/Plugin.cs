@@ -24,14 +24,14 @@ namespace WaterAndTarPools;
 /// the jump boost - split out of DrainTarPit. Needs DrainTarPit (hard dependency): it hooks into DrainTarPit's pump through PoolHooks.
 /// </summary>
 [BepInPlugin(ModGuid, ModName, ModVersion)]
-[BepInDependency(KydlCore.Bootstrap.Plugin.ModGuid, "1.2.0")]
+[BepInDependency(KydlCore.Bootstrap.Plugin.ModGuid, "1.2.4")]
 [BepInDependency(DrainTarPit.Plugin.ModGuid, BepInDependency.DependencyFlags.HardDependency)]
 // Network check: ModSync.cs (KydlCore 1.2.0 KyNetwork, EveryoneMustHave - MIGRATION_PLAN part 0).
 public class Plugin : BaseUnityPlugin
 {
     public const string ModGuid = "com.kydldev.WaterAndTarPools";
     public const string ModName = "WaterAndTarPools";
-    public const string ModVersion = "2.0.2";
+    public const string ModVersion = "2.0.3";
     public const string BundleName = "waterandtarpools";
 
     internal static Plugin Instance;
