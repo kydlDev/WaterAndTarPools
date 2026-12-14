@@ -1,0 +1,187 @@
+// HeightField.Part3.cs - more members of HeightField (class split: no class over 500 lines)
+
+using System;
+using System.Collections.Generic;
+using System.Text;
+using WaterAndTarPools.Core;
+
+namespace WaterAndTarPools.Drain;
+
+internal static partial class HeightField
+{
+    /// Pours `volume` (cell units) at cell `start`. W-3 (rim switch off): the pool fills first - liquid that runs over
+    /// a lip into another dip of the same pool stays (even as a thin film); only liquid that runs over the RIM leaves,
+    /// and a thin film of it outside is not tracked. A gap in the ring is the lowest point of the rim, so the liquid
+    /// leaves through it before the pool is full. W-2 (switch on): an enclosed pool fills to its rim and the rest is
+    /// removed there. Not enclosed (a dent, a slope): the liquid just runs downhill.
+    internal static FillResult Fill(IList<float> d, IList<float> h, int w, int start, float volume, FillOptions o)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("FillResult.Fill", Number22,
+                $"FillResult.Fill(d={d}, h={h}, w={w}, start={start}, volume={volume}, o={o})");
+        }
+
+        var r = new FillResult { Poured = volume };
+        int stride = w + 1;
+        var path = new StringBuilder();
+        int cur = Math.Max(1, Math.Min(w - 1, start % stride)) + Math.Max(1, Math.Min(w - 1, start / stride)) * stride;
+        if (h[cur] <= o.Buried)
+        {
+            int best = -1, bd = int.MaxValue, cx0 = cur % stride, cy0 = cur / stride;
+            for (int dy = -Number4; dy <= Number42; dy++)
+            {
+                for (int dx = -Number4; dx <= Number42; dx++)
+                {
+                    // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped
+                    // sign visits the same cells in another order
+                    int x = cx0 + dx, y = cy0 + dy;
+                    if (x < 1 || y < 1 || x > w - 1 || y > w - 1)
+                    {
+                        continue;
+                    }
+
+                    int i = y * stride + x;
+                    if (h[i] > o.Buried && dx * dx + dy * dy < bd)
+                    {
+                        bd = dx * dx + dy * dy;
+                        best = i;
+                    }
+                }
+            }
+
+            if (best < 0)
+            {
+                r.Unplaced = volume;
+                r.Path = "no reachable cell near the landing point";
+                {
+                    FillResult fill = r;
+                    if (RuleLog.IsOn())
+                    {
+                        RuleLog.Every("FillResult.Fill:236", Number22, $"FillResult.Fill: returns {fill} (line 236)");
+                    }
+
+                    return fill;
+                }
+            }
+
+            cur = best;
+        }
+
+        r.Start = cur;
+        int low = Descend(d, h, w, cur, o.Buried);
+        Basin pool = FindBasin(d, h, w, low, o.Buried);
+        r.Pool = pool;
+        bool capAtRim = o.RimDisappear && pool.Enclosed;
+        path.Append("pool: floor ").Append(F(pool.Floor)).Append(", rim ")
+            .Append(float.IsInfinity(pool.Rim) ? "closed" : F(pool.Rim))
+            .Append(", ").Append(pool.Cells).Append(" cells, ")
+            .Append(pool.Enclosed ? "enclosed" : "not enclosed (just runs downhill)");
+
+        float left = volume;
+        bool outside = false;
+        for (int pass = 0; pass < MaxSpillPasses && left > Epsilon6; pass++)
+        {
+            float input = left;
+            Pass p = FloodPass(d, h, w, cur, o, ref left,
+                new FloodStep(pass > 0, outside, capAtRim && !outside ? pool.Rim : float.PositiveInfinity));
+            r.Passes++;
+            if (p.Thin > 0f)
+            {
+                r.OverflowRemoved += p.Thin;
+            }
+
+            if (outside)
+            {
+                r.Outside += p.Added;
+            }
+            else if (pass == 0)
+            {
+                r.Retained += p.Added;
+            }
+            else
+            {
+                r.OtherBasins += p.Added;
+            }
+
+            r.Unplaced += p.Clipped;
+            r.Numeric += p.Numeric;
+            r.RimRemoved += p.Capped;
+            if (p.EdgeLeft > 0f)
+            {
+                if (capAtRim && !outside)
+                {
+                    r.RimRemoved += p.EdgeLeft;
+                }
+                else
+                {
+                    r.ToEdge += p.EdgeLeft;
+                    r.EdgeCell = p.EdgeCell;
+                }
+            }
+
+            if (pass < Number8)
+            {
+                path.Append(" | basin ").Append(pass + 1).Append(outside ? " (outside the rim)" : "").Append(": ")
+                    .Append(p.Region).Append(" cells, level ").Append(F(p.Level));
+                if (p.Thin > 0f)
+                {
+                    path.Append(", thin film outside the rim, not tracked");
+                }
+
+                if (p.Capped > 0f)
+                {
+                    path.Append(", full to the rim (excess removed)");
+                }
+
+                if (p.EdgeLeft > 0f)
+                {
+                    path.Append(", leaves the grid at cell ").Append(p.EdgeCell);
+                }
+            }
+
+            if (p.Spill < 0)
+            {
+                break;
+            }
+
+            bool external = outside || pool.Inside == null || !pool.Inside[p.Spill];
+            if (pass < Number8)
+            {
+                path.Append(external ? ", runs over the RIM" : ", runs over an inner lip");
+            }
+
+            if (external && !outside)
+            {
+                r.RimCrossings++;
+                if (capAtRim)
+                {
+                    r.RimRemoved += left;
+                    left = 0f;
+                    break;
+                }
+
+                outside = true;
+            }
+
+            cur = p.Spill;
+        }
+
+        if (left > Epsilon6)
+        {
+            r.Unplaced += left;
+            path.Append(" | ").Append(F(left)).Append(" left after ").Append(r.Passes).Append(" basins");
+        }
+
+        r.Path = path.ToString();
+        {
+            FillResult fillResult = r;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("FillResult.Fill:356", Number22, $"FillResult.Fill: returns {fillResult} (line 356)");
+            }
+
+            return fillResult;
+        }
+    }
+}
