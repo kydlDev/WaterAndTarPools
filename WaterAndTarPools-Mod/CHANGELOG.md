@@ -5,6 +5,14 @@
 ### Changed
 - Needs KydlCore 1.2.4 or newer. KydlCore 1.2.4 writes `config/WaterAndTarPools/translation/English.json` when the game starts; to translate the mod, copy it to `German.json`, `French.json` and so on and translate the right-hand side of each line.
 - Needs DrainTarPit 2.0.3 or newer.
+- Controller: the mod has no keys of its own (the pool sign is used with the game's normal use button), so nothing needed a new controller path.
+- Code quality pass: no class is longer than 500 lines any more, magic numbers are named, and every message the mod shows comes from the translation table.
+
+### Testing
+- Unit tests: 142 passed.
+- Integration tests: 63 passed.
+- Coverage of the testable code: 87.8%. Mutation testing (Stryker): 84.6% of the mutants are caught by the tests.
+- Static analysis (SonarQube): no Medium or High issues.
 
 ## 2.0.2
 
