@@ -243,13 +243,25 @@ internal static partial class PoolMesh
 
         for (int y = 0; y < stride; y++)
         {
-            for (int x = 0; x < stride; x++)
-            {
-                int centre = rows ? x : y;
-                int from = centre - r < 0 ? 0 : centre - r, to = centre + r > w ? w : centre + r;
-                dst[y * stride + x] = WindowMin(src, stride, new KeyValuePair<int, int>(from, to),
-                    rows ? y : x, rows);
-            }
+            MinLine(new KeyValuePair<int, int>(w, r), src, dst, new KeyValuePair<int, int>(stride, y), rows);
+        }
+    }
+
+    /// One row `at.Value` of dst: the minimum of src within r cells (`wr` = (w, r)) along the rows or the columns.
+    private static void MinLine(KeyValuePair<int, int> wr, float[] src, float[] dst, KeyValuePair<int, int> at,
+        bool rows)
+    {
+        int stride = at.Key, y = at.Value;
+        for (int x = 0; x < stride; x++)
+        {
+            int centre = rows ? x : y;
+            int from = Mathf.Max(0, centre - wr.Value), to = Mathf.Min(wr.Key, centre + wr.Value);
+            dst[y * stride + x] = WindowMin(src, stride, new KeyValuePair<int, int>(from, to), rows ? y : x, rows);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.MinLine", Number2, $"PoolMesh.MinLine: y={y}, w={wr.Key}, r={wr.Value}");
         }
     }
 
