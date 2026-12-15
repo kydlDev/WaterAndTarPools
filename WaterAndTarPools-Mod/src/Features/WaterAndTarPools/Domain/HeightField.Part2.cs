@@ -49,14 +49,7 @@ internal static partial class HeightField
         st.InRegion[cur] = true;
         AddNeighbours(st, cur);
         st.Level = h[cur] + d[cur];
-        while (st.Rem > Epsilon7 && (st.Frontier.Count > 0 || st.EdgeF >= 0))
-        {
-            if (!FloodStepOnce(st, ref p, levelCap, o.Overflow))
-            {
-                break;
-            }
-        }
-
+        RunFlood(st, ref p, levelCap, o.Overflow);
         SettleEnd(st, ref p, levelCap);
         p.Level = st.Level;
         p.Region = st.Region.Count;
@@ -73,6 +66,21 @@ internal static partial class HeightField
         }
 
         return p;
+    }
+
+    private static void RunFlood(FloodState st, ref Pass p, float levelCap, bool overflow)
+    {
+        int steps = 0;
+        while (st.Rem > Epsilon7 && (st.Frontier.Count > 0 || st.EdgeF >= 0) &&
+               FloodStepOnce(st, ref p, levelCap, overflow))
+        {
+            steps++;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("Pass.RunFlood", Number22, $"Pass.RunFlood: steps={steps}, rem={st.Rem}, level={st.Level}");
+        }
     }
 
     /// Ends a flood pass: a thin film outside the rim is dropped (`thin`), else the depths are written.
