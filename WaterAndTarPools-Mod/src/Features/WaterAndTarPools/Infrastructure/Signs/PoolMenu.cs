@@ -128,6 +128,35 @@ internal static class PoolMenu
     {
         var page = new KyPage();
         List<PoolRegistry.Entry> pools = PoolRegistry.Received;
+        page.State = PageState(pools);
+        _shownVersion = PoolRegistry.Version;
+        AddWorldSection(page);
+        KySection list = page.Section(Loc.T("wtp_ui_pools"));
+        list.Value(Loc.T("wtp_ui_pools_count", pools.Count.ToString()), "");
+        list.Button(Loc.T("wtp_ui_refresh"), Refresh);
+        list.Note(Loc.T("wtp_ui_pools_note"));
+        if (pools.Count == 0)
+        {
+            list.Note(Loc.T(Waiting ? "wtp_ui_pools_loading" : "wtp_ui_pools_none"));
+        }
+        else
+        {
+            list.Table(
+                new[]
+                {
+                    Loc.T("wtp_ui_name"), Loc.T("wtp_ui_col_position"), Loc.T("wtp_ui_col_portal"),
+                    Loc.T("wtp_ui_my_style")
+                }, PoolRows(pools));
+        }
+
+        ModLog.Verbose("PoolMenu: page built (" + pools.Count + " pool(s), admin " + IsAdmin + ", world style '" +
+                       WorldStyle + "', waiting " + Waiting + ")");
+        return page;
+    }
+
+    /// What the page shows, as one string: when it changes the page is drawn again.
+    private static string PageState(List<PoolRegistry.Entry> pools)
+    {
         var state = new StringBuilder();
         state.Append(PoolRegistry.Version).Append('|').Append(WorldStyle).Append('|').Append(IsAdmin).Append('|')
             .Append(Waiting).Append('|').Append(pools.Count);
@@ -138,9 +167,16 @@ internal static class PoolMenu
                 .Append(mine.HasValue ? mine.Value.ToString() : "");
         }
 
-        page.State = state.ToString();
-        _shownVersion = PoolRegistry.Version;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMenu.PageState", Number2, $"PoolMenu.PageState: returns {state} ({pools.Count} pool(s))");
+        }
 
+        return state.ToString();
+    }
+
+    private static void AddWorldSection(KyPage page)
+    {
         KySection world = page.Section(Loc.T("wtp_ui_world_style"));
         if (IsAdmin)
         {
@@ -153,38 +189,15 @@ internal static class PoolMenu
             world.Note(Loc.T("wtp_ui_world_style_admin_only"));
         }
 
-        KySection list = page.Section(Loc.T("wtp_ui_pools"));
-        list.Value(Loc.T("wtp_ui_pools_count", pools.Count.ToString()), "");
-        list.Button(Loc.T("wtp_ui_refresh"), Refresh);
-        list.Note(Loc.T("wtp_ui_pools_note"));
-        if (Waiting && pools.Count == 0)
+        if (RuleLog.IsOn())
         {
-            list.Note(Loc.T("wtp_ui_pools_loading"));
-            {
-                KyPage build = page;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("PoolMenu.Build:151", Number2, $"PoolMenu.Build: returns {build} (line 151)");
-                }
-
-                return build;
-            }
+            ModLog.Every("PoolMenu.AddWorldSection", Number2,
+                $"PoolMenu.AddWorldSection: admin={IsAdmin}, style={WorldStyle}");
         }
+    }
 
-        if (pools.Count == 0)
-        {
-            list.Note(Loc.T("wtp_ui_pools_none"));
-            {
-                KyPage buildResult = page;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("PoolMenu.Build:165", Number2, $"PoolMenu.Build: returns {buildResult} (line 165)");
-                }
-
-                return buildResult;
-            }
-        }
-
+    private static List<KyCell[]> PoolRows(List<PoolRegistry.Entry> pools)
+    {
         var rows = new List<KyCell[]>();
         string def = Loc.T("wtp_ui_style_default", StyleName(DefaultStyle));
         foreach (PoolRegistry.Entry p in pools)
@@ -211,14 +224,12 @@ internal static class PoolMenu
             rows.Add(row.ToArray());
         }
 
-        list.Table(
-            new[]
-            {
-                Loc.T("wtp_ui_name"), Loc.T("wtp_ui_col_position"), Loc.T("wtp_ui_col_portal"), Loc.T("wtp_ui_my_style")
-            }, rows);
-        ModLog.Verbose("PoolMenu: page built (" + pools.Count + " pool(s), admin " + IsAdmin + ", world style '" +
-                       WorldStyle + "', waiting " + Waiting + ")");
-        return page;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMenu.PoolRows", Number2, $"PoolMenu.PoolRows: returns {rows.Count} row(s)");
+        }
+
+        return rows;
     }
 
     /// For the TestLab hook: builds the page once and describes it ("pools: N pool(s), M section(s), admin A").
