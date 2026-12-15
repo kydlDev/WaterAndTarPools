@@ -127,22 +127,11 @@ internal static class TarPitDeposit
         float volume = pkg.ReadSingle();
         int hop = pkg.ReadInt();
         Vector3 origin = pkg.ReadVector3();
-        string who = "Pit " + v.name + ": deposit request from " + sender + " (hop " + hop + ") refused, ";
-        if (float.IsNaN(volume) || float.IsInfinity(volume) || volume <= 0f)
+        string refusal = RequestRefusal(v, sender, new KeyValuePair<float, int>(volume, hop), at);
+        if (refusal != null)
         {
-            ModLog.Verbose(who + "bad volume " + volume);
-            return;
-        }
-
-        if (hop < 0 || hop > TarPool.MaxRunoffHops + 1)
-        {
-            ModLog.Verbose(who + "hop out of range");
-            return;
-        }
-
-        if (float.IsNaN(at.x) || float.IsNaN(at.y) || float.IsNaN(at.z))
-        {
-            ModLog.Verbose(who + "landing point is NaN");
+            ModLog.Verbose("Pit " + v.name + ": deposit request from " + sender + " (hop " + hop + ") refused, " +
+                           refusal);
             return;
         }
 
@@ -152,46 +141,111 @@ internal static class TarPitDeposit
         }
 
         volume = Mathf.Min(volume, DrainTarPit.ModSettings.VolumePerStroke.Value * Number1p01 + Epsilon0p001);
-        if (!InGrid(v, ToGrid(v, at)))
-        {
-            ModLog.Verbose(who + at.ToString("0.0") + " is outside the grid");
-            return;
-        }
-
-        bool local = ZDOMan.instance != null && sender == ZDOMan.GetSessionID();
-        if (!local)
-        {
-            ZNetPeer peer = ZNet.instance != null ? ZNet.instance.GetPeer(sender) : null;
-            float reach = DrainTarPit.ModSettings.MaxChainPieces.Value * 2.5f + 25f;
-            if (peer == null || (peer.m_refPos - at).sqrMagnitude > reach * reach)
-            {
-                ModLog.Verbose(who +
-                               (peer == null ? "unknown peer" : "sender farther than " + reach.ToString("0") + " m"));
-                return;
-            }
-        }
 
         // a pool that runs over into the next one sends its request in the same moment as the player's (and chains of
         // them in one frame): only the player's own pours are rate limited
+        bool allowed = hop != 0 || DepositThrottle.Allow(sender, Time.unscaledTime);
         if (hop == 0)
         {
-            bool allowed = DepositThrottle.Allow(sender, Time.unscaledTime);
             ModLog.Verbose("Pit " + v.name + ": deposit request, " + DepositThrottle.LastReason + " (" +
                            DepositThrottle.Count + " senders remembered)");
-            if (!allowed)
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("TarPitDeposit.OnDepositRequest:175", Number2,
-                        $"TarPitDeposit.OnDepositRequest: returns (line 175) - inputs (v={v}, sender={sender}, " +
-                        $"pkg={pkg})");
-                }
+        }
 
-                return;
+        if (!allowed)
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("TarPitDeposit.OnDepositRequest:175", Number2,
+                    $"TarPitDeposit.OnDepositRequest: returns, throttled (v={v}, sender={sender}, pkg={pkg})");
             }
+
+            return;
         }
 
         DepositLocal(v, at, volume, hop, origin);
+    }
+
+    /// Why a deposit request is refused (null = accepted); `vh` = volume and hop.
+    private static string RequestRefusal(LiquidVolume v, long sender, KeyValuePair<float, int> vh, Vector3 at)
+    {
+        float volume = vh.Key;
+        int hop = vh.Value;
+        string reason = null;
+        if (float.IsNaN(volume) || float.IsInfinity(volume) || volume <= 0f)
+        {
+            reason = "bad volume " + volume;
+        }
+        else if (hop < 0 || hop > TarPool.MaxRunoffHops + 1)
+        {
+            reason = "hop out of range";
+        }
+        else if (float.IsNaN(at.x) || float.IsNaN(at.y) || float.IsNaN(at.z))
+        {
+            reason = "landing point is NaN";
+        }
+        else if (!InGrid(v, ToGrid(v, at)))
+        {
+            reason = at.ToString("0.0") + " is outside the grid";
+        }
+        else if (!(ZDOMan.instance != null && sender == ZDOMan.GetSessionID()))
+        {
+            reason = PeerRefusal(sender, at);
+        }
+        else
+        {
+            reason = null; // our own machine: nothing more to check
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitDeposit.RequestRefusal: returns {reason ?? "accepted"} (sender={sender}, hop={hop})");
+        }
+
+        return reason;
+    }
+
+    private static string PeerRefusal(long sender, Vector3 at)
+    {
+        ZNetPeer peer = ZNet.instance != null ? ZNet.instance.GetPeer(sender) : null;
+        float reach = DrainTarPit.ModSettings.MaxChainPieces.Value * 2.5f + 25f;
+        string reason = null;
+        if (peer == null)
+        {
+            reason = "unknown peer";
+        }
+        else if ((peer.m_refPos - at).sqrMagnitude > reach * reach)
+        {
+            reason = "sender farther than " + reach.ToString("0") + " m";
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitDeposit.PeerRefusal: returns {reason ?? "ok"} (sender={sender}, reach={reach})");
+        }
+
+        return reason;
+    }
+
+    private sealed class DepositNumbers
+    {
+        internal readonly float Volume, C2, Kept, Runoff, RimRemoved, Overflow, Unplaced;
+        internal readonly int Hop;
+
+        internal DepositNumbers(HeightField.FillResult r, float c2, float volume, int hop)
+        {
+            Volume = volume;
+            C2 = c2;
+            Hop = hop;
+            Kept = r.Kept * c2;
+            Runoff = r.ToEdge * c2;
+            RimRemoved = r.RimRemoved * c2;
+            Overflow = r.OverflowRemoved * c2;
+            Unplaced = r.Unplaced * c2;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"DepositNumbers.DepositNumbers: kept={Kept}, runoff={Runoff}, volume={volume}, hop={hop}");
+            }
+        }
     }
 
     /// Runs on the owner. Raises the liquid in the basin around `at` by `volume` m3. Queued until the volume knows the
@@ -208,8 +262,7 @@ internal static class TarPitDeposit
             if (RuleLog.IsOn())
             {
                 ModLog.Every("Dep.DepositLocal:106", Number2,
-                    $"Dep.DepositLocal: returns (line 106) - inputs (v={v}, at={at}, volume={volume}, hop={hop}, " +
-                    $"origin={origin})");
+                    $"Dep.DepositLocal: returns, not the owner or nothing to pour (v={v}, volume={volume}, hop={hop})");
             }
 
             return;
@@ -224,16 +277,14 @@ internal static class TarPitDeposit
             }
 
             q.Add(new Dep { At = at, Origin = origin ?? at, Volume = volume, Hop = hop });
+            if (RuleLog.IsOn())
             {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("Dep.DepositLocal:112", Number2,
-                        $"Dep.DepositLocal: returns (line 112) - inputs (v={v}, at={at}, volume={volume}, hop={hop}, " +
-                        $"origin={origin})");
-                }
-
-                return;
+                ModLog.Every("Dep.DepositLocal:112", Number2,
+                    $"Dep.DepositLocal: returns, queued until the heights are ready (v={v}, volume={volume}, " +
+                    $"queued={q.Count})");
             }
+
+            return;
         }
 
         // Volume checkpoints (step 5) and the per-stroke accounting equation (step 6): every part of the stroke has
@@ -255,55 +306,88 @@ internal static class TarPitDeposit
             return;
         }
 
-        float c2 = v.m_scale * v.m_scale;
-        float kept = r.Kept * c2,
-            runoff = r.ToEdge * c2,
-            rimRemoved = r.RimRemoved * c2,
-            overflow = r.OverflowRemoved * c2,
-            unplaced = r.Unplaced * c2;
+        Settle(v, r, new DepositNumbers(r, v.m_scale * v.m_scale, volume, hop), new Vector3[] { at, origin ?? at },
+            new KeyValuePair<float, float>(before, after));
+    }
+
+    /// Books one finished deposit: continues the runoff, fills the budget and the ledger, writes the log lines.
+    /// `points` = landing point, origin; `ba` = volume before / after.
+    private static void Settle(LiquidVolume v, HeightField.FillResult r, DepositNumbers nb, Vector3[] points,
+        KeyValuePair<float, float> ba)
+    {
+        Vector3 at = points[0], origin = points[1];
         Vector3 runoffAt = r.EdgeCell >= 0 ? CellWorld(v, r.EdgeCell) : at;
-        bool continued = runoff > 0.05f && TarPool.Continue(v, runoffAt, runoff, hop + 1, origin ?? at, at);
-        float nextPool = continued ? runoff : 0f, edgeDiscarded = continued ? 0f : runoff;
-        Budget bg = BudgetOf(v);
-        bg.Poured += volume;
-        bg.Stayed += kept;
-        bg.Inner += r.OtherBasins * c2;
-        bg.OutsideRim += r.Outside * c2;
-        bg.Edge += runoff;
-        bg.Thin += overflow;
-        bg.RimRemoved += rimRemoved;
-        bg.Lost += unplaced;
-        if (kept > 0f)
+        bool continued = nb.Runoff > 0.05f && TarPool.Continue(v, runoffAt, nb.Runoff, nb.Hop + 1, origin, at);
+        float nextPool = continued ? nb.Runoff : 0f, edgeDiscarded = continued ? 0f : nb.Runoff;
+        UpdateBudget(BudgetOf(v), r, nb);
+        if (nb.Kept > 0f)
         {
             FDirty.SetValue(v, true);
             FNeedsSaving.SetValue(v, true);
             BoostFlow(v);
         } // the freshly poured liquid spreads out quickly
 
-        TarPitLedger.Checkpoint(v, "deposit", before, after,
-            "(poured " + volume.ToString("0.000") + " m3, hop " + hop + ")");
-        TarPitLedger.Stroke(v, new TarPitLedger.StrokeAmounts(hop, volume, c2, nextPool, edgeDiscarded, after - before),
-            r);
-        ModLog.Verbose("Pit " + v.name + ": " + kept.ToString("0.00") + " of " + volume.ToString("0.00") +
-                       " m3 stayed" +
-                       RunoffText(runoff, continued) +
-                       (rimRemoved > Number0p01 ? ", " + rimRemoved.ToString("0.00") + " m3 removed at the rim" : "") +
-                       (overflow > Number0p01
-                           ? ", " + overflow.ToString("0.00") + " m3 ran over the rim (not tracked)"
-                           : ""));
-        LastDeposit = Time.time.ToString("0") + "s: " + kept.ToString("0.00") + " of " + volume.ToString("0.00") +
-                      " m3 stayed (landing basin " + (r.Retained * c2).ToString("0.00") + ", inner dips " +
-                      (r.OtherBasins * c2).ToString("0.00") +
-                      ", outside the rim " + (r.Outside * c2).ToString("0.00") + "), " + runoff.ToString("0.00") +
-                      " m3 reached the grid edge, " + rimRemoved.ToString("0.00") + " m3 removed at the rim, " +
-                      overflow.ToString("0.00") +
-                      " m3 ran over the rim (thin, not tracked), " + unplaced.ToString("0.00") + " m3 unplaced (hop " +
-                      hop + ")";
+        TarPitLedger.Checkpoint(v, "deposit", ba.Key, ba.Value,
+            "(poured " + nb.Volume.ToString("0.000") + " m3, hop " + nb.Hop + ")");
+        TarPitLedger.Stroke(v,
+            new TarPitLedger.StrokeAmounts(nb.Hop, nb.Volume, nb.C2, nextPool, edgeDiscarded, ba.Value - ba.Key), r);
+        ModLog.Verbose("Pit " + v.name + ": " + nb.Kept.ToString("0.00") + " of " + nb.Volume.ToString("0.00") +
+                       " m3 stayed" + RunoffText(nb.Runoff, continued) + RimNote(nb) + OverflowNote(nb));
+        LastDeposit = Time.time.ToString("0") + "s: " + nb.Kept.ToString("0.00") + " of " +
+                      nb.Volume.ToString("0.00") + " m3 stayed (landing basin " + (r.Retained * nb.C2).ToString("0.00") +
+                      ", inner dips " + (r.OtherBasins * nb.C2).ToString("0.00") +
+                      ", outside the rim " + (r.Outside * nb.C2).ToString("0.00") + "), " +
+                      nb.Runoff.ToString("0.00") + " m3 reached the grid edge, " + nb.RimRemoved.ToString("0.00") +
+                      " m3 removed at the rim, " + nb.Overflow.ToString("0.00") +
+                      " m3 ran over the rim (thin, not tracked), " + nb.Unplaced.ToString("0.00") +
+                      " m3 unplaced (hop " + nb.Hop + ")";
         LastDiag = Diag;
         if (DrainTarPit.ModSettings.DebugLog.Value)
         {
             ModLog.Info("Pit " + v.name + " deposit: " + LastDeposit + " | " + Diag);
         }
+    }
+
+    private static void UpdateBudget(Budget bg, HeightField.FillResult r, DepositNumbers nb)
+    {
+        bg.Poured += nb.Volume;
+        bg.Stayed += nb.Kept;
+        bg.Inner += r.OtherBasins * nb.C2;
+        bg.OutsideRim += r.Outside * nb.C2;
+        bg.Edge += nb.Runoff;
+        bg.Thin += nb.Overflow;
+        bg.RimRemoved += nb.RimRemoved;
+        bg.Lost += nb.Unplaced;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitDeposit.UpdateBudget: poured={bg.Poured}, stayed={bg.Stayed}, lost={bg.Lost}");
+        }
+    }
+
+    private static string RimNote(DepositNumbers nb)
+    {
+        string note = nb.RimRemoved > Number0p01
+            ? ", " + nb.RimRemoved.ToString("0.00") + " m3 removed at the rim"
+            : "";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitDeposit.RimNote: returns '{note}' (rimRemoved={nb.RimRemoved})");
+        }
+
+        return note;
+    }
+
+    private static string OverflowNote(DepositNumbers nb)
+    {
+        string note = nb.Overflow > Number0p01
+            ? ", " + nb.Overflow.ToString("0.00") + " m3 ran over the rim (not tracked)"
+            : "";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitDeposit.OverflowNote: returns '{note}' (overflow={nb.Overflow})");
+        }
+
+        return note;
     }
 
     internal static void FlushDeposits(LiquidVolume v)
