@@ -181,35 +181,16 @@ internal static partial class PoolTankTests
 
         LiquidVolume v = c.V;
         Tank tank = c.T;
-        float t0 = Time.time;
-        while (!PoolDebug.Ready(v) && Time.time < t0 + Number15 && !Cancel)
+        c.Label = label;
+        IEnumerator settle = TankSettle(c);
+        while (settle.MoveNext())
         {
-            yield return null;
+            yield return settle.Current;
         }
 
-        if (!PoolDebug.Ready(v))
+        if (c.Failure != null)
         {
-            res.Summary = label + ": FAILED - the pool never got its ground heights";
-            DiscardTank(v);
-            yield break;
-        }
-
-        t0 = Time.time;
-        Snap st = null;
-        while (Time.time < t0 + Number6 && !Cancel)
-        {
-            yield return new WaitForSeconds(0.5f);
-            st = Take(v, tank);
-            if (HeightsWithin(st, tank, new KeyValuePair<float, float>(Number0p01, Number0p012)))
-            {
-                break;
-            }
-        }
-
-        string failure = HeightsFailure(label, st, c);
-        if (failure != null)
-        {
-            res.Summary = failure;
+            res.Summary = c.Failure;
             Out("TANK RESULT " + res.Summary);
             DiscardTank(v);
             yield break;
@@ -217,30 +198,13 @@ internal static partial class PoolTankTests
 
         var r = new Obs { Label = "T", V = v, Tank = tank, T0 = Time.time };
         Sample(r);
-        float next = Time.time;
-        int done = 0;
-        while (done < strokes && !Cancel)
+        IEnumerator pour = TankPour(c, r, new KeyValuePair<int, bool>(strokes, inject));
+        while (pour.MoveNext())
         {
-            if (Time.time >= next)
-            {
-                TankStroke(c, r, inject);
-                done++;
-                next = Time.time + DefaultPourInterval;
-            }
-
-            Sample(r);
-            yield return new WaitForSeconds(SampleSeconds);
+            yield return pour.Current;
         }
 
-        Snap endPour = Sample(r);
-        float tEnd = Time.time;
-        while (Time.time < tEnd + HoldAfterPour && !Cancel)
-        {
-            Sample(r);
-            yield return new WaitForSeconds(SampleSeconds);
-        }
-
-        res.Summary = TankSummary(label, c, r, endPour);
+        res.Summary = TankSummary(label, c, r, c.EndPour);
         Out("TANK RESULT " + res.Summary);
         DiscardTank(v);
     }
