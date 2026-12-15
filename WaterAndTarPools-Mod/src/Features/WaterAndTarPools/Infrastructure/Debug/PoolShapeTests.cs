@@ -262,7 +262,8 @@ internal static partial class PoolShapeTests
             if (basin)
             {
                 float want = Mathf.Min(P, cap);
-                if (Mathf.Abs(inTank - want) > Mathf.Max(Number0p5, 0.05f * cap))
+                const float tolerance = 0.05f;
+                if (Mathf.Abs(inTank - want) > Mathf.Max(Number0p5, tolerance * cap))
                 {
                     why.Add("in tank " + F2(inTank) + " m3, want " + F2(want));
                 }
