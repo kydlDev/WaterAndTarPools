@@ -18,6 +18,90 @@ internal static class PoolObserver
 {
     private const float DropEvent = 0.3f; // m3 lost between two samples without a pour = an event worth a line
 
+    private static void NoteRevisions(Obs r, StringBuilder ev)
+    {
+        long own, zdo;
+        int bytes, hash;
+        PoolDebug.Revisions(r.V, out own, out zdo, out bytes, out hash);
+        if (r.PrevOwn != long.MinValue)
+        {
+            if (own != r.PrevOwn)
+            {
+                ev.Append(" EVT game-rev ").Append(r.PrevOwn).Append("->").Append(own);
+                r.Reloads++;
+            }
+
+            if (zdo != r.PrevZdo)
+            {
+                ev.Append(" EVT zdo-rev ").Append(r.PrevZdo).Append("->").Append(zdo);
+            }
+
+            if (bytes != r.PrevBytes || hash != r.PrevHash)
+            {
+                ev.Append(" EVT saved-data ").Append(r.PrevBytes).Append("B->").Append(bytes).Append("B");
+                r.Saves++;
+            }
+        }
+
+        r.PrevOwn = own;
+        r.PrevZdo = zdo;
+        r.PrevBytes = bytes;
+        r.PrevHash = hash;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Obs.NoteRevisions: game-rev={own}, zdo-rev={zdo}, bytes={bytes}, reloads={r.Reloads}");
+        }
+    }
+
+    private static void NoteDrop(Obs r, Snap s, StringBuilder ev)
+    {
+        bool drop = r.Last != null && r.Last.Valid && r.Poured <= r.PouredAtLast && s.Total - r.Last.Total < -DropEvent;
+        if (drop)
+        {
+            r.Drops++;
+            ev.Append(" EVT DROP ").Append(F2(s.Total - r.Last.Total)).Append(" m3 without a pour");
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Obs.NoteDrop: drop={drop}, total={s.Total}, drops={r.Drops}");
+        }
+    }
+
+    private static void AppendBody(StringBuilder sb, Obs r, Snap s)
+    {
+        sb.Append(" snapshot=").Append(s.State).Append(" total=").Append(F2(s.Total)).Append(" level=")
+            .Append(F(s.Level));
+        if (!float.IsNaN(r.Expected))
+        {
+            sb.Append(" exp=").Append(F(r.Expected));
+        }
+
+        sb.Append(" basin=").Append(F2(s.Inside)).Append(" elsewhere=").Append(F2(s.Outside)).Append(" gridedge=")
+            .Append(F2(s.Border));
+        if (r.Tank != null)
+        {
+            sb.Append(" tankIn=").Append(F2(s.TankIn)).Append(" onWalls=").Append(F2(s.Ring));
+        }
+
+        sb.Append(" cells=").Append(s.Region).Append(" spread=").Append(F(s.Spread)).Append(" spill4=")
+            .Append(F(s.Spill4)).Append(" spill8=").Append(F(s.Spill8))
+            .Append(" wet=").Append(s.Wet).Append(" walls=").Append(s.Walls).Append(" grid=").Append(s.Width)
+            .Append("x").Append(s.Width)
+            .Append(" cell=").Append(F(s.CellScale)).Append(" depthCells=").Append(s.DepthCount).Append(" heightCells=")
+            .Append(s.HeightCount);
+        if (r.Tank == null)
+        {
+            sb.Append(" allWaterPools=")
+                .Append(F2(AllWater())); // step 10: the observed pool against the sum over every loaded water pool
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Obs.AppendBody: line is {sb.Length} chars (state={s.State}, total={s.Total})");
+        }
+    }
+
     internal static Snap Sample(Obs r)
     {
         if (RuleLog.IsOn())
@@ -54,71 +138,15 @@ internal static class PoolObserver
             }
         }
 
-        long own, zdo;
-        int bytes, hash;
-        PoolDebug.Revisions(r.V, out own, out zdo, out bytes, out hash);
         var ev = new StringBuilder();
-        if (r.PrevOwn != long.MinValue)
-        {
-            if (own != r.PrevOwn)
-            {
-                ev.Append(" EVT game-rev ").Append(r.PrevOwn).Append("->").Append(own);
-                r.Reloads++;
-            }
-
-            if (zdo != r.PrevZdo)
-            {
-                ev.Append(" EVT zdo-rev ").Append(r.PrevZdo).Append("->").Append(zdo);
-            }
-
-            if (bytes != r.PrevBytes || hash != r.PrevHash)
-            {
-                ev.Append(" EVT saved-data ").Append(r.PrevBytes).Append("B->").Append(bytes).Append("B");
-                r.Saves++;
-            }
-        }
-
-        r.PrevOwn = own;
-        r.PrevZdo = zdo;
-        r.PrevBytes = bytes;
-        r.PrevHash = hash;
-        if (r.Last != null && r.Last.Valid && r.Poured <= r.PouredAtLast && s.Total - r.Last.Total < -DropEvent)
-        {
-            r.Drops++;
-            ev.Append(" EVT DROP ").Append(F2(s.Total - r.Last.Total)).Append(" m3 without a pour");
-        }
-
+        NoteRevisions(r, ev);
+        NoteDrop(r, s, ev);
         if (s.Level > r.MaxLevel)
         {
             r.MaxLevel = s.Level;
         }
 
-        sb.Append(" snapshot=").Append(s.State).Append(" total=").Append(F2(s.Total)).Append(" level=")
-            .Append(F(s.Level));
-        if (!float.IsNaN(r.Expected))
-        {
-            sb.Append(" exp=").Append(F(r.Expected));
-        }
-
-        sb.Append(" basin=").Append(F2(s.Inside)).Append(" elsewhere=").Append(F2(s.Outside)).Append(" gridedge=")
-            .Append(F2(s.Border));
-        if (r.Tank != null)
-        {
-            sb.Append(" tankIn=").Append(F2(s.TankIn)).Append(" onWalls=").Append(F2(s.Ring));
-        }
-
-        sb.Append(" cells=").Append(s.Region).Append(" spread=").Append(F(s.Spread)).Append(" spill4=")
-            .Append(F(s.Spill4)).Append(" spill8=").Append(F(s.Spill8))
-            .Append(" wet=").Append(s.Wet).Append(" walls=").Append(s.Walls).Append(" grid=").Append(s.Width)
-            .Append("x").Append(s.Width)
-            .Append(" cell=").Append(F(s.CellScale)).Append(" depthCells=").Append(s.DepthCount).Append(" heightCells=")
-            .Append(s.HeightCount);
-        if (r.Tank == null)
-        {
-            sb.Append(" allWaterPools=")
-                .Append(F2(AllWater())); // step 10: the observed pool against the sum over every loaded water pool
-        }
-
+        AppendBody(sb, r, s);
         sb.Append(ev);
         Out(sb.ToString());
         r.Last = s;
