@@ -19,6 +19,7 @@ namespace WaterAndTarPools.Signs;
 internal static class PoolSignPlacement
 {
     private const int Number2 = 2;
+    private const int ReasonNoPool = 1, ReasonTaken = 2; // RefusalReason: 0 = it can be built
     private const float Number0p01 = 0.01f;
 
     private const int StatusValid = 0, StatusInvalid = 1; // Player.PlacementStatus.Valid / Invalid
@@ -105,11 +106,15 @@ internal static class PoolSignPlacement
         int reason = 0;
         if (_lastDist < 0f)
         {
-            reason = 1;
+            reason = ReasonNoPool;
         }
         else if (_taken != null)
         {
-            reason = 2;
+            reason = ReasonTaken;
+        }
+        else
+        {
+            // nothing else to do for this case
         }
 
         if (RuleLog.IsOn())
@@ -152,8 +157,8 @@ internal static class PoolSignPlacement
     /// placement"). Returns 1 when the message was shown.
     internal static int Tell(Player p, Piece piece)
     {
-        if (_blocked == 0 || p == null || p != Player.m_localPlayer || piece == null ||
-            piece.GetComponent<PoolSign>() == null)
+        bool notLocal = p == null || p != Player.m_localPlayer || piece == null;
+        if (_blocked == 0 || notLocal || piece.GetComponent<PoolSign>() == null)
         {
             if (RuleLog.IsOn())
             {
@@ -175,9 +180,20 @@ internal static class PoolSignPlacement
 
     internal static void LogTargets()
     {
-        ModLog.Verbose("PoolSignPlacement: m_placementGhost " + (FGhost != null ? "found" : "MISSING") +
-                       ", m_placementStatus " + (FStatus != null ? "found" : "MISSING") +
-                       ", SetPlacementGhostValid " + (MGhostValid != null ? "found" : "MISSING") +
-                       (FGhost == null || FStatus == null ? " - pool signs can be built anywhere" : ""));
+        string anywhere = FGhost == null || FStatus == null ? " - pool signs can be built anywhere" : "";
+        ModLog.Verbose("PoolSignPlacement: m_placementGhost " + Found(FGhost) +
+                       ", m_placementStatus " + Found(FStatus) +
+                       ", SetPlacementGhostValid " + Found(MGhostValid) + anywhere);
+    }
+
+    private static string Found(object target)
+    {
+        string text = target != null ? "found" : "MISSING";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolSignPlacement.Found", Number2, $"PoolSignPlacement.Found: returns {text}");
+        }
+
+        return text;
     }
 }
