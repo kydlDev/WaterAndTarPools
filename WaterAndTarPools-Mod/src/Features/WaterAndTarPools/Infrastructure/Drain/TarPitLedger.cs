@@ -120,8 +120,8 @@ internal static class TarPitLedger
         Book b = Of(v);
         b.LastTotal = after;
         double d;
-        b.StageDelta.TryGetValue(stage, out d);
-        b.StageDelta[stage] = d + (after - before);
+        b.StageSums.TryGetValue(stage, out d);
+        b.StageSums[stage] = d + (after - before);
         Add(v,
             "CHECKPOINT " + stage + " total " + F(before) + " -> " + F(after) + " (delta " + F(after - before) + ")" +
             (string.IsNullOrEmpty(note) ? "" : " " + note));
@@ -191,7 +191,7 @@ internal static class TarPitLedger
         Book b;
         double d;
         {
-            double stageDelta = v != null && Books.TryGetValue(v, out b) && b.StageDelta.TryGetValue(stage, out d)
+            double stageDelta = v != null && Books.TryGetValue(v, out b) && b.StageSums.TryGetValue(stage, out d)
                 ? d
                 : 0.0;
             if (RuleLog.IsOn())
@@ -331,7 +331,7 @@ internal static class TarPitLedger
     {
 
         internal readonly List<KeyValuePair<float, string>> Lines = new();
-        internal readonly Dictionary<string, double> StageDelta = new(); // sum of (after - before) per checkpoint stage
+        internal readonly Dictionary<string, double> StageSums = new(); // sum of (after - before) per checkpoint stage
         internal float LastDeposit = -999f, NextSeries, LastTotal = float.NaN;
         internal double Poured, Kept, MaxAbsResidual, Drift;
         internal int Strokes, Unbalanced;
@@ -379,7 +379,7 @@ internal static class TarPitLedger
 
         if (pool == null)
         {
-            var poolRimText = "?";
+            const string poolRimText = "?";
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"TarPitLedger.PoolRimText: returns {poolRimText}");
