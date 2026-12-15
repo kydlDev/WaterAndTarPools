@@ -89,71 +89,7 @@ internal static partial class PoolFish
                     return;
                 }
 
-                // T-46: NOT skipped when the fish has a WaterVolume: a pool on the coast lies inside the sea's water
-                // trigger, which kept setting the fish's water level to the sea (~30 m, under the pool floor). A fish
-                // over pump-pool water whose surface is higher belongs to the pool.
-                State st = States.GetOrCreateValue(__instance);
-                if (--st.Countdown <= 0)
-                {
-                    st.Countdown = RecheckEvery;
-                    float surface;
-                    string pool;
-                    bool inPool = PoolSurface(__instance.transform.position, out surface, out pool);
-                    // T-43: a fish touching a wall / the floor edge is briefly over a dry grid point; it only leaves
-                    // after LeaveAfter misses in a row
-                    if (!inPool && st.InPool && ++st.Misses < LeaveAfter)
-                    {
-                        inPool = true;
-                        surface = st.Surface;
-                        pool = st.Pool;
-                    }
-                    else if (inPool)
-                    {
-                        st.Misses = 0;
-                    }
-                    else
-                    {
-                        // nothing else to do for this case
-                    }
-
-                    if (inPool != st.InPool)
-                    {
-                        ModLog.Verbose("Fish " + __instance.name +
-                                       (inPool
-                                           ? " is in pump pool " + pool + ", water level " + surface.ToString("0.00")
-                                           : " left pump pool " + st.Pool + ", handed back to the game") +
-                                       " at " + __instance.transform.position.ToString("0.0"));
-                    }
-
-                    if (!inPool && st.InPool && Mathf.Approximately(InWater(__instance), st.Surface))
-                    {
-                        InWater(__instance) = -Number100002; // our level, not the game's: out of water again
-                    }
-
-                    st.InPool = inPool;
-                    st.Surface = surface;
-                    st.Pool = pool;
-                    if (!inPool)
-                    {
-                        Rescue(__instance, st);
-                    }
-                }
-
-                if (st.InPool && WaterVol(__instance) != null)
-                {
-                    WaterVol(__instance) = null;
-                    st.SeaOverrides++;
-                } // the pool, not the sea, decides
-
-                if (st.InPool)
-                {
-                    InWater(__instance) = st.Surface;
-                }
-
-                if (st.InPool)
-                {
-                    DriveTarget(__instance, st);
-                }
+                Drive(__instance);
             }
             catch (MissingFieldException e)
             {
@@ -166,6 +102,87 @@ internal static partial class PoolFish
                 {
                     ModLog.Warn("PoolFish: " + e.Message);
                 }
+            }
+        }
+
+        // T-46: NOT skipped when the fish has a WaterVolume: a pool on the coast lies inside the sea's water
+        // trigger, which kept setting the fish's water level to the sea (~30 m, under the pool floor). A fish
+        // over pump-pool water whose surface is higher belongs to the pool.
+        private static void Drive(Fish fish)
+        {
+            State st = States.GetOrCreateValue(fish);
+            if (--st.Countdown <= 0)
+            {
+                st.Countdown = RecheckEvery;
+                Recheck(fish, st);
+            }
+
+            if (st.InPool && WaterVol(fish) != null)
+            {
+                WaterVol(fish) = null;
+                st.SeaOverrides++;
+            } // the pool, not the sea, decides
+
+            if (st.InPool)
+            {
+                InWater(fish) = st.Surface;
+                DriveTarget(fish, st);
+            }
+
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("Patch_FixedUpdate.Drive", Number24,
+                    $"Patch_FixedUpdate.Drive: fish={fish.name}, inPool={st.InPool}, surface={st.Surface}");
+            }
+        }
+
+        private static void Recheck(Fish fish, State st)
+        {
+            float surface;
+            string pool;
+            bool inPool = PoolSurface(fish.transform.position, out surface, out pool);
+            // T-43: a fish touching a wall / the floor edge is briefly over a dry grid point; it only leaves
+            // after LeaveAfter misses in a row
+            if (!inPool && st.InPool && ++st.Misses < LeaveAfter)
+            {
+                inPool = true;
+                surface = st.Surface;
+                pool = st.Pool;
+            }
+            else if (inPool)
+            {
+                st.Misses = 0;
+            }
+            else
+            {
+                // nothing else to do for this case
+            }
+
+            if (inPool != st.InPool)
+            {
+                string what = inPool
+                    ? " is in pump pool " + pool + ", water level " + surface.ToString("0.00")
+                    : " left pump pool " + st.Pool + ", handed back to the game";
+                ModLog.Verbose("Fish " + fish.name + what + " at " + fish.transform.position.ToString("0.0"));
+            }
+
+            if (!inPool && st.InPool && Mathf.Approximately(InWater(fish), st.Surface))
+            {
+                InWater(fish) = -Number100002; // our level, not the game's: out of water again
+            }
+
+            st.InPool = inPool;
+            st.Surface = surface;
+            st.Pool = pool;
+            if (!inPool)
+            {
+                Rescue(fish, st);
+            }
+
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("Patch_FixedUpdate.Recheck", Number24,
+                    $"Patch_FixedUpdate.Recheck: fish={fish.name}, inPool={inPool}, misses={st.Misses}");
             }
         }
 
