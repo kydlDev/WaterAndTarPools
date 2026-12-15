@@ -41,98 +41,126 @@ internal static partial class PoolSnapshot
         }
 
         var s = new Snap();
+        string bad = CheckPool(v, s);
+        if (bad == null)
+        {
+            bad = CopyGrids(v, s);
+        }
+
+        if (bad != null)
+        {
+            ModLog.Verbose($"Snap.Take: rejected, reason={bad}");
+            return Reject(s, bad);
+        }
+
+        s.Valid = true;
+        s.InvalidReason = "";
+        int w = v.m_width;
+        float c2 = v.m_scale * v.m_scale;
+        int deep = Tally(s, tank, w, c2);
+        s.Walls = TarPitWalls.WallCellCount(v);
+        if (deep >= 0)
+        {
+            MeasureRegion(v, s, deep, c2);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.Take: returns {s} (valid, wet={s.Wet}, deep={deep})");
+        }
+
+        return s;
+    }
+
+    private static Snap Reject(Snap s, string reason)
+    {
+        s.InvalidReason = reason;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.Take: returns {s} (invalid: {reason})");
+        }
+
+        return s;
+    }
+
+    /// Why the pool cannot be sampled (null = fine); also stores the width and cell scale in the snapshot.
+    private static string CheckPool(LiquidVolume v, Snap s)
+    {
+        string reason = null;
         if (v == null)
         {
-            s.InvalidReason = "pool object is null or destroyed";
-            {
-                Snap take = s;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"Snap.Take: returns {take} (line 47)");
-                }
-
-                return take;
-            }
+            reason = "pool object is null or destroyed";
         }
-
-        if (!TarPits.All.Contains(v))
+        else if (!TarPits.All.Contains(v))
         {
-            s.InvalidReason = "pool is not in the registry any more (stale / unloaded / replaced)";
-            {
-                Snap takeResult = s;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"Snap.Take: returns {takeResult} (line 48)");
-                }
-
-                return takeResult;
-            }
+            reason = "pool is not in the registry any more (stale / unloaded / replaced)";
+        }
+        else
+        {
+            s.Width = v.m_width;
+            s.CellScale = v.m_scale;
+            reason = NotReadyReason(v) ?? DimensionReason(v);
         }
 
-        int w = v.m_width;
-        s.Width = w;
-        s.CellScale = v.m_scale;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.CheckPool: returns {reason ?? "ok"} (pool {v})");
+        }
+
+        return reason;
+    }
+
+    private static string NotReadyReason(LiquidVolume v)
+    {
+        string reason = null;
         try
         {
             if (!PoolDebug.Ready(v))
             {
-                s.InvalidReason = "game reports height grid not ready";
-                {
-                    Snap takeValue = s;
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Verbose($"Snap.Take: returns {takeValue} (line 53)");
-                    }
-
-                    return takeValue;
-                }
+                reason = "game reports height grid not ready";
             }
         }
         catch (Exception e)
         {
-            s.InvalidReason = "could not read height-ready flag: " + e.GetType().Name;
-            {
-                Snap take2 = s;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"Snap.Take: returns {take2} (line 55)");
-                }
-
-                return take2;
-            }
+            reason = "could not read height-ready flag: " + e.GetType().Name + ": " + e.Message;
+            ModLog.Warn("Snap.NotReadyReason: " + reason);
         }
 
-        if (w <= 0 || w > Number512 || v.m_scale <= 0f || float.IsNaN(v.m_scale) || float.IsInfinity(v.m_scale))
+        if (RuleLog.IsOn())
         {
-            s.InvalidReason = "invalid dimensions or cell scale (width=" + w + ", scale=" + v.m_scale +
-                              "; allowed width 1..512)";
-            {
-                Snap take3 = s;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"Snap.Take: returns {take3} (line 59)");
-                }
-
-                return take3;
-            }
+            ModLog.Verbose($"Snap.NotReadyReason: returns {reason ?? "ready"} (pool {v})");
         }
 
-        long nLong = (w + 1L) * (w + 1L);
-        if (nLong > int.MaxValue)
+        return reason;
+    }
+
+    private static string DimensionReason(LiquidVolume v)
+    {
+        int w = v.m_width;
+        string reason = null;
+        bool badScale = v.m_scale <= 0f || float.IsNaN(v.m_scale) || float.IsInfinity(v.m_scale);
+        if (w <= 0 || w > Number512 || badScale)
         {
-            s.InvalidReason = "grid is too large";
-            {
-                Snap take4 = s;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"Snap.Take: returns {take4} (line 62)");
-                }
-
-                return take4;
-            }
+            reason = "invalid dimensions or cell scale (width=" + w + ", scale=" + v.m_scale +
+                     "; allowed width 1..512)";
+        }
+        else if ((w + 1L) * (w + 1L) > int.MaxValue)
+        {
+            reason = "grid is too large";
         }
 
-        int stride = w + 1, n = (int)nLong;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.DimensionReason: returns {reason ?? "ok"} (width={w}, scale={v.m_scale})");
+        }
+
+        return reason;
+    }
+
+    /// Copies the pool's depth and height lists into the scratch arrays under the pool's lock; null = done.
+    private static string CopyGrids(LiquidVolume v, Snap s)
+    {
+        int n = (v.m_width + 1) * (v.m_width + 1);
         if (_d.Length < n)
         {
             _d = new float[n];
@@ -141,6 +169,7 @@ internal static partial class PoolSnapshot
             _q = new int[n];
         }
 
+        string reason = null;
         try
         {
             using (PoolDebug.Lock(v))
@@ -151,154 +180,151 @@ internal static partial class PoolSnapshot
                 s.HeightCount = hl != null ? hl.Count : -1;
                 if (dl == null || hl == null || dl.Count < n || hl.Count < n)
                 {
-                    s.InvalidReason = "depth/height grids are null or shorter than expected " + n + " cells (depths=" +
-                                      s.DepthCount + ", heights=" + s.HeightCount + ")";
-                    {
-                        Snap take5 = s;
-                        if (RuleLog.IsOn())
-                        {
-                            ModLog.Verbose($"Snap.Take: returns {take5} (line 75)");
-                        }
-
-                        return take5;
-                    }
+                    reason = "depth/height grids are null or shorter than expected " + n + " cells (depths=" +
+                             s.DepthCount + ", heights=" + s.HeightCount + ")";
                 }
-
-                dl.CopyTo(0, _d, 0, n);
-                hl.CopyTo(0, _h, 0, n);
+                else
+                {
+                    dl.CopyTo(0, _d, 0, n);
+                    hl.CopyTo(0, _h, 0, n);
+                }
             }
         }
         catch (Exception e)
         {
-            s.InvalidReason = "failed to read grid: " + e.GetType().Name + ": " + e.Message;
-            {
-                Snap take6 = s;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"Snap.Take: returns {take6} (line 83)");
-                }
-
-                return take6;
-            }
+            reason = "failed to read grid: " + e.GetType().Name + ": " + e.Message;
+            ModLog.Warn("Snap.CopyGrids: " + reason);
         }
 
-        s.Valid = true;
-        s.InvalidReason = "";
-        float c2 = v.m_scale * v.m_scale;
-        Vector3 o = v.transform.position;
-        int cc = w / 2;
-        int deep = -1;
-        float dm = 0.002f;
-        double sum = 0, bor = 0, tin = 0, ring = 0;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.CopyGrids: returns {reason ?? "copied"} (cells={n})");
+        }
+
+        return reason;
+    }
+
+    private sealed class Sums
+    {
+        internal double Total, Border, TankIn, Ring;
+        internal int Deep = -1;
+        internal float Deepest = 0.002f;
+
+        internal Sums()
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"Sums.Sums: deepest starts at {Deepest}");
+            }
+        }
+    }
+
+    private static bool OnBorder(int x, int y, int w)
+    {
+        bool border = x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("Snap.OnBorder", Number24, $"Snap.OnBorder: returns {border} (x={x}, y={y}, w={w})");
+        }
+
+        return border;
+    }
+
+    /// Adds up the water of the whole grid (total, border, tank, ring); returns the deepest wet cell, or -1.
+    private static int Tally(Snap s, Tank tank, int w, float c2)
+    {
+        int stride = w + 1, n = stride * stride, cc = w / 2;
+        var sums = new Sums();
         for (int i = 0; i < n; i++)
         {
-            float d = _d[i];
-            if (d <= Epsilon0p001)
+            if (_d[i] > Epsilon0p001)
             {
-                continue;
-            }
-
-            int x = i % stride, y = i / stride;
-            s.Wet++;
-            sum += d;
-            if (x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1)
-            {
-                bor += d;
-            }
-
-            if (tank != null)
-            {
-                int cheb = Mathf.Max(Mathf.Abs(x - cc), Mathf.Abs(y - cc));
-                if (cheb <= tank.R)
-                {
-                    tin += d;
-                }
-                else if (cheb <= tank.R + tank.Ring)
-                {
-                    ring += d;
-                }
-                else
-                {
-                    // nothing else to do for this case
-                }
-            }
-
-            if (d > dm)
-            {
-                dm = d;
-                deep = i;
+                s.Wet++;
+                AddCell(sums, i, i % stride, i / stride, new TankView(tank, w));
             }
         }
 
-        s.Total = (float)sum * c2;
-        s.Border = (float)bor * c2;
-        s.TankIn = (float)tin * c2;
-        s.Ring = (float)ring * c2;
+        s.Total = (float)sums.Total * c2;
+        s.Border = (float)sums.Border * c2;
+        s.TankIn = (float)sums.TankIn * c2;
+        s.Ring = (float)sums.Ring * c2;
         s.CentreH = _h[cc * stride + cc];
         if (tank != null)
         {
             s.RingH = _h[cc * stride + cc + tank.R + 1];
         }
 
-        s.Walls = TarPitWalls.WallCellCount(v);
-        if (deep < 0)
+        if (RuleLog.IsOn())
         {
-            Snap take7 = s;
+            ModLog.Verbose($"Snap.Tally: returns {sums.Deep} (wet={s.Wet}, total={s.Total})");
+        }
+
+        return sums.Deep;
+    }
+
+    private sealed class TankView
+    {
+        internal readonly Tank Tank;
+        internal readonly int W;
+
+        internal TankView(Tank tank, int w)
+        {
+            Tank = tank;
+            W = w;
             if (RuleLog.IsOn())
             {
-                ModLog.Verbose($"Snap.Take: returns {take7} (line 107)");
+                ModLog.Verbose($"TankView.TankView(tank={tank}, w={w})");
             }
+        }
+    }
 
-            return take7;
+    private static void AddCell(Sums sums, int i, int x, int y, TankView t)
+    {
+        float d = _d[i];
+        sums.Total += d;
+        if (OnBorder(x, y, t.W))
+        {
+            sums.Border += d;
         }
 
+        if (t.Tank != null)
+        {
+            int cc = t.W / 2;
+            int cheb = Mathf.Max(Mathf.Abs(x - cc), Mathf.Abs(y - cc));
+            if (cheb <= t.Tank.R)
+            {
+                sums.TankIn += d;
+            }
+            else if (cheb <= t.Tank.R + t.Tank.Ring)
+            {
+                sums.Ring += d;
+            }
+            else
+            {
+                // outside the tank and its ring: only the total counts
+            }
+        }
+
+        if (d > sums.Deepest)
+        {
+            sums.Deepest = d;
+            sums.Deep = i;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("Snap.AddCell", Number24, $"Snap.AddCell(cell={i}, depth={d}, total={sums.Total})");
+        }
+    }
+
+    /// Level, region, spread and spill levels of the water body around the deepest cell.
+    private static void MeasureRegion(LiquidVolume v, Snap s, int deep, float c2)
+    {
+        int w = v.m_width, stride = w + 1;
+        Vector3 o = v.transform.position;
         float surf = _h[deep] + _d[deep];
         s.Level = o.y + surf;
-        Array.Clear(_seen, 0, n);
-        int head = 0, tail = 0;
-        _q[tail++] = deep;
-        _seen[deep] = true;
-        double inside = 0;
-        float smin = float.MaxValue, smax = float.MinValue;
-        while (head < tail)
-        {
-            int i = _q[head++];
-            s.Region++;
-            inside += _d[i];
-            if (_d[i] > Number0p02)
-            {
-                float sf = _h[i] + _d[i];
-                if (sf < smin)
-                {
-                    smin = sf;
-                }
-
-                if (sf > smax)
-                {
-                    smax = sf;
-                }
-            }
-
-            int x = i % stride, y = i / stride;
-            for (int k = 0; k < Number4; k++)
-            {
-                int nx = x + Ox[k], ny = y + Oy[k];
-                if (nx < 0 || ny < 0 || nx > w || ny > w)
-                {
-                    continue;
-                }
-
-                int j = ny * stride + nx;
-                if (_seen[j] || _h[j] >= surf - Number0p01)
-                {
-                    continue;
-                }
-
-                _seen[j] = true;
-                _q[tail++] = j;
-            }
-        }
-
+        double inside = FloodRegion(s, deep, w, surf, out float smin, out float smax);
         s.Inside = (float)inside * c2;
         s.Outside = s.Total - s.Inside;
         s.Spread = smax > smin ? smax - smin : 0f;
@@ -309,15 +335,68 @@ internal static partial class PoolSnapshot
             ? "(" + F2(o.x + (pass % stride - w / Number2) * v.m_scale) + ", " + F2(o.y + _h[pass]) + ", " +
               F2(o.z + (pass / stride - w / Number2) * v.m_scale) + ")"
             : "-";
+        if (RuleLog.IsOn())
         {
-            Snap take8 = s;
-            if (RuleLog.IsOn())
+            ModLog.Verbose($"Snap.MeasureRegion: level={s.Level}, region={s.Region}, spill4={s.Spill4}, pass={s.Pass}");
+        }
+    }
+
+    /// Breadth-first over the cells below `surf` from the deepest cell; returns the summed depth, fills the region.
+    private static double FloodRegion(Snap s, int deep, int w, float surf, out float smin, out float smax)
+    {
+        int stride = w + 1, head = 0, tail = 0;
+        Array.Clear(_seen, 0, stride * stride);
+        _q[tail++] = deep;
+        _seen[deep] = true;
+        double inside = 0;
+        smin = float.MaxValue;
+        smax = float.MinValue;
+        while (head < tail)
+        {
+            int i = _q[head++];
+            s.Region++;
+            inside += _d[i];
+            if (_d[i] > Number0p02)
             {
-                ModLog.Verbose($"Snap.Take: returns {take8} (line 133)");
+                float sf = _h[i] + _d[i];
+                smin = Math.Min(smin, sf);
+                smax = Math.Max(smax, sf);
             }
 
-            return take8;
+            tail = EnqueueLower(i, w, surf, tail);
         }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.FloodRegion: returns {inside} (region={s.Region}, smin={smin}, smax={smax})");
+        }
+
+        return inside;
+    }
+
+    private static int EnqueueLower(int i, int w, float surf, int tail)
+    {
+        int stride = w + 1, x = i % stride, y = i / stride;
+        for (int k = 0; k < Number4; k++)
+        {
+            int nx = x + Ox[k], ny = y + Oy[k];
+            bool inside = nx >= 0 && ny >= 0 && nx <= w && ny <= w;
+            int j = ny * stride + nx;
+            if (!inside || _seen[j] || _h[j] >= surf - Number0p01)
+            {
+                continue;
+            }
+
+            _seen[j] = true;
+            _q[tail++] = j;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("Snap.EnqueueLower", Number24, $"Snap.EnqueueLower: returns {tail} (cell={i}, surf={surf})");
+        }
+
+        return tail;
     }
 
     // The lowest level at which water standing at `seed` would run out over the border of the grid: the smallest L for
@@ -333,68 +412,74 @@ internal static partial class PoolSnapshot
 
         pass = -1;
         float lo = _h[seed], hi = MaxLevelProbe;
-        if (!Escapes(seed, w, stride, hi, diag, null))
+        if (Escapes(seed, w, stride, hi, diag, null))
         {
-            float spillLevel = hi;
-            if (RuleLog.IsOn())
+            for (int it = 0; it < Number24; it++)
             {
-                ModLog.Verbose($"Snap.SpillLevel: returns {spillLevel} (line 144)");
-            }
-
-            return spillLevel;
-        }
-
-        for (int it = 0; it < Number24; it++)
-        {
-            float mid = (lo + hi) * 0.5f;
-            if (Escapes(seed, w, stride, mid, diag, null))
-            {
-                hi = mid;
-            }
-            else
-            {
-                lo = mid;
-            }
-        }
-
-        // the region just below the saddle: a cell next to it whose height is within 3 cm above `lo` is part of the
-        // lowest rim
-        Escapes(seed, w, stride, lo, diag, _q);
-        int kk = diag ? 8 : 4, n = stride * stride;
-        for (int i = 0; i < n && pass < 0; i++)
-        {
-            if (!_seen[i])
-            {
-                continue;
-            }
-
-            int x = i % stride, y = i / stride;
-            for (int k = 0; k < kk; k++)
-            {
-                int nx = x + Ox[k], ny = y + Oy[k];
-                if (nx < 0 || ny < 0 || nx > w || ny > w)
+                float mid = (lo + hi) * 0.5f;
+                if (Escapes(seed, w, stride, mid, diag, null))
                 {
-                    continue;
+                    hi = mid;
                 }
-
-                int j = ny * stride + nx;
-                if (!_seen[j] && _h[j] >= lo && _h[j] <= hi + Number0p03)
+                else
                 {
-                    pass = j;
-                    break;
+                    lo = mid;
                 }
             }
+
+            // the region just below the saddle: a cell next to it whose height is within 3 cm above `lo` is part of
+            // the lowest rim
+            Escapes(seed, w, stride, lo, diag, _q);
+            pass = SaddleCell(w, stride, diag, lo, hi);
         }
 
+        if (RuleLog.IsOn())
         {
-            float spillLevelResult = hi;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"Snap.SpillLevel: returns {spillLevelResult} (line 165)");
-            }
-
-            return spillLevelResult;
+            ModLog.Verbose($"Snap.SpillLevel: returns {hi} (pass={pass}, seed={seed}, diag={diag})");
         }
+
+        return hi;
+    }
+
+    private static int SaddleCell(int w, int stride, bool diag, float lo, float hi)
+    {
+        int kk = diag ? 8 : 4, n = stride * stride, found = -1;
+        for (int i = 0; i < n && found < 0; i++)
+        {
+            if (_seen[i])
+            {
+                found = NextToSeen(i, w, stride, kk, lo, hi);
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.SaddleCell: returns {found} (lo={lo}, hi={hi}, diag={diag})");
+        }
+
+        return found;
+    }
+
+    private static int NextToSeen(int i, int w, int stride, int kk, float lo, float hi)
+    {
+        int x = i % stride, y = i / stride, found = -1;
+        for (int k = 0; k < kk && found < 0; k++)
+        {
+            int nx = x + Ox[k], ny = y + Oy[k];
+            bool inside = nx >= 0 && ny >= 0 && nx <= w && ny <= w;
+            int j = ny * stride + nx;
+            if (inside && !_seen[j] && _h[j] >= lo && _h[j] <= hi + Number0p03)
+            {
+                found = j;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("Snap.NextToSeen", Number24, $"Snap.NextToSeen: returns {found} (cell={i}, lo={lo}, hi={hi})");
+        }
+
+        return found;
     }
 
     // --- snapshot of a pool ------------------------------------------------------------------------------------------
