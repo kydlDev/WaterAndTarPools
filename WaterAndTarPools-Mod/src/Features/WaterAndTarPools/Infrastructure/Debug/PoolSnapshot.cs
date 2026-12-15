@@ -149,6 +149,10 @@ internal static partial class PoolSnapshot
         {
             reason = "grid is too large";
         }
+        else
+        {
+            // the grid is usable: no reason to refuse
+        }
 
         if (RuleLog.IsOn())
         {
