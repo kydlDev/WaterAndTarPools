@@ -41,10 +41,10 @@ public class HeightFieldFloodPassTests
     }
 
     private static HeightField.Pass Run(float[] h, float[] d, float amount, float maxDepth, float levelCap,
-        out float left)
+        out float left, bool overflow = true)
     {
         left = amount;
-        var o = new HeightField.FillOptions { Buried = -1f, MaxDepth = maxDepth };
+        var o = new HeightField.FillOptions { Buried = -1f, MaxDepth = maxDepth, Overflow = overflow };
         return HeightField.FloodPass(d, h, W, Cell(3, 3), o, ref left,
             new HeightField.FloodStep(false, false, levelCap));
     }
@@ -193,10 +193,10 @@ public class HeightFieldFloodPassTests
     }
 
     [Test]
-    public void LowerNeighbourCell_TakesTheRestAsAPartialCell()
+    public void DipBehindARidge_WithOverflow_IsASpillCell()
     {
-        // the start cell (height 0) has one open neighbour, 0.6 lower: 0.3 of liquid is less than the 0.6 it needs to
-        // join the region, so that cell gets all of it and it counts as added
+        // the pool (start cell, height 0) rises to the ridge cell (height 0.5) and takes 0.5; the dip behind the ridge is
+        // 0.9 below that level, so the pool spills over into it
         float[] h = new float[N], d = new float[N];
         for (int i = 0; i < N; i++)
         {
@@ -204,13 +204,41 @@ public class HeightFieldFloodPassTests
         }
 
         h[Cell(3, 3)] = 0f;
-        h[Cell(4, 3)] = -0.6f;
-        HeightField.Pass p = Run(h, d, 0.3f, 4f, float.MaxValue, out float left);
+        h[Cell(3, 2)] = 0.5f;
+        h[Cell(2, 2)] = -0.4f;
+        HeightField.Pass p = Run(h, d, 0.8f, 4f, float.MaxValue, out float left);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(d[Cell(4, 3)], Is.EqualTo(0.3f).Within(Tol));
-            Assert.That(d[Cell(3, 3)], Is.EqualTo(0f).Within(Tol));
-            Assert.That(p.Added, Is.EqualTo(0.3f).Within(Tol));
+            Assert.That(d[Cell(3, 3)], Is.EqualTo(0.5f).Within(Tol));
+            Assert.That(d[Cell(3, 2)], Is.EqualTo(0f).Within(Tol));
+            Assert.That(p.Spill, Is.EqualTo(Cell(2, 2)));
+            Assert.That(p.Added, Is.EqualTo(0.5f).Within(Tol));
+            Assert.That(left, Is.EqualTo(0.3f).Within(Tol));
+        }
+    }
+
+    [Test]
+    public void DipBehindARidge_TakesTheRestAsAPartialCell()
+    {
+        // the pool (start cell, height 0) rises to the ridge cell (height 0.5) and takes 0.5; the dip behind the ridge is
+        // 0.9 below that level, so the 0.3 that is left is all it gets (a partial cell) and it counts as added
+        float[] h = new float[N], d = new float[N];
+        for (int i = 0; i < N; i++)
+        {
+            h[i] = -5f;
+        }
+
+        h[Cell(3, 3)] = 0f;
+        h[Cell(3, 2)] = 0.5f;
+        h[Cell(2, 2)] = -0.4f;
+        HeightField.Pass p = Run(h, d, 0.8f, 4f, float.MaxValue, out float left, overflow: false);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(d[Cell(3, 3)], Is.EqualTo(0.5f).Within(Tol));
+            Assert.That(d[Cell(3, 2)], Is.EqualTo(0f).Within(Tol));
+            Assert.That(d[Cell(2, 2)], Is.EqualTo(0.3f).Within(Tol));
+            Assert.That(p.Added, Is.EqualTo(0.8f).Within(Tol));
             Assert.That(left, Is.EqualTo(0f).Within(Tol));
         }
-    }}
+    }
+}
