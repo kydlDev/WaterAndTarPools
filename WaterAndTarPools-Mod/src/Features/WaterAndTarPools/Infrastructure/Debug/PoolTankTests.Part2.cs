@@ -89,6 +89,11 @@ internal static partial class PoolTankTests
             Sample(r);
             yield return new WaitForSeconds(SampleSeconds);
         }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.TankPour: poured={r.Poured}, strokes={run.Key}");
+        }
     }
 
     /// Spawns the pool for a synthetic tank and writes the test header; `V` is null when there is no pool prefab.
