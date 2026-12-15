@@ -357,119 +357,157 @@ internal static partial class HeightField
         var push = new List<KeyValuePair<int, float>>();
         foreach (KeyValuePair<int, float> kv in raise)
         {
-            int i = kv.Key;
-            float top = kv.Value;
-            if (i < 0 || i >= n || top <= h[i] + WallMinRise)
-            {
-                continue;
-            }
-
-            float
-                baseH = h[i],
-                pt = 0f; // assigned up front: a chained out-variable breaks Stryker's mutants (Safe Mode)
-            if (prevTop != null && prevTop.TryGetValue(i, out pt) && pt > baseH)
-            {
-                baseH = pt;
-            }
-
-            h[i] = top;
-            r.Raised++;
-            isWall[i] = true;
-            walls.Add(i);
-            if (d[i] <= 0f)
-            {
-                continue;
-            }
-
-            if (top - baseH <= WallMinRise)
-            {
-                r.KeptCells++;
-                r.KeptDepth += d[i];
-                continue;
-            }
-
-            float stay = Math.Max(0f, baseH + d[i] - top), move = d[i] - stay;
-            if (stay > 0f)
-            {
-                r.KeptCells++;
-                r.KeptDepth += stay;
-            }
-
-            if (move <= 0f)
-            {
-                continue;
-            }
-
-            d[i] = stay;
-            push.Add(new KeyValuePair<int, float>(i, move));
+            RaiseOne(h, d, kv.Key, kv.Value, prevTop, new RaiseTarget(r, isWall, walls, push), n);
         }
 
-        if (push.Count == 0)
-        {
-            return r;
-        }
-
-        int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
         int[] target = null;
         foreach (KeyValuePair<int, float> kv in push)
         {
-            int i = kv.Key;
-            float amt = kv.Value;
-            int cx = i % stride, cy = i / stride, free = 0;
-            for (int k = 0; k < Number4; k++)
-            {
-                int x = cx + ox[k], y = cy + oy[k];
-                if (InGrid(x, y, w) && !isWall[y * stride + x])
-                {
-                    free++;
-                }
-            }
+            DisplaceOne(d, w, kv.Key, kv.Value, lastMoved, r, isWall, walls, ref target);
+        }
 
-            r.DisplacedCells++;
-            r.Moved.Add(i);
-            if (lastMoved != null && lastMoved.Contains(i))
-            {
-                r.RepeatCells++;
-                r.RepeatDepth += amt;
-            }
-
-            if (free > 0)
-            {
-                float share = amt / free;
-                for (int k = 0; k < Number4; k++)
-                {
-                    int x = cx + ox[k], y = cy + oy[k];
-                    if (InGrid(x, y, w) && !isWall[y * stride + x])
-                    {
-                        d[y * stride + x] += share;
-                    }
-                }
-
-                r.Displaced += amt;
-                continue;
-            }
-
-            r.NoOpenNeighbour++;
-            if (target == null)
-            {
-                target = HeightWalls.NearestOpenCells(isWall, walls, w);
-            }
-
-            int t = target[i];
-            if (t < 0)
-            {
-                d[i] += amt;
-                r.UnplacedCells++;
-                r.Unplaced += amt;
-                continue;
-            } // no open cell in the whole grid: it stays, it is NOT deleted
-
-            d[t] += amt;
-            r.Displaced += amt;
-            r.Far += amt;
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("RaiseResult.RaiseCells", Number22,
+                $"RaiseResult.RaiseCells: returns {r} (raised={r.Raised}, displaced cells={r.DisplacedCells})");
         }
 
         return r;
+    }
+
+    private sealed class RaiseTarget
+    {
+        internal readonly RaiseResult R;
+        internal readonly bool[] IsWall;
+        internal readonly List<int> Walls;
+        internal readonly List<KeyValuePair<int, float>> Push;
+
+        internal RaiseTarget(RaiseResult r, bool[] isWall, List<int> walls, List<KeyValuePair<int, float>> push)
+        {
+            R = r;
+            IsWall = isWall;
+            Walls = walls;
+            Push = push;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("RaiseTarget.RaiseTarget", Number22, $"RaiseTarget.RaiseTarget(walls={walls.Count})");
+            }
+        }
+    }
+
+    /// Raises cell i to `top`: it becomes a wall; the liquid below `top` is queued to be pushed away, the part above
+    /// stays (a submerged piece).
+    private static void RaiseOne(IList<float> h, IList<float> d, int i, float top, IDictionary<int, float> prevTop,
+        RaiseTarget t, int n)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.RaiseOne", Number22, $"HeightField.RaiseOne(i={i}, top={top}, n={n})");
+        }
+
+        if (i < 0 || i >= n || top <= h[i] + WallMinRise)
+        {
+            return;
+        }
+
+        float
+            baseH = h[i],
+            pt = 0f; // assigned up front: a chained out-variable breaks Stryker's mutants (Safe Mode)
+        if (prevTop != null && prevTop.TryGetValue(i, out pt) && pt > baseH)
+        {
+            baseH = pt;
+        }
+
+        h[i] = top;
+        t.R.Raised++;
+        t.IsWall[i] = true;
+        t.Walls.Add(i);
+        if (d[i] <= 0f)
+        {
+            return;
+        }
+
+        float stay = Math.Max(0f, baseH + d[i] - top), move = d[i] - stay;
+        bool keepsAll = top - baseH <= WallMinRise;
+        if (keepsAll)
+        {
+            stay = d[i];
+            move = 0f;
+        }
+
+        if (stay > 0f)
+        {
+            t.R.KeptCells++;
+            t.R.KeptDepth += stay;
+        }
+
+        if (move > 0f)
+        {
+            d[i] = stay;
+            t.Push.Add(new KeyValuePair<int, float>(i, move));
+        }
+    }
+
+    /// Moves the displaced liquid `amt` of wall cell i to its open 4-neighbours, or to the nearest open cell.
+    private static void DisplaceOne(IList<float> d, int w, int i, float amt, ICollection<int> lastMoved,
+        RaiseResult r, bool[] isWall, List<int> walls, ref int[] target)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.DisplaceOne", Number22, $"HeightField.DisplaceOne(i={i}, amt={amt}, w={w})");
+        }
+
+        int stride = w + 1;
+        int cx = i % stride, cy = i / stride, free = 0;
+        for (int k = 0; k < Number4; k++)
+        {
+            int x = cx + FloodOx[k], y = cy + FloodOy[k];
+            if (InGrid(x, y, w) && !isWall[y * stride + x])
+            {
+                free++;
+            }
+        }
+
+        r.DisplacedCells++;
+        r.Moved.Add(i);
+        if (lastMoved != null && lastMoved.Contains(i))
+        {
+            r.RepeatCells++;
+            r.RepeatDepth += amt;
+        }
+
+        if (free > 0)
+        {
+            float share = amt / free;
+            for (int k = 0; k < Number4; k++)
+            {
+                int x = cx + FloodOx[k], y = cy + FloodOy[k];
+                if (InGrid(x, y, w) && !isWall[y * stride + x])
+                {
+                    d[y * stride + x] += share;
+                }
+            }
+
+            r.Displaced += amt;
+        }
+        else
+        {
+            r.NoOpenNeighbour++;
+            target ??= HeightWalls.NearestOpenCells(isWall, walls, w);
+            int t = target[i];
+            if (t < 0)
+            {
+                d[i] += amt; // no open cell in the whole grid: it stays, it is NOT deleted
+                r.UnplacedCells++;
+                r.Unplaced += amt;
+            }
+            else
+            {
+                d[t] += amt;
+                r.Displaced += amt;
+                r.Far += amt;
+            }
+        }
     }
 
     private static string F(float v)
