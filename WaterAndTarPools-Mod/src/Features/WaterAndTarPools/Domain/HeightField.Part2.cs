@@ -9,13 +9,16 @@ namespace WaterAndTarPools.Drain;
 
 internal static partial class HeightField
 {
+    private const double InGridEvery = 2d;
+
     /// True when the cell (x, y) lies inside a grid of w + 1 cells per side.
     internal static bool InGrid(int x, int y, int w)
     {
         bool inside = x >= 0 && y >= 0 && x <= w && y <= w;
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.InGrid", 2d, $"HeightField.InGrid: returns {inside} (x={x}, y={y}, w={w})");
+            RuleLog.Every("HeightField.InGrid", InGridEvery,
+                $"HeightField.InGrid: returns {inside} (x={x}, y={y}, w={w})");
         }
 
         return inside;
@@ -125,7 +128,7 @@ internal static partial class HeightField
         }
 
         int cx = c % st.Stride, cy = c / st.Stride;
-        for (int k = 0; k < 4; k++)
+        for (int k = 0; k < Number4; k++)
         {
             // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
             // visits the same cells in another order
