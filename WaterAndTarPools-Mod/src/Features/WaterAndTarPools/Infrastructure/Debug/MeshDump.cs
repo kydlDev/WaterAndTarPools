@@ -286,7 +286,7 @@ internal static class MeshDump
     private static string CsvHeader(DumpCtx c, int cx, int cy)
     {
         string level = float.IsNegativeInfinity(c.Level) ? "none" : c.Level.ToString("0.000", Inv);
-        string header = "# DrainTarPit meshdump " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", Inv) + " pool " +
+        string header = "# DrainTarPit meshdump " + KyClock.Now.ToString("yyyy-MM-dd HH:mm:ss", Inv) + " pool " +
                         c.V.name + " id " + c.V.GetInstanceID() + " origin " + c.Origin.ToString("0.00") + " grid " +
                         c.W + "x" + c.W + " @ " + c.Scale.ToString("0.###", Inv) + " m, centre point (" + cx + "," +
                         cy + "), level (deepest local surface, relative to origin) " + level;
