@@ -203,6 +203,10 @@ internal static partial class PoolDebug
             reason = "contains " + volume.ToString("0.000", CultureInfo.InvariantCulture) +
                      " m3 (threshold 0.050 m3)";
         }
+        else
+        {
+            // nothing else to do for this case
+        }
 
         if (RuleLog.IsOn())
         {
