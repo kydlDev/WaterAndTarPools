@@ -23,15 +23,11 @@ namespace WaterAndTarPools.Visuals;
 /// </summary>
 internal static class WaterLook
 {
-    private const int Number4 = 4;
-    private const int Number23 = 2;
-    private const int Number52 = 5;
-    private const int Number32 = 3;
-
     private const double Number2 = 2d;
-    private const int Number5 = 5;
-    private const int Number3 = 3;
-    private const int Number22 = 2;
+    private const int Components = 4; // numbers of a color / vector / tiling line
+    private const int FirstValue = 2; // the first number of a line comes after the key and the property name
+    private const int FloatLine = 3; // "float NAME v"
+    private const int FullLine = 6; // "color NAME r g b a"
 
     // T-012 step 1 (user, 2026-10-20: "bake the current look first"): the look the user saved ("clearly blue",
     // docs/DrainTarPit.WaterLook.txt) is embedded in the DLL as the BUILT-IN look, so every player gets it, not only
@@ -76,34 +72,10 @@ internal static class WaterLook
                       "'");
         sb.AppendLine("depth " + F(ModSettings.WaterDepthLook.Value));
         sb.AppendLine("queue " + m.renderQueue);
-        if (sh != null)
+        int count = sh != null ? sh.GetPropertyCount() : 0;
+        for (int i = 0; i < count; i++)
         {
-            int count = sh.GetPropertyCount();
-            for (int i = 0; i < count; i++)
-            {
-                string name = sh.GetPropertyName(i);
-                switch (sh.GetPropertyType(i))
-                {
-                    case ShaderPropertyType.Color:
-                        Color c = m.GetColor(name);
-                        sb.AppendLine("color " + name + " " + F(c.r) + " " + F(c.g) + " " + F(c.b) + " " + F(c.a));
-                        break;
-                    case ShaderPropertyType.Vector:
-                        Vector4 v = m.GetVector(name);
-                        sb.AppendLine("vector " + name + " " + F(v.x) + " " + F(v.y) + " " + F(v.z) + " " + F(v.w));
-                        break;
-                    case ShaderPropertyType.Texture:
-                        Vector2 ts = m.GetTextureScale(name);
-                        Vector2
-                            to = m.GetTextureOffset(
-                                name); // the texture itself stays; its tiling / offset are part of the look
-                        sb.AppendLine("tiling " + name + " " + F(ts.x) + " " + F(ts.y) + " " + F(to.x) + " " + F(to.y));
-                        break;
-                    default:
-                        sb.AppendLine("float " + name + " " + F(m.GetFloat(name)));
-                        break;
-                }
-            }
+            AppendProperty(sb, m, sh, i);
         }
 
         foreach (string k in m.shaderKeywords)
@@ -119,6 +91,37 @@ internal static class WaterLook
             }
 
             return dump;
+        }
+    }
+
+    /// One preset line for the shader property i (a texture's tiling / offset are part of the look, the texture itself
+    /// stays).
+    private static void AppendProperty(StringBuilder sb, Material m, Shader sh, int i)
+    {
+        string name = sh.GetPropertyName(i);
+        switch (sh.GetPropertyType(i))
+        {
+            case ShaderPropertyType.Color:
+                Color c = m.GetColor(name);
+                sb.AppendLine("color " + name + " " + F(c.r) + " " + F(c.g) + " " + F(c.b) + " " + F(c.a));
+                break;
+            case ShaderPropertyType.Vector:
+                Vector4 v = m.GetVector(name);
+                sb.AppendLine("vector " + name + " " + F(v.x) + " " + F(v.y) + " " + F(v.z) + " " + F(v.w));
+                break;
+            case ShaderPropertyType.Texture:
+                Vector2 ts = m.GetTextureScale(name);
+                Vector2 to = m.GetTextureOffset(name);
+                sb.AppendLine("tiling " + name + " " + F(ts.x) + " " + F(ts.y) + " " + F(to.x) + " " + F(to.y));
+                break;
+            default:
+                sb.AppendLine("float " + name + " " + F(m.GetFloat(name)));
+                break;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WaterLook.AppendProperty", Number2, $"WaterLook.AppendProperty: {name} (index {i})");
         }
     }
 
@@ -146,7 +149,7 @@ internal static class WaterLook
             {
                 ModLog.Warn("WaterLook: the built-in look (" + BuiltInResource +
                             ") is missing from the DLL - the pools keep the game's ocean look");
-                return null;
+                return new string[0];
             }
 
             using (var rd = new StreamReader(st))
@@ -186,7 +189,7 @@ internal static class WaterLook
             lines = BuiltInLines();
         }
 
-        if (lines == null)
+        if (lines.Length == 0)
         {
             if (RuleLog.IsOn())
             {
@@ -259,35 +262,36 @@ internal static class WaterLook
         switch (p[0])
         {
             case "float":
-                done = p.Length >= 3 && m.HasProperty(p[1]);
+                done = p.Length >= FloatLine && m.HasProperty(p[1]);
                 if (done)
                 {
-                    m.SetFloat(p[1], Parse(p[Number22]));
+                    m.SetFloat(p[1], Parse(p[FirstValue]));
                 }
 
                 break;
             case "color":
-                done = p.Length >= 6 && m.HasProperty(p[1]);
+                done = p.Length >= FullLine && m.HasProperty(p[1]);
                 if (done)
                 {
-                    m.SetColor(p[1], new Color(Parse(p[Number22]), Parse(p[Number32]), Parse(p[4]), Parse(p[5])));
+                    m.SetColor(p[1], ParseVector(p));
                 }
 
                 break;
             case "vector":
-                done = p.Length >= 6 && m.HasProperty(p[1]);
+                done = p.Length >= FullLine && m.HasProperty(p[1]);
                 if (done)
                 {
-                    m.SetVector(p[1], new Vector4(Parse(p[Number22]), Parse(p[3]), Parse(p[4]), Parse(p[Number52])));
+                    m.SetVector(p[1], ParseVector(p));
                 }
 
                 break;
             case "tiling":
-                done = p.Length >= 6 && m.HasProperty(p[1]);
+                done = p.Length >= FullLine && m.HasProperty(p[1]);
                 if (done)
                 {
-                    m.SetTextureScale(p[1], new Vector2(Parse(p[Number23]), Parse(p[Number3])));
-                    m.SetTextureOffset(p[1], new Vector2(Parse(p[Number4]), Parse(p[Number5])));
+                    Vector4 t = ParseVector(p);
+                    m.SetTextureScale(p[1], new Vector2(t.x, t.y));
+                    m.SetTextureOffset(p[1], new Vector2(t.z, t.w));
                 }
 
                 break;
@@ -313,6 +317,23 @@ internal static class WaterLook
         }
 
         return done;
+    }
+
+    /// The four numbers after the property name of a line (color r g b a, vector x y z w, tiling sx sy ox oy).
+    private static Vector4 ParseVector(string[] p)
+    {
+        var v = new Vector4();
+        for (int k = 0; k < Components; k++)
+        {
+            v[k] = Parse(p[FirstValue + k]);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WaterLook.ParseVector", Number2, $"WaterLook.ParseVector: returns {v} (key={p[0]})");
+        }
+
+        return v;
     }
 
     private static bool ApplyDepth(string text, bool allowDepth)
