@@ -21,6 +21,7 @@ internal static partial class PoolSnapshot
     private const int Number2 = 2;
     private const float Number0p01 = 0.01f;
     private const int Number4 = 4;
+    private const int Number8 = 8;
     private const float Number0p02 = 0.02f;
     private const float Epsilon0p001 = 0.001f;
     private const int Number512 = 512;
