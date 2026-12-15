@@ -227,6 +227,34 @@ internal static partial class PoolShapeTests
         return why;
     }
 
+    /// The rim switch must act as set: on = the overflow is removed at the rim, off = nothing is.
+    private static List<string> RimWhy(ShapeNumbers n, bool full, float over)
+    {
+        var why = new List<string>();
+        bool overflowing = full && n.Rim;
+        if (overflowing && n.B.RimRemoved < Number0p8 * over)
+        {
+            why.Add("rim switch on: only " + F2(n.B.RimRemoved) + " m3 removed at the rim, want about " + F2(over));
+        }
+
+        if (overflowing && n.B.Thin > Number0p1 * over)
+        {
+            why.Add("rim switch on: " + F2(n.B.Thin) + " m3 still ran over the rim");
+        }
+
+        if (!n.Rim && n.B.RimRemoved > Number0p01)
+        {
+            why.Add("rim switch off: " + F2(n.B.RimRemoved) + " m3 removed at the rim");
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapeTests.RimWhy: returns {why.Count} reason(s) (full={full}, over={over})");
+        }
+
+        return why;
+    }
+
     /// An enclosed shape: it must fill to its capacity and its rim, and the rim switch must act as set.
     private static List<string> BasinWhy(ShapeNumbers n)
     {
@@ -244,20 +272,7 @@ internal static partial class PoolShapeTests
             why.Add("level " + F2(n.Level) + ", want the rim " + F2(n.RimLevel));
         }
 
-        if (full && n.Rim && n.B.RimRemoved < Number0p8 * over)
-        {
-            why.Add("rim switch on: only " + F2(n.B.RimRemoved) + " m3 removed at the rim, want about " + F2(over));
-        }
-
-        if (full && n.Rim && n.B.Thin > Number0p1 * over)
-        {
-            why.Add("rim switch on: " + F2(n.B.Thin) + " m3 still ran over the rim");
-        }
-
-        if (!n.Rim && n.B.RimRemoved > Number0p01)
-        {
-            why.Add("rim switch off: " + F2(n.B.RimRemoved) + " m3 removed at the rim");
-        }
+        why.AddRange(RimWhy(n, full, over));
 
         if (RuleLog.IsOn())
         {
