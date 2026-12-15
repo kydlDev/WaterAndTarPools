@@ -201,58 +201,14 @@ internal static class PoolSignPiece
         fit.layer = prefab.layer;
 
         GameObject pole = KyPrefabs.Get("wood_pole");
-        MeshFilter best = null;
-        float bestH = 0f;
-        if (pole != null)
-        {
-            foreach (MeshFilter mf in pole.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (mf.sharedMesh == null || mf.name.ToLowerInvariant().Contains("worn") ||
-                    mf.GetComponent<MeshRenderer>() == null)
-                {
-                    continue;
-                }
-
-                float h = Corners(mf.sharedMesh.bounds,
-                    pole.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix).size.y;
-                if (h > bestH)
-                {
-                    bestH = h;
-                    best = mf;
-                }
-            }
-        }
-
+        MeshFilter best = TallestPoleMesh(pole);
         if (best != null)
         {
-            var copy = new GameObject("post_mesh");
-            copy.layer = prefab.layer;
-            copy.transform.SetParent(fit.transform, false);
-            Matrix4x4 rel = pole.transform.worldToLocalMatrix * best.transform.localToWorldMatrix;
-            copy.transform.localPosition = rel.GetColumn(Number3);
-            copy.transform.localRotation = Quaternion.Inverse(pole.transform.rotation) * best.transform.rotation;
-            copy.transform.localScale = best.transform.lossyScale;
-            copy.AddComponent<MeshFilter>().sharedMesh = best.sharedMesh;
-            copy.AddComponent<MeshRenderer>().sharedMaterials = best.GetComponent<MeshRenderer>().sharedMaterials;
+            CopyPoleMesh(prefab, fit, pole, best);
         }
         else
         {
-            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.DestroyImmediate(cube.GetComponent<Collider>());
-            cube.name = "post_mesh";
-            cube.layer = prefab.layer;
-            cube.transform.SetParent(fit.transform, false);
-            MeshRenderer boardR = prefab.GetComponentInChildren<MeshRenderer>(true);
-            if (boardR != null)
-            {
-                cube.GetComponent<MeshRenderer>().sharedMaterials = boardR.sharedMaterials;
-            }
-
-            if (RuleLog.IsOn())
-            {
-                ModLog.Warn("PoolSignPiece: wood_pole mesh not found" + (pole == null ? " (no wood_pole prefab)" : "") +
-                            ", the post is a box with the board's material");
-            }
+            AddBoxPost(prefab, fit, pole);
         }
 
         Bounds raw;
@@ -269,5 +225,71 @@ internal static class PoolSignPiece
         BoxCollider col = post.AddComponent<BoxCollider>();
         col.size = new Vector3(PostWidth, top, PostWidth);
         col.center = new Vector3(0f, top * Number0p5, 0f);
+    }
+
+    /// The tallest mesh of the pole prefab (its log; the worn / broken versions are skipped); null when none.
+    private static MeshFilter TallestPoleMesh(GameObject pole)
+    {
+        MeshFilter best = null;
+        float bestH = 0f;
+        MeshFilter[] all = pole != null ? pole.GetComponentsInChildren<MeshFilter>(true) : new MeshFilter[0];
+        foreach (MeshFilter mf in all)
+        {
+            bool usable = mf.sharedMesh != null && !mf.name.ToLowerInvariant().Contains("worn") &&
+                          mf.GetComponent<MeshRenderer>() != null;
+            float h = usable
+                ? Corners(mf.sharedMesh.bounds, pole.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix)
+                    .size.y
+                : 0f;
+            if (h > bestH)
+            {
+                bestH = h;
+                best = mf;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolSignPiece.TallestPoleMesh: returns {best} (height={bestH}, meshes={all.Length})");
+        }
+
+        return best;
+    }
+
+    /// Copies the pole's mesh `best` under `fit` with its own rotation / scale.
+    private static void CopyPoleMesh(GameObject prefab, GameObject fit, GameObject pole, MeshFilter best)
+    {
+        var copy = new GameObject("post_mesh");
+        copy.layer = prefab.layer;
+        copy.transform.SetParent(fit.transform, false);
+        Matrix4x4 rel = pole.transform.worldToLocalMatrix * best.transform.localToWorldMatrix;
+        copy.transform.localPosition = rel.GetColumn(Number3);
+        copy.transform.localRotation = Quaternion.Inverse(pole.transform.rotation) * best.transform.rotation;
+        copy.transform.localScale = best.transform.lossyScale;
+        copy.AddComponent<MeshFilter>().sharedMesh = best.sharedMesh;
+        copy.AddComponent<MeshRenderer>().sharedMaterials = best.GetComponent<MeshRenderer>().sharedMaterials;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolSignPiece.CopyPoleMesh: copied {best.sharedMesh.name} " +
+                           $"(position={rel.GetColumn(Number3)})");
+        }
+    }
+
+    /// No pole mesh: the post is a box with the board's material.
+    private static void AddBoxPost(GameObject prefab, GameObject fit, GameObject pole)
+    {
+        var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(cube.GetComponent<Collider>());
+        cube.name = "post_mesh";
+        cube.layer = prefab.layer;
+        cube.transform.SetParent(fit.transform, false);
+        MeshRenderer boardR = prefab.GetComponentInChildren<MeshRenderer>(true);
+        if (boardR != null)
+        {
+            cube.GetComponent<MeshRenderer>().sharedMaterials = boardR.sharedMaterials;
+        }
+
+        ModLog.Warn("PoolSignPiece: wood_pole mesh not found" + (pole == null ? " (no wood_pole prefab)" : "") +
+                    ", the post is a box with the board's material");
     }
 }
