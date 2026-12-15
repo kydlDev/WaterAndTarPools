@@ -182,29 +182,48 @@ internal static class MeshDump
         int n = c.Stride * c.Stride;
         Vector2 g = TarPits.ToGrid(v, at);
         int cx = Mathf.RoundToInt(g.x), cy = Mathf.RoundToInt(g.y);
-        using (TarPits.Hold(v))
+        string summary = LoadGrid(c, n)
+            ? WriteWindow(c, new KeyValuePair<int, int>(cx, cy), radius)
+            : "meshdump: the pool's grid is not ready";
+        if (RuleLog.IsOn())
         {
-            List<float> hl = TarPits.Heights(v);
-            List<float> dl = TarPits.Depths(v);
-            if (hl == null || dl == null || hl.Count < n || dl.Count < n)
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("MeshDump.Dump:67", Number2,
-                        $"MeshDump.Dump: returns \"meshdump: the pool's grid is not ready\" (line 67) - inputs " +
-                        $"(v={v}, at={at}, radius={radius})");
-                }
-
-                return "meshdump: the pool's grid is not ready";
-            }
-
-            c.H = hl.GetRange(0, n).ToArray();
-            c.D = dl.GetRange(0, n).ToArray();
-            c.Fix = PoolMesh.Explain(v, dl, hl);
+            ModLog.Verbose($"MeshDump.Dump: returns {summary} (pool {v.name})");
         }
 
+        return summary;
+    }
+
+    /// Copies the pool's heights and depths into the dump (n cells); false when the grid is not ready.
+    private static bool LoadGrid(DumpCtx c, int n)
+    {
+        bool ready;
+        using (TarPits.Hold(c.V))
+        {
+            List<float> hl = TarPits.Heights(c.V);
+            List<float> dl = TarPits.Depths(c.V);
+            ready = hl != null && dl != null && hl.Count >= n && dl.Count >= n;
+            if (ready)
+            {
+                c.H = hl.GetRange(0, n).ToArray();
+                c.D = dl.GetRange(0, n).ToArray();
+                c.Fix = PoolMesh.Explain(c.V, dl, hl);
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("MeshDump.Dump:67", Number2, $"MeshDump.LoadGrid: returns {ready} (pool {c.V.name}, n={n})");
+        }
+
+        return ready;
+    }
+
+    /// Writes the csv and the two maps of the window around cell `centre` (x, y); returns the summary line.
+    private static string WriteWindow(DumpCtx c, KeyValuePair<int, int> centre, int radius)
+    {
+        int cx = centre.Key, cy = centre.Value;
         TarPitWalls.WallMemo memo;
-        c.Walls = TarPitWalls.Memos.TryGetValue(v, out memo) ? memo.Cells : new Dictionary<int, float>();
+        c.Walls = TarPitWalls.Memos.TryGetValue(c.V, out memo) ? memo.Cells : new Dictionary<int, float>();
         c.Level = LocalLevel(c, cx, cy, radius);
         c.Csv.AppendLine(CsvHeader(c, cx, cy));
         c.Csv.AppendLine("gx,gy,worldX,worldZ,groundRel,depth,wallTopRel,gameY,drawnY,drawnMinusLevelCm");
@@ -226,14 +245,14 @@ internal static class MeshDump
 
         string path = Path.Combine(PoolTestOut.OutDir(), FileName);
         File.AppendAllText(path, c.Csv + "\n");
-        ModLog.Info("meshdump " + v.name + " around (" + cx + "," + cy +
+        ModLog.Info("meshdump " + c.V.name + " around (" + cx + "," + cy +
                     "), north = top, '#' wall, '~' deep, '.' thin, ' ' dry:\n" + c.Map);
         ModLog.Info("meshdump drawn y minus level (cm):\n" + c.Delta);
         string summary = "meshdump: " + written + " of " + expected + " points written (expected " + expected +
                          ") to " + path + (written == expected ? "" : " - ROWS MISSING");
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose($"MeshDump.Dump: returns {summary} (pool {v.name})");
+            ModLog.Every("MeshDump.WriteWindow", Number2, $"MeshDump.WriteWindow: returns {summary}");
         }
 
         return summary;
