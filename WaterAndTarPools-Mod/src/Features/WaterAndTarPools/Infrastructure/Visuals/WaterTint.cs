@@ -52,7 +52,7 @@ internal static class WaterTint
                 "fixed blue (" + wanted + " style" +
                 (wanted == WaterStyleOption.Game ? "" : ", its material is not usable") + ")");
             {
-                WaterStyleOption current = WaterStyleOption.Game;
+                const WaterStyleOption current = WaterStyleOption.Game;
                 if (RuleLog.IsOn())
                 {
                     ModLog.Every("WaterTint.Current:47", Number2, $"WaterTint.Current: returns {current} (line 47)");
@@ -98,6 +98,10 @@ internal static class WaterTint
         else if (to != null)
         {
             source = "from the pool under the nozzle, " + to.name;
+        }
+        else
+        {
+            // nothing else to do for this case
         }
 
         if (RuleLog.IsOn())
