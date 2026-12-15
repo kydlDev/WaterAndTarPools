@@ -33,6 +33,44 @@ internal static partial class TarPitWalls
             Array.Clear(_wallCand, 0, _wallCand.Length);
         }
 
+        if (!MarkCandidates(grid, cnt))
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("WallGrid.FindWalls:220", Number22,
+                    $"WallGrid.FindWalls: returns, no collider near the grid (cnt={cnt}, n={n})");
+            }
+
+            return;
+        }
+
+        float r = Mathf.Min(0.2f, sc * 0.6f), startY = o.y + WallReach;
+        for (int i = 0; i < n; i++)
+        {
+            if (!_wallCand[i])
+            {
+                continue;
+            }
+
+            var p = new Vector3(x0 + i % stride * sc, startY, z0 + i / stride * sc);
+            float nh = WallTopAt(p, r, new KeyValuePair<float, float>(o.y + h[i], o.y), maxDepth);
+            if (!float.IsNaN(nh) && nh > h[i] + Number0p02)
+            {
+                live[i] = nh;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WallGrid.FindWalls:221", Number22, $"WallGrid.FindWalls: {live.Count} wall cell(s) found");
+        }
+    }
+
+    /// Marks the grid cells around every wall collider as candidates; false when there are none.
+    private static bool MarkCandidates(WallGrid grid, int cnt)
+    {
+        int w = grid.W, stride = grid.Stride;
+        float sc = grid.Scale, x0 = grid.X0, z0 = grid.Z0;
         bool any = false;
         for (int k = 0; k < cnt; k++)
         {
@@ -57,72 +95,50 @@ internal static partial class TarPitWalls
             }
         }
 
-        if (!any)
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("WallGrid.FindWalls:220", Number22,
-                    $"WallGrid.FindWalls: returns (line 435) - inputs (h={h}, grid={grid}, cnt={cnt}, live={live})");
-            }
-
-            return;
+            ModLog.Every("WallGrid.MarkCandidates", Number22, $"WallGrid.MarkCandidates: returns {any} (cnt={cnt})");
         }
 
-        float r = Mathf.Min(0.2f, sc * 0.6f), startY = o.y + WallReach;
+        return any;
+    }
+
+    /// The top (relative to the pool origin) of the wall piece standing at p, or NaN when none; `sy` = the support
+    /// height (ground), the pool origin y.
+    private static float WallTopAt(Vector3 p, float r, KeyValuePair<float, float> sy, float maxDepth)
+    {
+        int hc = Physics.SphereCastNonAlloc(p, r, Vector3.down, WallHits, WallReach + maxDepth, _wallMask,
+            QueryTriggerInteraction.Ignore);
+        float result = float.NaN;
+        if (hc > 0)
         {
-            for (int i = 0; i < n; i++)
+            Array.Sort(WallHits, 0, hc,
+                ByHeight); // lowest first: a piece counts when it stands on the ground / on a piece below
+            float support = sy.Key, top = float.NegativeInfinity;
+            for (int j = 0; j < hc; j++)
             {
-                if (!_wallCand[i])
+                Collider col = WallHits[j].collider;
+                bool usable = col != null && IsWallCollider(col) && col.bounds.min.y <= support + Number0p6;
+                float y = usable ? WallHits[j].point.y : float.NegativeInfinity; // else it floats above: not a wall
+                if (y > support)
                 {
-                    continue;
+                    support = y;
+                    top = y;
                 }
+            }
 
-                var p = new Vector3(x0 + i % stride * sc, startY, z0 + i / stride * sc);
-                int hc = Physics.SphereCastNonAlloc(p, r, Vector3.down, WallHits, WallReach + maxDepth, _wallMask,
-                    QueryTriggerInteraction.Ignore);
-                if (hc <= 0)
-                {
-                    continue;
-                }
-
-                Array.Sort(WallHits, 0, hc,
-                    ByHeight); // lowest first: a piece counts when it stands on the ground / on a piece below
-                float support = o.y + h[i], top = float.NegativeInfinity;
-                for (int j = 0; j < hc; j++)
-                {
-                    Collider col = WallHits[j].collider;
-                    if (col == null || !IsWallCollider(col))
-                    {
-                        continue;
-                    }
-
-                    if (col.bounds.min.y > support + Number0p6)
-                    {
-                        continue; // floats above (a roof): not a wall
-                    }
-
-                    float y = WallHits[j].point.y;
-                    if (y > support)
-                    {
-                        support = y;
-                        top = y;
-                    }
-                }
-
-                if (float.IsNegativeInfinity(top))
-                {
-                    continue;
-                }
-
-                float nh = Mathf.Clamp(top - o.y, -maxDepth, maxDepth);
-                if (nh <= h[i] + Number0p02)
-                {
-                    continue;
-                }
-
-                live[i] = nh;
+            if (!float.IsNegativeInfinity(top))
+            {
+                result = Mathf.Clamp(top - sy.Value, -maxDepth, maxDepth);
             }
         }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WallGrid.WallTopAt", Number22, $"WallGrid.WallTopAt: returns {result} (p={p}, hits={hc})");
+        }
+
+        return result;
     }
 
     /// Test harness (synthetic wall-correction tests, Debug/PoolTankTests): one wall pass with a given set of raised
@@ -152,6 +168,29 @@ internal static partial class TarPitWalls
         ApplyWallHeights(v, h, d, w, stride, n, new Dictionary<int, float>(live));
     }
 
+    /// While the grace time runs the remembered wall cells count too (the higher top wins).
+    private static Dictionary<int, float> MergeGrace(WallMemo memo, Dictionary<int, float> live)
+    {
+        if (Time.time < memo.GraceUntil)
+        {
+            foreach (KeyValuePair<int, float> kv in memo.Cells)
+            {
+                float c;
+                if (!live.TryGetValue(kv.Key, out c) || kv.Value > c)
+                {
+                    live[kv.Key] = kv.Value;
+                }
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WallGrid.MergeGrace", Number22, $"WallGrid.MergeGrace: returns {live.Count} wall cell(s)");
+        }
+
+        return live;
+    }
+
     // Raises the cells of the walls (found now + remembered ones while the grace time runs) in the ground heights and
     // saves the set. The liquid rules are HeightField.RaiseCells (unit tested): only the liquid a piece really
     // displaces moves, a submerged piece keeps the liquid above it, a cell that was already raised to the same top at
@@ -162,19 +201,7 @@ internal static partial class TarPitWalls
         WallMemo memo = MemoOf(v);
         Dictionary<int, float>
             prev = memo.Cells; // the wall cells of the last pass (UpdateMemo below replaces memo.Cells)
-        Dictionary<int, float> eff = live;
-        if (Time.time < memo.GraceUntil)
-        {
-            foreach (KeyValuePair<int, float> kv in memo.Cells)
-            {
-                float c;
-                if (!eff.TryGetValue(kv.Key, out c) || kv.Value > c)
-                {
-                    eff[kv.Key] = kv.Value;
-                }
-            }
-        }
-
+        Dictionary<int, float> eff = MergeGrace(memo, live);
         UpdateMemo(v, memo, eff);
         if (memo.Logged != eff.Count)
         {
