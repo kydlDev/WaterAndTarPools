@@ -78,43 +78,20 @@ internal static partial class PoolTankTests
             ModLog.Every("Tank.ApplySynthetic", Number22, $"Tank.ApplySynthetic(v={v})");
         }
 
-        Tank t;
-        if (Synth.Count == 0 || !Synth.TryGetValue(v, out t))
+        Tank t = null;
+        bool known = Synth.Count > 0 && Synth.TryGetValue(v, out t);
+        List<float> h = known ? PoolDebug.HeightList(v) : null;
+        int w = v.m_width, stride = w + 1, n = stride * stride;
+        bool ready = h != null && h.Count >= n;
+        if (ready)
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("Tank.ApplySynthetic:52", Number22,
-                    $"Tank.ApplySynthetic: returns (line 52) - inputs (v={v})");
-            }
-
-            return;
+            WriteSynthetic(v, t, h, new KeyValuePair<int, int>(w, n));
         }
 
-        List<float> h = PoolDebug.HeightList(v);
-        int w = v.m_width, stride = w + 1, n = stride * stride, c = w / 2;
-        if (h == null || h.Count < n)
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("Tank.ApplySynthetic:55", Number22,
-                    $"Tank.ApplySynthetic: returns (line 55) - inputs (v={v})");
-            }
-
-            return;
-        }
-
-        using (PoolDebug.Lock(v))
-        {
-            for (int i = 0; i < n; i++)
-            {
-                h[i] = PoolShapes.Height(t, i % stride - c, i / stride - c);
-            }
-
-            PoolDebug.MarkChanged(v);
-            if (t.Block != null && t.Block.Count > 0)
-            {
-                TarPitWalls.ApplyWallCells(v, t.Block);
-            }
+            ModLog.Every("Tank.ApplySynthetic:52", Number22,
+                $"Tank.ApplySynthetic: known={known}, ready={ready} (v={v})");
         }
     }
 
@@ -125,31 +102,13 @@ internal static partial class PoolTankTests
             ModLog.Verbose($"PoolTankTests.Matrix: local player present={Player.m_localPlayer != null}");
         }
 
-        Variant[] variants = new[]
-        {
-            new Variant { Name = "A-default-flood" },
-            new Variant { Name = "B-default-inject", InjectOn = true },
-            new Variant { Name = "C-noshed-flood", Shed = false },
-            new Variant { Name = "D-noshed-noboost-flood", Shed = false, Boost = 1f },
-            new Variant
-            {
-                Name = "E-noshed-noboost-slowflow-inject",
-                Shed = false,
-                Boost = 1f,
-                Flow = 1f,
-                InjectOn = true
-            },
-            new Variant { Name = "F-noshed-nooverflow-norunoff-flood", Shed = false, Overflow = false, Runoff = false }
-        };
+        Variant[] variants = MatrixVariants();
         Out("=== MATRIX of " + variants.Length +
             " tank tests (R 10, walls 6 m, 8 strokes). Settings are put back afterwards.");
         var results = new List<string>();
         ConfigFile cfg = Plugin.Instance.Config;
         bool oldSave = cfg.SaveOnConfigSet;
-        float oShed = ModSettings.PoolShedFilm.Value ? 1f : 0f,
-            oBoost = DrainTarPit.ModSettings.PitFlowBoost.Value,
-            oFlow = ModSettings.WaterFlow.Value;
-        bool oOver = ModSettings.PoolOverflow.Value, oRun = ModSettings.PoolRunoff.Value;
+        SavedSettings saved = SaveSettings();
         cfg.SaveOnConfigSet = false;
         try
         {
@@ -160,31 +119,7 @@ internal static partial class PoolTankTests
                     break;
                 }
 
-                if (vr.Shed.HasValue)
-                {
-                    ModSettings.PoolShedFilm.Value = vr.Shed.Value;
-                }
-
-                if (vr.Boost.HasValue)
-                {
-                    DrainTarPit.ModSettings.PitFlowBoost.Value = vr.Boost.Value;
-                }
-
-                if (vr.Flow.HasValue)
-                {
-                    ModSettings.WaterFlow.Value = vr.Flow.Value;
-                }
-
-                if (vr.Overflow.HasValue)
-                {
-                    ModSettings.PoolOverflow.Value = vr.Overflow.Value;
-                }
-
-                if (vr.Runoff.HasValue)
-                {
-                    ModSettings.PoolRunoff.Value = vr.Runoff.Value;
-                }
-
+                ApplyVariant(vr);
                 var res = new Result();
                 IEnumerator run = TankRun(vr.Name, 10, 6f, 8, vr.InjectOn, res);
                 while (run.MoveNext())
@@ -193,21 +128,13 @@ internal static partial class PoolTankTests
                 }
 
                 results.Add(res.Summary);
-                ModSettings.PoolShedFilm.Value = oShed > Number0p5;
-                DrainTarPit.ModSettings.PitFlowBoost.Value = oBoost;
-                ModSettings.WaterFlow.Value = oFlow;
-                ModSettings.PoolOverflow.Value = oOver;
-                ModSettings.PoolRunoff.Value = oRun;
+                RestoreSettings(saved);
                 yield return new WaitForSeconds(1f);
             }
         }
         finally
         {
-            ModSettings.PoolShedFilm.Value = oShed > Number0p5;
-            DrainTarPit.ModSettings.PitFlowBoost.Value = oBoost;
-            ModSettings.WaterFlow.Value = oFlow;
-            ModSettings.PoolOverflow.Value = oOver;
-            ModSettings.PoolRunoff.Value = oRun;
+            RestoreSettings(saved);
             cfg.SaveOnConfigSet = oldSave;
         }
 
