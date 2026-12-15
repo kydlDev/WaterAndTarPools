@@ -190,14 +190,6 @@ internal static class TarPoolDiagnostics
         return text;
     }
 
-    /// What the grid reading of one pool found.
-    private sealed class GridRead
-    {
-        internal int Depths = -1, Heights = -1;
-        internal bool Ready;
-        internal string Error;
-    }
-
     private static GridRead ReadGrid(LiquidVolume v)
     {
         var g = new GridRead();
@@ -323,5 +315,13 @@ internal static class TarPoolDiagnostics
         }
 
         return covers;
+    }
+
+    /// What the grid reading of one pool found.
+    private sealed class GridRead
+    {
+        internal int Depths = -1, Heights = -1;
+        internal string Error;
+        internal bool Ready;
     }
 }

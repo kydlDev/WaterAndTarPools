@@ -105,9 +105,9 @@ internal static partial class PoolFish
             }
         }
 
-        // T-46: NOT skipped when the fish has a WaterVolume: a pool on the coast lies inside the sea's water
-        // trigger, which kept setting the fish's water level to the sea (~30 m, under the pool floor). A fish
-        // over pump-pool water whose surface is higher belongs to the pool.
+        // T-46: NOT skipped when the fish has a WaterVolume: a pool on the coast lies inside the sea's water trigger,
+        // which kept setting the fish's water level to the sea (~30 m, under the pool floor). A fish over pump-pool
+        // water whose surface is higher belongs to the pool.
         private static void Drive(Fish fish)
         {
             State st = States.GetOrCreateValue(fish);
@@ -141,8 +141,8 @@ internal static partial class PoolFish
             float surface;
             string pool;
             bool found = PoolSurface(fish.transform.position, out surface, out pool);
-            // T-43: a fish touching a wall / the floor edge is briefly over a dry grid point; it only leaves
-            // after LeaveAfter misses in a row
+            // T-43: a fish touching a wall / the floor edge is briefly over a dry grid point; it only leaves after
+            // LeaveAfter misses in a row
             bool grace = !found && st.InPool && ++st.Misses < LeaveAfter;
             if (found)
             {

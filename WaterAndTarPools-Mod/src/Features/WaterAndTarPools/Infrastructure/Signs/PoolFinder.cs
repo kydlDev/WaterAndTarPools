@@ -185,7 +185,7 @@ internal static class PoolFinder
 
         if (best == null)
         {
-            var foundText = " no pool within " + reach + " m";
+            string foundText = " no pool within " + reach + " m";
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"PoolFinder.FoundText: returns {foundText}");
@@ -195,7 +195,7 @@ internal static class PoolFinder
         }
 
         string away = bestD <= 0f ? "under it" : bestD.ToString("0.0") + " m away";
-        var foundText2 = " pool " + best.name + " (" + LiquidName(best) + ") " + away;
+        string foundText2 = " pool " + best.name + " (" + LiquidName(best) + ") " + away;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolFinder.FoundText: returns {foundText2}");

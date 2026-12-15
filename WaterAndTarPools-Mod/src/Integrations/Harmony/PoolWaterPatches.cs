@@ -41,7 +41,8 @@ internal static partial class PoolWater
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_OnDestroy.Prefix", Number2Local, $"Patch_OnDestroy.Prefix(__instance={__instance})");
+                ModLog.Every("Patch_OnDestroy.Prefix", Number2Local,
+                    $"Patch_OnDestroy.Prefix(__instance={__instance})");
             }
 
             Done.Remove(__instance);

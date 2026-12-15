@@ -40,7 +40,7 @@ internal static partial class PoolJump
                 if (RuleLog.IsOn())
                 {
                     ModLog.Warn("PoolJump: pool lookup failed (" + e.GetType().Name + ": " + e.Message +
-                               "), jump not counted");
+                                "), jump not counted");
                 }
             }
         }

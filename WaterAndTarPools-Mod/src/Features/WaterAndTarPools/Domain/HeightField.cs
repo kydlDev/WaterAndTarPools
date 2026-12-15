@@ -51,40 +51,6 @@ internal static partial class HeightField
         return x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1;
     }
 
-    private sealed class GridSpec
-    {
-        internal readonly int W;
-        internal readonly float Buried;
-
-        internal GridSpec(int w, float buried)
-        {
-            W = w;
-            Buried = buried;
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("GridSpec.GridSpec", Number22, $"GridSpec.GridSpec(w={w}, buried={buried})");
-            }
-        }
-    }
-
-    private sealed class BasinSearch
-    {
-        internal readonly float[] Key;
-        internal readonly bool[] Done;
-        internal readonly MinHeap Heap;
-
-        internal BasinSearch(float[] key, bool[] done, MinHeap heap)
-        {
-            Key = key;
-            Done = done;
-            Heap = heap;
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("BasinSearch.BasinSearch", Number22, $"BasinSearch.BasinSearch(cells={key.Length})");
-            }
-        }
-    }
-
     /// Dijkstra-like minimax walk from the low cell until the border is reached; returns the cells popped before it.
     private static List<int> PopToBorder(IList<float> d, IList<float> h, GridSpec g, Basin b, BasinSearch s)
     {
@@ -128,8 +94,8 @@ internal static partial class HeightField
         int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
         for (int j = 0; j < Number4; j++)
         {
-            // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
-            // visits the same cells in another order
+            // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign visits
+            // the same cells in another order
             int x = cx + ox[j], y = cy + oy[j];
             if (!InGrid(x, y, w))
             {
@@ -208,8 +174,8 @@ internal static partial class HeightField
         float best = h[cur] + d[cur];
         for (int k = 0; k < Number4; k++)
         {
-            // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
-            // visits the same cells in another order
+            // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign visits
+            // the same cells in another order
             int x = cx + ox[k], y = cy + oy[k];
             bool inside = x >= 1 && y >= 1 && x <= w - 1 && y <= w - 1;
             int i = y * stride + x;
@@ -268,6 +234,40 @@ internal static partial class HeightField
         }
     }
 
+    private sealed class GridSpec
+    {
+        internal readonly float Buried;
+        internal readonly int W;
+
+        internal GridSpec(int w, float buried)
+        {
+            W = w;
+            Buried = buried;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("GridSpec.GridSpec", Number22, $"GridSpec.GridSpec(w={w}, buried={buried})");
+            }
+        }
+    }
+
+    private sealed class BasinSearch
+    {
+        internal readonly bool[] Done;
+        internal readonly MinHeap Heap;
+        internal readonly float[] Key;
+
+        internal BasinSearch(float[] key, bool[] done, MinHeap heap)
+        {
+            Key = key;
+            Done = done;
+            Heap = heap;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("BasinSearch.BasinSearch", Number22, $"BasinSearch.BasinSearch(cells={key.Length})");
+            }
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------ the pool around
     // a point
     /// The depression around a low cell, found by heights only: the lowest level at which liquid standing there could
@@ -299,7 +299,6 @@ internal static partial class HeightField
     /// + OverflowRemoved + Unplaced + Numeric. Cell units (multiply by the cell area for m3).
     internal sealed class FillResult
     {
-
         internal int EdgeCell = -1, Passes, RimCrossings, Start = -1;
         internal float Numeric; // float rounding (signed)
 

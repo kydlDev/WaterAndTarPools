@@ -53,7 +53,6 @@ public sealed partial class SignMenuView
         "\U0001F41F", "\U0001F4A7", "\U0001F30A", "\U0001F525", "⚓", "⭐", "❤", "☠", "\U0001F37A", "\U0001F33F", "❄", "⚔"
     };
 
-    public VisualElement Window { get; }
     private readonly VisualElement _content;
 
     private readonly ISignMenuHost _host;
@@ -79,6 +78,8 @@ public sealed partial class SignMenuView
             RuleLog.Verbose($"SignMenuView..ctor: built for '{Name}' ({_host.Fonts.Count} font(s))");
         }
     }
+
+    public VisualElement Window { get; }
 
     public string Name { get; private set; }
 

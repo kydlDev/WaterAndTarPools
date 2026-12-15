@@ -486,7 +486,7 @@ internal static partial class TarPool
 
         if (water)
         {
-            var prefabNameFor = legacy ? LegacyWaterPrefabName : WaterPrefabName;
+            string prefabNameFor = legacy ? LegacyWaterPrefabName : WaterPrefabName;
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"TarPool.PrefabNameFor: returns {prefabNameFor}");
@@ -495,7 +495,7 @@ internal static partial class TarPool
             return prefabNameFor;
         }
 
-        var prefabNameFor2 = legacy ? LegacyTarPrefabName : PrefabName;
+        string prefabNameFor2 = legacy ? LegacyTarPrefabName : PrefabName;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"TarPool.PrefabNameFor: returns {prefabNameFor2}");

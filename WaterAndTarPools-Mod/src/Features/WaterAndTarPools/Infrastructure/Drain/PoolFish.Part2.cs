@@ -293,13 +293,6 @@ internal static partial class PoolFish
         return result;
     }
 
-    /// The best pool so far: `Best` = the lowest surface the fish is in, `Jump` = the highest one just below it.
-    private sealed class SurfacePick
-    {
-        internal LiquidVolume Best, Jump;
-        internal float BestS = float.MaxValue, JumpS = float.MinValue;
-    }
-
     private static void Consider(SurfacePick pick, LiquidVolume v, float s, float y)
     {
         if (float.IsNaN(s))
@@ -331,5 +324,12 @@ internal static partial class PoolFish
             ModLog.Every("PoolFish.Consider", Number2,
                 $"PoolFish.Consider: v={v}, s={s}, y={y}, best={pick.BestS}, jump={pick.JumpS}");
         }
+    }
+
+    /// The best pool so far: `Best` = the lowest surface the fish is in, `Jump` = the highest one just below it.
+    private sealed class SurfacePick
+    {
+        internal LiquidVolume Best, Jump;
+        internal float BestS = float.MaxValue, JumpS = float.MinValue;
     }
 }

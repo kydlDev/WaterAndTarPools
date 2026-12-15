@@ -219,7 +219,8 @@ internal static partial class PoolFish
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("State.PickTarget:90", Number2, $"State.PickTarget: returns {result} (jumping={IsJumping(f)})");
+            ModLog.Every("State.PickTarget:90", Number2,
+                $"State.PickTarget: returns {result} (jumping={IsJumping(f)})");
         }
 
         return result;
@@ -232,7 +233,7 @@ internal static partial class PoolFish
         bool found = false;
         for (int i = 0; i < TargetTries && !found; i++)
         {
-            found = TryCandidate(f, st, new Vector3[] { pos, spawn }, timeNow);
+            found = TryCandidate(f, st, new[] { pos, spawn }, timeNow);
         }
 
         bool result = false;

@@ -3,8 +3,8 @@
 using System.Collections;
 using System.Reflection;
 using BepInEx.Configuration;
-using HarmonyLib;
 using DrainTarPit;
+using HarmonyLib;
 using KydlCore.Common;
 using WaterAndTarPools.Core;
 using WaterAndTarPools.Drain;
@@ -30,6 +30,26 @@ internal static class ModSettings
     private const float Number0p3 = 0.3f;
     private const float Number0p6 = 0.6f;
     private const int Number22 = 2;
+
+    // --- fixed values (Tunables)
+    // -------------------------------------------------------------------------------------------------
+    internal static readonly Tunable<WaterStyleOption> WaterStyle = new("Visuals", "WaterStyle", WaterStyleOption.Game,
+        "Water style of pools when no admin world style and no personal style is set.");
+
+    internal static readonly Tunable<bool> PoolMeshFix = new("Visuals", "PoolMeshFix", true,
+        "Dry grid points near the water are put at the water level (no water sheet hanging on the walls).");
+
+    internal static readonly Tunable<int> PoolMeshReach = new("Visuals", "PoolMeshReach", 6, 1, 20,
+        "PoolMeshFix: how many grid cells away from a wet point a dry point is still put at the water level.");
+
+    internal static readonly Tunable<float> SignBoardBrightness = new("Visuals", "SignBoardBrightness", 1.5f, 0.1f, 4f,
+        "Pool sign: brightness of the wooden board.");
+
+    internal static readonly Tunable<float> SignTextBrightness = new("Visuals", "SignTextBrightness", 1.2f, 0.1f, 4f,
+        "Pool sign: brightness of the name's colours.");
+
+    internal static readonly Tunable<float> PoolFilmDepth = new("Pools", "PoolFilmDepth", 0.05f, 0f, 1f,
+        "Depth (m) below which liquid counts as a thin film for PoolShedFilm.");
 
     // [General]
     internal static ConfigEntry<bool> EnableMod { get; private set; }
@@ -68,26 +88,6 @@ internal static class ModSettings
     // [Visuals]
     internal static ConfigEntry<bool> VisualsEnable { get; private set; }
     internal static ConfigEntry<float> WaterDepthLook { get; private set; }
-
-    // --- fixed values (Tunables)
-    // -------------------------------------------------------------------------------------------------
-    internal static readonly Tunable<WaterStyleOption> WaterStyle = new("Visuals", "WaterStyle", WaterStyleOption.Game,
-        "Water style of pools when no admin world style and no personal style is set.");
-
-    internal static readonly Tunable<bool> PoolMeshFix = new("Visuals", "PoolMeshFix", true,
-        "Dry grid points near the water are put at the water level (no water sheet hanging on the walls).");
-
-    internal static readonly Tunable<int> PoolMeshReach = new("Visuals", "PoolMeshReach", 6, 1, 20,
-        "PoolMeshFix: how many grid cells away from a wet point a dry point is still put at the water level.");
-
-    internal static readonly Tunable<float> SignBoardBrightness = new("Visuals", "SignBoardBrightness", 1.5f, 0.1f, 4f,
-        "Pool sign: brightness of the wooden board.");
-
-    internal static readonly Tunable<float> SignTextBrightness = new("Visuals", "SignTextBrightness", 1.2f, 0.1f, 4f,
-        "Pool sign: brightness of the name's colours.");
-
-    internal static readonly Tunable<float> PoolFilmDepth = new("Pools", "PoolFilmDepth", 0.05f, 0f, 1f,
-        "Depth (m) below which liquid counts as a thin film for PoolShedFilm.");
 
     /// Is the mod on? Both this mod's [General] Enable Mod and DrainTarPit's (pools need the pump).
     internal static bool On => (EnableMod == null || EnableMod.Value) && DrainTarPit.ModSettings.On;
@@ -175,7 +175,6 @@ internal static class ModSettings
         DebugLog = c.Bind("DebugLog", "Enable", false,
             "Writes detailed lines about everything this mod does to the BepInEx log (for bug reports). Leave off " +
             "while playing normally.");
-
     }
 
     private static void BindEffects(ConfigFile c)
@@ -197,7 +196,6 @@ internal static class ModSettings
         WaterSlugFlow = c.Bind("Effects", "WaterSlugFlow", true,
             "Show a slug of water travelling through see-through hoses on every pump stroke (its speed is " +
             "DrainTarPit's LiquidFlowSpeed).");
-
     }
 
     private static void BindPools(ConfigFile c)
@@ -263,7 +261,6 @@ internal static class ModSettings
                 "How freely water runs compared with tar: 1 = as thick as tar, 4 = about twice as fast, 16 = about " +
                 "four times.",
                 new AcceptableValueRange<float>(1f, 64f)));
-
     }
 
     private static void BindVisuals(ConfigFile c)

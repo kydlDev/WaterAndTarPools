@@ -183,7 +183,8 @@ internal static partial class TarPitDeposit
 
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose($"TarPitDeposit.RequestRefusal: returns {reason ?? "accepted"} (sender={sender}, hop={hop})");
+            ModLog.Verbose(
+                $"TarPitDeposit.RequestRefusal: returns {reason ?? "accepted"} (sender={sender}, hop={hop})");
         }
 
         return reason;
@@ -242,29 +243,6 @@ internal static partial class TarPitDeposit
         }
 
         return reason;
-    }
-
-    private sealed class DepositNumbers
-    {
-        internal readonly float Volume, C2, Kept, Runoff, RimRemoved, Overflow, Unplaced;
-        internal readonly int Hop;
-
-        internal DepositNumbers(HeightField.FillResult r, float c2, float volume, int hop)
-        {
-            Volume = volume;
-            C2 = c2;
-            Hop = hop;
-            Kept = r.Kept * c2;
-            Runoff = r.ToEdge * c2;
-            RimRemoved = r.RimRemoved * c2;
-            Overflow = r.OverflowRemoved * c2;
-            Unplaced = r.Unplaced * c2;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose(
-                    $"DepositNumbers.DepositNumbers: kept={Kept}, runoff={Runoff}, volume={volume}, hop={hop}");
-            }
-        }
     }
 
     /// Runs on the owner. Raises the liquid in the basin around `at` by `volume` m3. Queued until the volume knows the
@@ -338,7 +316,7 @@ internal static partial class TarPitDeposit
         else
         {
             Settle(v, r, new DepositNumbers(r, v.m_scale * v.m_scale, dep.Volume, dep.Hop),
-                new Vector3[] { dep.At, dep.Origin }, new KeyValuePair<float, float>(before, after));
+                new[] { dep.At, dep.Origin }, new KeyValuePair<float, float>(before, after));
         }
 
         if (RuleLog.IsOn())
@@ -371,7 +349,8 @@ internal static partial class TarPitDeposit
         ModLog.Verbose("Pit " + v.name + ": " + nb.Kept.ToString("0.00") + " of " + nb.Volume.ToString("0.00") +
                        " m3 stayed" + RunoffText(nb.Runoff, continued) + RimNote(nb) + OverflowNote(nb));
         LastDeposit = Time.time.ToString("0") + "s: " + nb.Kept.ToString("0.00") + " of " +
-                      nb.Volume.ToString("0.00") + " m3 stayed (landing basin " + (r.Retained * nb.C2).ToString("0.00") +
+                      nb.Volume.ToString("0.00") + " m3 stayed (landing basin " +
+                      (r.Retained * nb.C2).ToString("0.00") +
                       ", inner dips " + (r.OtherBasins * nb.C2).ToString("0.00") +
                       ", outside the rim " + (r.Outside * nb.C2).ToString("0.00") + "), " +
                       nb.Runoff.ToString("0.00") + " m3 reached the grid edge, " + nb.RimRemoved.ToString("0.00") +
@@ -453,13 +432,6 @@ internal static partial class TarPitDeposit
         }
     }
 
-    internal record struct Dep
-    {
-        internal Vector3 At, Origin;
-        internal float Volume;
-        internal int Hop;
-    }
-
     private static string RunoffText(float runoff, bool continued)
     {
         if (RuleLog.IsOn())
@@ -479,12 +451,42 @@ internal static partial class TarPitDeposit
         }
 
         string where = continued ? " (continues into the next pool)" : " (discarded)";
-        var runoffText2 = ", " + runoff.ToString("0.00") + " m3 reached the edge of the grid" + where;
+        string runoffText2 = ", " + runoff.ToString("0.00") + " m3 reached the edge of the grid" + where;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"TarPitDeposit.RunoffText: returns {runoffText2}");
         }
 
         return runoffText2;
+    }
+
+    private sealed class DepositNumbers
+    {
+        internal readonly int Hop;
+        internal readonly float Volume, C2, Kept, Runoff, RimRemoved, Overflow, Unplaced;
+
+        internal DepositNumbers(HeightField.FillResult r, float c2, float volume, int hop)
+        {
+            Volume = volume;
+            C2 = c2;
+            Hop = hop;
+            Kept = r.Kept * c2;
+            Runoff = r.ToEdge * c2;
+            RimRemoved = r.RimRemoved * c2;
+            Overflow = r.OverflowRemoved * c2;
+            Unplaced = r.Unplaced * c2;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose(
+                    $"DepositNumbers.DepositNumbers: kept={Kept}, runoff={Runoff}, volume={volume}, hop={hop}");
+            }
+        }
+    }
+
+    internal record struct Dep
+    {
+        internal Vector3 At, Origin;
+        internal int Hop;
+        internal float Volume;
     }
 }

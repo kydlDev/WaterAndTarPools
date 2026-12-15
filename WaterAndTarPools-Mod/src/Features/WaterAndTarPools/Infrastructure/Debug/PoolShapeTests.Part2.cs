@@ -246,7 +246,7 @@ internal static partial class PoolShapeTests
 
         if (kind == "submerged")
         {
-            var topFor = floor + 0.3f;
+            float topFor = floor + 0.3f;
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"PoolShapeTests.TopFor: returns {topFor}");
@@ -255,7 +255,7 @@ internal static partial class PoolShapeTests
             return topFor;
         }
 
-        var topFor2 = kind == "full" ? tankTop + 1f : floor + 1.5f;
+        float topFor2 = kind == "full" ? tankTop + 1f : floor + 1.5f;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolShapeTests.TopFor: returns {topFor2}");

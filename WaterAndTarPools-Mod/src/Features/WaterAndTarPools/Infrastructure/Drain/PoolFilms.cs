@@ -36,22 +36,6 @@ internal static class PoolFilms
     private static bool[] _filmGot = new bool[0];
     private static readonly int[] Nx = { 1, -1, 0, 0, 1, 1, -1, -1 }, Ny = { 0, 0, 1, -1, 1, -1, 1, -1 };
 
-    internal sealed class ShedTally
-    {
-        internal bool Changed;
-
-        // depth sums (cell units) that left the pool in this pass, for the editor's budget
-        internal float Edge, Evap;
-
-        internal ShedTally()
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("ShedTally.ShedTally", Number2, $"ShedTally.ShedTally: edge={Edge}, evap={Evap}");
-            }
-        }
-    }
-
     private static bool ShedAllowed(LiquidVolume v)
     {
         bool allowed = ModSettings.PoolShedFilm.Value && IsLiquid(v) && IsPumpPool(v) && HeightsReady(v);
@@ -247,6 +231,22 @@ internal static class PoolFilms
         {
             ModLog.Every("PoolFilms.RecordShed", Number2,
                 $"PoolFilms.RecordShed(edge={edgeSum}, evap={evapSum}, v={v})");
+        }
+    }
+
+    internal sealed class ShedTally
+    {
+        internal bool Changed;
+
+        // depth sums (cell units) that left the pool in this pass, for the editor's budget
+        internal float Edge, Evap;
+
+        internal ShedTally()
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("ShedTally.ShedTally", Number2, $"ShedTally.ShedTally: edge={Edge}, evap={Evap}");
+            }
         }
     }
 }

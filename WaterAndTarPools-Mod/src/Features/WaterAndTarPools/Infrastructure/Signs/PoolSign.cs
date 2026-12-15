@@ -34,10 +34,6 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
 
     internal static readonly List<PoolSign> Loaded = new();
 
-    /// Bumped when a sign loads, unloads or gets another name: PoolStyles finds the pools' signs again, the pools
-    /// redraw.
-    internal static int Generation { get; set; }
-
     private readonly List<BoardMat> _board = new();
     private TMP_FontAsset _defFont;
     private float _defMin = 1f, _defMax = 8f;
@@ -52,6 +48,10 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
     private string _previewName; // set while the menu shows a not-yet-saved look on this sign
     private SignStyle _previewStyle;
     private TMP_Text _text;
+
+    /// Bumped when a sign loads, unloads or gets another name: PoolStyles finds the pools' signs again, the pools
+    /// redraw.
+    internal static int Generation { get; set; }
 
     /// The sign's key for the players' personal pool styles. T-60 (user: "water style for users is not preserved after
     /// game restart"): the world id (ZDOID) is NOT kept across restarts (the log showed 1:127823 -> 1:127788 ->

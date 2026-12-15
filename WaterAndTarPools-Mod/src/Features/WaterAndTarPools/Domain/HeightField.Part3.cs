@@ -9,26 +9,6 @@ namespace WaterAndTarPools.Drain;
 
 internal static partial class HeightField
 {
-    private sealed class SpillJob
-    {
-        internal readonly FillResult R;
-        internal readonly Basin Pool;
-        internal readonly FillOptions O;
-        internal readonly StringBuilder Path;
-
-        internal SpillJob(FillResult r, Basin pool, FillOptions o, StringBuilder path)
-        {
-            R = r;
-            Pool = pool;
-            O = o;
-            Path = path;
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("SpillJob.SpillJob", Number22, $"SpillJob.SpillJob(poolCells={pool.Cells})");
-            }
-        }
-    }
-
     private static int ClampStart(int w, int start)
     {
         int stride = w + 1;
@@ -76,14 +56,6 @@ internal static partial class HeightField
         }
 
         return run.Left;
-    }
-
-    /// The running state of a spill loop: what is left, whether the liquid is outside the rim, the cell it floods next.
-    private sealed class SpillRun
-    {
-        internal float Left;
-        internal bool Outside;
-        internal int Cur;
     }
 
     /// One basin of the spill loop (`at` = pass number, capAtRim); true when the liquid runs on to the next basin.
@@ -222,8 +194,8 @@ internal static partial class HeightField
         {
             for (int dx = -Number4; dx <= Number42; dx++)
             {
-                // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped
-                // sign visits the same cells in another order
+                // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
+                // visits the same cells in another order
                 int x = cx0 + dx, y = cy0 + dy;
                 int i = y * stride + x;
                 bool inside = x >= 1 && y >= 1 && x <= w - 1 && y <= w - 1;
@@ -309,5 +281,33 @@ internal static partial class HeightField
         {
             path.Append(", leaves the grid at cell ").Append(p.EdgeCell);
         }
+    }
+
+    private sealed class SpillJob
+    {
+        internal readonly FillOptions O;
+        internal readonly StringBuilder Path;
+        internal readonly Basin Pool;
+        internal readonly FillResult R;
+
+        internal SpillJob(FillResult r, Basin pool, FillOptions o, StringBuilder path)
+        {
+            R = r;
+            Pool = pool;
+            O = o;
+            Path = path;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("SpillJob.SpillJob", Number22, $"SpillJob.SpillJob(poolCells={pool.Cells})");
+            }
+        }
+    }
+
+    /// The running state of a spill loop: what is left, whether the liquid is outside the rim, the cell it floods next.
+    private sealed class SpillRun
+    {
+        internal int Cur;
+        internal float Left;
+        internal bool Outside;
     }
 }

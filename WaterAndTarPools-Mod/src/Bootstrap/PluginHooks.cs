@@ -43,7 +43,8 @@ internal static class PluginHooks
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose($"PluginHooks.WireHooks: {Plugin.ModName} {Plugin.ModVersion} hooks into DrainTarPit's pump");
+            ModLog.Verbose(
+                $"PluginHooks.WireHooks: {Plugin.ModName} {Plugin.ModVersion} hooks into DrainTarPit's pump");
         }
 
         PoolHooks.PoolsMod = Plugin.ModName + " " + Plugin.ModVersion;

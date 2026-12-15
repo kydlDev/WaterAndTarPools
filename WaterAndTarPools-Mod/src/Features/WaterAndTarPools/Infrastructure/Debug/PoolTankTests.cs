@@ -234,6 +234,60 @@ internal static partial class PoolTankTests
         }
     }
 
+    private static string SnapshotText(Snap st)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.SnapshotText(present={st != null})");
+        }
+
+        if (st != null && st.Valid)
+        {
+            const string snapshotText = "valid";
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"PoolTankTests.SnapshotText: returns {snapshotText}");
+            }
+
+            return snapshotText;
+        }
+
+        string snapshotText2 = "INVALID " + (st != null ? st.InvalidReason : "missing");
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.SnapshotText: returns {snapshotText2}");
+        }
+
+        return snapshotText2;
+    }
+
+    private static string FinalText(Snap fin)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.FinalText(present={fin != null})");
+        }
+
+        if (fin != null && fin.Valid)
+        {
+            const string finalText = "valid";
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"PoolTankTests.FinalText: returns {finalText}");
+            }
+
+            return finalText;
+        }
+
+        string finalText2 = fin != null ? fin.InvalidReason : "missing";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.FinalText: returns {finalText2}");
+        }
+
+        return finalText2;
+    }
+
     // --- synthetic tanks ---------------------------------------------------------------------------------------------
     /// A synthetic pool: Shape picks the heights (PoolShapes), RealWalls = also raise the cells under real colliders
     /// (wall-correction test against a building / bush, step 8), Block = synthetic piece cells (cell -> top) run
@@ -262,59 +316,5 @@ internal static partial class PoolTankTests
     internal sealed class Result
     {
         internal string Summary = "(no result)";
-    }
-
-    private static string SnapshotText(Snap st)
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"PoolTankTests.SnapshotText(present={st != null})");
-        }
-
-        if (st != null && st.Valid)
-        {
-            const string snapshotText = "valid";
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolTankTests.SnapshotText: returns {snapshotText}");
-            }
-
-            return snapshotText;
-        }
-
-        var snapshotText2 = "INVALID " + (st != null ? st.InvalidReason : "missing");
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"PoolTankTests.SnapshotText: returns {snapshotText2}");
-        }
-
-        return snapshotText2;
-    }
-
-    private static string FinalText(Snap fin)
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"PoolTankTests.FinalText(present={fin != null})");
-        }
-
-        if (fin != null && fin.Valid)
-        {
-            const string finalText = "valid";
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolTankTests.FinalText: returns {finalText}");
-            }
-
-            return finalText;
-        }
-
-        var finalText2 = fin != null ? fin.InvalidReason : "missing";
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"PoolTankTests.FinalText: returns {finalText2}");
-        }
-
-        return finalText2;
     }
 }

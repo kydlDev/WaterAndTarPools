@@ -1,17 +1,14 @@
 // PoolShapeTests.Part4.cs - more members of PoolShapeTests (class split: no class over 500 lines)
 
-using System.Collections;
+using System;
 using System.Collections.Generic;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
 using WaterAndTarPools.Drain;
-using static WaterAndTarPools.Debug.PoolObserver;
-using static WaterAndTarPools.Debug.PoolSnapshot;
 using static WaterAndTarPools.Debug.PoolTankTests;
 using static WaterAndTarPools.Debug.PoolTestOut;
-using static WaterAndTarPools.Debug.PoolTests;
 
 namespace WaterAndTarPools.Debug;
 
@@ -42,25 +39,13 @@ internal static partial class PoolShapeTests
 
     private static bool WallsKindKnown(string kind)
     {
-        bool known = System.Array.IndexOf(new[] { "open", "thick", "submerged", "full", "real" }, kind) >= 0;
+        bool known = Array.IndexOf(new[] { "open", "thick", "submerged", "full", "real" }, kind) >= 0;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolShapeTests.WallsKindKnown: returns {known} (kind={kind})");
         }
 
         return known;
-    }
-
-    /// One walls test: the tank, the pool, the synthetic piece and the numbers taken before it is put in.
-    private sealed class WallsCtx
-    {
-        internal string Kind;
-        internal Tank T;
-        internal LiquidVolume V;
-        internal Dictionary<int, float> Block;
-        internal float Before, FirstPushed;
-        internal double Wall0;
-        internal TarPitStats.Budget B0;
     }
 
     /// Writes the header and injects four strokes evenly (about 0.87 m deep).
@@ -250,9 +235,9 @@ internal static partial class PoolShapeTests
             why.Add("the wall pass changed the total by " + F(a.Key) + " m3");
         }
 
-        // full: the whole grid is a piece and a 4 cm film lies on it - no basin anywhere. The game's own simulation
-        // of that film drifts after the pass (T-17R: -0.21 m3 in 6 s, the only DRIFT in a log with a 60 s real-pool
-        // hold and 20 enclosed runs), so only the wall pass is judged (user, D-026).
+        // full: the whole grid is a piece and a 4 cm film lies on it - no basin anywhere. The game's own simulation of
+        // that film drifts after the pass (T-17R: -0.21 m3 in 6 s, the only DRIFT in a log with a 60 s real-pool hold
+        // and 20 enclosed runs), so only the wall pass is judged (user, D-026).
         if (kind != "full" && Mathf.Abs(a.Value - w.Before) > Number0p02)
         {
             why.Add("total changed " + F(a.Value - w.Before) + " m3");
@@ -276,5 +261,17 @@ internal static partial class PoolShapeTests
         }
 
         return why;
+    }
+
+    /// One walls test: the tank, the pool, the synthetic piece and the numbers taken before it is put in.
+    private sealed class WallsCtx
+    {
+        internal TarPitStats.Budget B0;
+        internal float Before, FirstPushed;
+        internal Dictionary<int, float> Block;
+        internal string Kind;
+        internal Tank T;
+        internal LiquidVolume V;
+        internal double Wall0;
     }
 }

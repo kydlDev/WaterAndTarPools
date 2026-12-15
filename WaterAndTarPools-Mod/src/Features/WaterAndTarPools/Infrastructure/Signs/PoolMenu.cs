@@ -295,7 +295,7 @@ internal static class PoolMenu
 
         if (p.PortalDistance < 0f)
         {
-            var portalText = Loc.T("wtp_ui_pool_noportal");
+            string portalText = Loc.T("wtp_ui_pool_noportal");
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"PoolMenu.PortalText: returns {portalText}");
@@ -305,7 +305,7 @@ internal static class PoolMenu
         }
 
         string name = p.Portal.Length > 0 ? p.Portal : Loc.T("wtp_ui_pool_portal_unnamed");
-        var portalText2 = Loc.T("wtp_ui_pool_portal", name, p.PortalDistance.ToString("0"));
+        string portalText2 = Loc.T("wtp_ui_pool_portal", name, p.PortalDistance.ToString("0"));
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolMenu.PortalText: returns {portalText2}");

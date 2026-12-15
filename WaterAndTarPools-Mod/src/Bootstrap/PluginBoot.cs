@@ -2,23 +2,15 @@
 // log lines from worker threads), split out so Plugin stays small (Sonar S1200).
 
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Threading;
-using BepInEx;
-using DrainTarPit;
-using DrainTarPit.Debug;
-using DrainTarPit.Drain;
+using BepInEx.Logging;
 using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
-using WaterAndTarPools.Debug;
-using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
-using WaterAndTarPools.Visuals;
 
 namespace WaterAndTarPools;
 
@@ -37,7 +29,7 @@ internal static class PluginBoot
     internal static AssetBundle Bundle { get; private set; }
 
     /// Everything Awake does: settings, hooks into DrainTarPit, the bundle, the KY hub tabs and the patches.
-    internal static Harmony Start(Plugin plugin, BepInEx.Logging.ManualLogSource logger)
+    internal static Harmony Start(Plugin plugin, ManualLogSource logger)
     {
         Plugin.Instance = plugin;
         ModLog.Init(logger, Plugin.ModName, () => ModSettings.DebugLog != null && ModSettings.DebugLog.Value);

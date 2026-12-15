@@ -152,26 +152,6 @@ internal static class MeshDump
         return result;
     }
 
-    /// Everything the rows of one dump need.
-    private sealed class DumpCtx
-    {
-        internal LiquidVolume V;
-        internal int W, Stride;
-        internal float Scale, Half, Level;
-        internal Vector3 Origin;
-        internal float[] H, D, Fix;
-        internal Dictionary<int, float> Walls;
-        internal readonly StringBuilder Csv = new(), Map = new(), Delta = new();
-
-        internal DumpCtx()
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("DumpCtx.DumpCtx", Number2, $"DumpCtx.DumpCtx: level={Level}");
-            }
-        }
-    }
-
     private static string Dump(LiquidVolume v, Vector3 at, int radius)
     {
         var c = new DumpCtx
@@ -396,12 +376,32 @@ internal static class MeshDump
             return mapChar2;
         }
 
-        var mapChar3 = depth >= Epsilon0p001 ? '.' : ' ';
+        char mapChar3 = depth >= Epsilon0p001 ? '.' : ' ';
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"MeshDump.MapChar: returns {mapChar3}");
         }
 
         return mapChar3;
+    }
+
+    /// Everything the rows of one dump need.
+    private sealed class DumpCtx
+    {
+        internal readonly StringBuilder Csv = new(), Map = new(), Delta = new();
+        internal float[] H, D, Fix;
+        internal Vector3 Origin;
+        internal float Scale, Half, Level;
+        internal LiquidVolume V;
+        internal int W, Stride;
+        internal Dictionary<int, float> Walls;
+
+        internal DumpCtx()
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("DumpCtx.DumpCtx", Number2, $"DumpCtx.DumpCtx: level={Level}");
+            }
+        }
     }
 }

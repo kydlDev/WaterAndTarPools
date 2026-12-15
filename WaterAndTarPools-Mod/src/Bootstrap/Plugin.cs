@@ -2,26 +2,14 @@
 
 using System;
 using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Threading;
 using BepInEx;
-using DrainTarPit;
-using DrainTarPit.Debug;
-using DrainTarPit.Drain;
 using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Bootstrap;
 using WaterAndTarPools.Core;
-using WaterAndTarPools.Debug;
-using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
-using WaterAndTarPools.Visuals;
 
 // T-070: the user's KydlTools mod (never published) holds the live water editor, which works on this mod's internals
 [assembly: InternalsVisibleTo("KydlTools")]
@@ -63,27 +51,6 @@ public sealed class Plugin : BaseUnityPlugin, IDisposable
         }
 
         _harmony = PluginBoot.Start(this, Logger);
-    }
-
-    /// The KY hub tabs (Pools + Settings) and the feature in the FeatureRegistry. The pools themselves are registered
-    /// from a ZNetScene.Awake patch (TarPool): the KyPrefabs event fires in the main menu, before any ZNetScene exists.
-    internal void StartInstaller()
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"Plugin.StartInstaller: creating the ModInstaller for {Config.ConfigFilePath}");
-        }
-
-        _installer = new ModInstaller(Config);
-        bool installed = _installer.Install();
-        Config.SettingChanged += (s, e) =>
-        {
-            if (_installer != null)
-            {
-                _installer.Refresh();
-            }
-        };
-        ModLog.Verbose("Plugin: ModInstaller " + (installed ? "installed" : "reported a problem"));
     }
 
     private void Update()
@@ -141,6 +108,27 @@ public sealed class Plugin : BaseUnityPlugin, IDisposable
             _harmony.UnpatchSelf();
             _harmony = null;
         }
+    }
+
+    /// The KY hub tabs (Pools + Settings) and the feature in the FeatureRegistry. The pools themselves are registered
+    /// from a ZNetScene.Awake patch (TarPool): the KyPrefabs event fires in the main menu, before any ZNetScene exists.
+    internal void StartInstaller()
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Plugin.StartInstaller: creating the ModInstaller for {Config.ConfigFilePath}");
+        }
+
+        _installer = new ModInstaller(Config);
+        bool installed = _installer.Install();
+        Config.SettingChanged += (s, e) =>
+        {
+            if (_installer != null)
+            {
+                _installer.Refresh();
+            }
+        };
+        ModLog.Verbose("Plugin: ModInstaller " + (installed ? "installed" : "reported a problem"));
     }
 
     internal void RunCoroutine(IEnumerator routine)

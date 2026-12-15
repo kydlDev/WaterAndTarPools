@@ -157,7 +157,7 @@ internal static class PoolTestOut
             ModLog.Verbose($"PoolTestOut.RuntimeDllLine: assembly {typeof(PoolTestOut).Assembly.GetName().Name}");
         }
 
-        var assembly = typeof(PoolTestOut).Assembly;
+        Assembly assembly = typeof(PoolTestOut).Assembly;
         string path = assembly.Location;
         string version = assembly.GetName().Version != null ? assembly.GetName().Version.ToString() : "unknown";
         try

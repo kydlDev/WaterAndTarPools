@@ -18,15 +18,15 @@ internal static class TarPitStats
 {
     private const float Epsilon0p001 = 0.001f;
     private const double Number22 = 2d;
+    internal static readonly Dictionary<LiquidVolume, Budget> Budgets = new();
 
     // --- numbers for the live editor (WaterEditor)
-    // --------------------------------------------------------------------
-    // the path of the last deposit: landing cell and every basin it ran through (owner only)
+    // -------------------------------------------------------------------- the path of the last deposit: landing cell
+    // and every basin it ran through (owner only)
     internal static string LastDiag { get; set; } = "-";
 
     // what the last DepositLocal on this machine did (owner only)
     internal static string LastDeposit { get; set; } = "-";
-    internal static readonly Dictionary<LiquidVolume, Budget> Budgets = new();
 
     internal static Budget BudgetOf(LiquidVolume v)
     {
@@ -219,9 +219,9 @@ internal static class TarPitStats
 
     internal record struct PoolStats
     {
-        internal int Width;
+        internal bool Owner, Pump;
         internal float Scale, Total, Max;
         internal int Wet, Thin, WallCells;
-        internal bool Owner, Pump;
+        internal int Width;
     }
 }

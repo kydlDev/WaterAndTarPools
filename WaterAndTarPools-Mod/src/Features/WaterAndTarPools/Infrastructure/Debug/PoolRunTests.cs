@@ -76,10 +76,10 @@ internal static class PoolRunTests
         else
         {
             text = "WATCH done: pool " + TarPoolDiagnostics.DescribeVolume(v) + "; total " + F2(first.Total) + " -> " +
-                F2(last.Total) + " m3, level " + F(first.Level) + " -> " + F(last.Level) + ", " + r.Reloads +
-                " reload(s) of the game revision, " +
-                r.Saves + " save(s), " + r.Drops + " drop(s) without a pour, " + r.InvalidSnapshots +
-                " invalid snapshot(s). Details: " + Path.Combine(OutDir(), ReportFile);
+                   F2(last.Total) + " m3, level " + F(first.Level) + " -> " + F(last.Level) + ", " + r.Reloads +
+                   " reload(s) of the game revision, " +
+                   r.Saves + " save(s), " + r.Drops + " drop(s) without a pour, " + r.InvalidSnapshots +
+                   " invalid snapshot(s). Details: " + Path.Combine(OutDir(), ReportFile);
         }
 
         if (RuleLog.IsOn())
@@ -134,19 +134,6 @@ internal static class PoolRunTests
         }
 
         PourReport(run, endPour);
-    }
-
-    /// The state of one pour test.
-    private sealed class PourRun
-    {
-        internal Vector3 Land;
-        internal float Vol, Interval, Before, RequestedTotal, Next, LedgerFrom;
-        internal float LevelStart = float.NaN;
-        internal LiquidVolume V;
-        internal Obs R;
-        internal int Done;
-        internal bool TargetChanged;
-        internal string First;
     }
 
     /// Writes the test header and pours the first stroke; `V` = the receiving pool (null when there is none).
@@ -348,7 +335,7 @@ internal static class PoolRunTests
         }
 
         Out("LEDGER SUMMARY " + TarPitLedger.Summary(v));
-    
+
 
         if (RuleLog.IsOn())
         {
@@ -434,7 +421,7 @@ internal static class PoolRunTests
             return volumeBefore;
         }
 
-        var volumeBefore2 = TarPoolDiagnostics.GridIsValid(expectedTarget)
+        float volumeBefore2 = TarPoolDiagnostics.GridIsValid(expectedTarget)
             ? TarPits.TotalVolume(expectedTarget)
             : float.NaN;
         if (RuleLog.IsOn())
@@ -452,12 +439,25 @@ internal static class PoolRunTests
             ModLog.Verbose($"PoolRunTests.InvalidText(snapshot present={fin != null})");
         }
 
-        var invalidText = fin != null ? fin.InvalidReason : "missing snapshot";
+        string invalidText = fin != null ? fin.InvalidReason : "missing snapshot";
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolRunTests.InvalidText: returns {invalidText}");
         }
 
         return invalidText;
+    }
+
+    /// The state of one pour test.
+    private sealed class PourRun
+    {
+        internal int Done;
+        internal string First;
+        internal Vector3 Land;
+        internal float LevelStart = float.NaN;
+        internal Obs R;
+        internal bool TargetChanged;
+        internal LiquidVolume V;
+        internal float Vol, Interval, Before, RequestedTotal, Next, LedgerFrom;
     }
 }

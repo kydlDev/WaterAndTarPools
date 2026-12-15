@@ -8,8 +8,6 @@ using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
 using WaterAndTarPools.Drain;
-using static WaterAndTarPools.Debug.PoolObserver;
-using static WaterAndTarPools.Debug.PoolSnapshot;
 using static WaterAndTarPools.Debug.PoolTankTests;
 using static WaterAndTarPools.Debug.PoolTestOut;
 using static WaterAndTarPools.Debug.PoolTests;
@@ -131,7 +129,9 @@ internal static partial class PoolShapeTests
         }
     }
 
-    /// The runs of the suite as "shape <name> <liquid> <rim>" / "walls <kind>" specs.
+    /// The runs of the suite as "shape <name>
+    ///     <liquid>
+    ///         <rim>" / "walls <kind>" specs.
     private static List<string> SuiteRuns()
     {
         var runs = new List<string>();
@@ -233,7 +233,7 @@ internal static partial class PoolShapeTests
         }
 
         PumpLiquid liquid = a[2] == "tar" ? PumpLiquid.Tar : PumpLiquid.Water;
-        var shapeRunFor = ShapeRun(a[1], liquid, a[3] == "rim1", 6, res);
+        IEnumerator shapeRunFor = ShapeRun(a[1], liquid, a[3] == "rim1", 6, res);
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolShapeTests.ShapeRunFor: returns {shapeRunFor}");

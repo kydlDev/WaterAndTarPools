@@ -108,7 +108,8 @@ internal static partial class PoolJump
         bool enough = Presses.Count >= need;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolJump.AddPress", Number2, $"PoolJump.AddPress: returns {enough} (presses={Presses.Count})");
+            ModLog.Every("PoolJump.AddPress", Number2,
+                $"PoolJump.AddPress: returns {enough} (presses={Presses.Count})");
         }
 
         return enough;
@@ -275,7 +276,7 @@ internal static partial class PoolJump
             return liftEndReason;
         }
 
-        var liftEndReason2 = now > _liftEnd ? "time" : "height reached";
+        string liftEndReason2 = now > _liftEnd ? "time" : "height reached";
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolJump.LiftEndReason: returns {liftEndReason2}");

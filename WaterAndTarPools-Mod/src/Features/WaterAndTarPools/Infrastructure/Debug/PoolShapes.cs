@@ -72,10 +72,10 @@ internal static class PoolShapes
                 height = GapHeight(t, dx, ay, inRing);
                 break;
             case "mixed":
-                height = inRing ? MixedRingHeight(t, dx, dy) : (float?)null;
+                height = inRing ? MixedRingHeight(t, dx, dy) : null;
                 break;
             case "pillars":
-                height = inRing ? PillarHeight(t, dx, dy) : (float?)null;
+                height = inRing ? PillarHeight(t, dx, dy) : null;
                 break;
             case "island":
                 height = IslandHeight(t, dx, ay);
@@ -83,8 +83,6 @@ internal static class PoolShapes
             case "inside":
                 height = InsideHeight(t, dx, ay, inTank);
                 break;
-            default:
-                break; // closed (and unknown names): plain tank
         }
 
         if (RuleLog.IsOn())
@@ -99,7 +97,7 @@ internal static class PoolShapes
     private static float? GapHeight(PoolTankTests.Tank t, int dx, int ay, bool inRing)
     {
         const float gapFraction = 0.4f;
-        float? gap = inRing && dx > t.R && ay <= 1 ? t.Floor + gapFraction * (t.Top - t.Floor) : (float?)null;
+        float? gap = inRing && dx > t.R && ay <= 1 ? t.Floor + gapFraction * (t.Top - t.Floor) : null;
         if (RuleLog.IsOn())
         {
             ModLog.Every("PoolShapes.GapHeight", Number2, $"PoolShapes.GapHeight: returns {gap} (dx={dx}, ay={ay})");
@@ -318,7 +316,7 @@ internal static class PoolShapes
             ModLog.Verbose($"PoolShapes.RingOrOutside(inRing={inRing}, top={top}, outside={outside})");
         }
 
-        var ringOrOutside = inRing ? top : outside;
+        float ringOrOutside = inRing ? top : outside;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolShapes.RingOrOutside: returns {ringOrOutside}");

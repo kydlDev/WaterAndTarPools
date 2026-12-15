@@ -2,7 +2,6 @@
 
 using System.Collections;
 using System.Collections.Generic;
-using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
@@ -17,26 +16,6 @@ namespace WaterAndTarPools.Debug;
 
 internal static partial class PoolShapeTests
 {
-    /// One synthetic shape under test.
-    private sealed class ShapeCtx
-    {
-        internal Tank T;
-        internal LiquidVolume V;
-        internal Vector3 O, Centre;
-        internal float Cap, RimY, Vol;
-        internal Obs R;
-        internal TarPitStats.Budget B0;
-        internal Snap EndPour;
-    }
-
-    /// The numbers a shape verdict is made from (`RimLevel` = the expected rim in world y).
-    private sealed class ShapeNumbers
-    {
-        internal float P, InTank, Cap, Level, OnObstacle, RimLevel;
-        internal bool Basin, Rim;
-        internal TarPitStats.Budget B;
-    }
-
     /// Writes the header of a shape test and starts the observer. `opts` = (rim switch, strokes).
     private static ShapeCtx BeginShape(Tank tank, LiquidVolume v, string label, KeyValuePair<bool, int> opts)
     {
@@ -302,5 +281,25 @@ internal static partial class PoolShapeTests
         }
 
         return why;
+    }
+
+    /// One synthetic shape under test.
+    private sealed class ShapeCtx
+    {
+        internal TarPitStats.Budget B0;
+        internal float Cap, RimY, Vol;
+        internal Snap EndPour;
+        internal Vector3 O, Centre;
+        internal Obs R;
+        internal Tank T;
+        internal LiquidVolume V;
+    }
+
+    /// The numbers a shape verdict is made from (`RimLevel` = the expected rim in world y).
+    private sealed class ShapeNumbers
+    {
+        internal TarPitStats.Budget B;
+        internal bool Basin, Rim;
+        internal float P, InTank, Cap, Level, OnObstacle, RimLevel;
     }
 }

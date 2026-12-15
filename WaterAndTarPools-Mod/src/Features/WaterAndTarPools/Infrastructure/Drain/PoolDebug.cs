@@ -10,7 +10,6 @@ using UnityEngine;
 using WaterAndTarPools.Core;
 using static DrainTarPit.Drain.TarPits;
 using static DrainTarPit.Drain.TarPitTracking;
-using static WaterAndTarPools.Drain.TarPitStats;
 
 namespace WaterAndTarPools.Drain;
 
@@ -97,20 +96,6 @@ internal static partial class PoolDebug
             }
 
             return removeJunkPoolsResult;
-        }
-    }
-
-    private sealed class CleanTally
-    {
-        internal int WaterCandidates, Requested, RetainedPump, RetainedPopulated, RetainedUnsafe;
-
-        internal CleanTally()
-        {
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("CleanTally.CleanTally", Number31,
-                    $"CleanTally.CleanTally: waterCandidates={WaterCandidates}, requested={Requested}");
-            }
         }
     }
 
@@ -250,7 +235,7 @@ internal static partial class PoolDebug
 
         double total = sum * scale * scale;
         bool usable = !double.IsNaN(total) && !double.IsInfinity(total) && total >= -Epsilon0p001;
-        float? result = usable && total <= float.MaxValue ? (float)total : (float?)null;
+        float? result = usable && total <= float.MaxValue ? (float)total : null;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolDebug.SafeTotal: returns {result} (count={count}, total={total})");
@@ -484,6 +469,20 @@ internal static partial class PoolDebug
             if (v != null && v.m_liquidType == type)
             {
                 FDirty.SetValue(v, true);
+            }
+        }
+    }
+
+    private sealed class CleanTally
+    {
+        internal int WaterCandidates, Requested, RetainedPump, RetainedPopulated, RetainedUnsafe;
+
+        internal CleanTally()
+        {
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("CleanTally.CleanTally", Number31,
+                    $"CleanTally.CleanTally: waterCandidates={WaterCandidates}, requested={Requested}");
             }
         }
     }

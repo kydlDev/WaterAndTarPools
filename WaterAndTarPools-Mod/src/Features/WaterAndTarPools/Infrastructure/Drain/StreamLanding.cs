@@ -119,7 +119,8 @@ internal static class StreamLanding
             float rimHeight = p.y;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("StreamLanding.RimHeight:638", LogSeconds, $"StreamLanding.RimHeight: returns {rimHeight} (line 638)");
+                ModLog.Every("StreamLanding.RimHeight:638", LogSeconds,
+                    $"StreamLanding.RimHeight: returns {rimHeight} (line 638)");
             }
 
             return rimHeight;

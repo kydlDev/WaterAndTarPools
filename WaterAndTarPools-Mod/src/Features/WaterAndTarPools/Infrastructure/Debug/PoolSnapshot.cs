@@ -27,12 +27,12 @@ internal static partial class PoolSnapshot
     private const int Number512 = 512;
 
     internal const float MaxLevelProbe = 12.5f; // top of the height range a pool grid can hold (m_maxDepth 12 + margin)
+    internal static readonly int[] Ox = { 1, -1, 0, 0, 1, 1, -1, -1 }, Oy = { 0, 0, 1, -1, 1, -1, 1, -1 };
 
     internal static float[] _d { get; set; } = new float[0];
     internal static float[] _h { get; set; } = new float[0];
     internal static bool[] _seen { get; set; } = new bool[0];
     internal static int[] _q { get; set; } = new int[0];
-    internal static readonly int[] Ox = { 1, -1, 0, 0, 1, 1, -1, -1 }, Oy = { 0, 0, 1, -1, 1, -1, 1, -1 };
 
     internal static Snap Take(LiquidVolume v, Tank tank)
     {
@@ -209,21 +209,6 @@ internal static partial class PoolSnapshot
         return reason;
     }
 
-    private sealed class Sums
-    {
-        internal double Total, Border, TankIn, Ring;
-        internal int Deep = -1;
-        internal float Deepest = 0.002f;
-
-        internal Sums()
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"Sums.Sums: deepest starts at {Deepest}");
-            }
-        }
-    }
-
     private static bool OnBorder(int x, int y, int w)
     {
         bool border = x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1;
@@ -265,22 +250,6 @@ internal static partial class PoolSnapshot
         }
 
         return sums.Deep;
-    }
-
-    private sealed class TankView
-    {
-        internal readonly Tank Tank;
-        internal readonly int W;
-
-        internal TankView(Tank tank, int w)
-        {
-            Tank = tank;
-            W = w;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"TankView.TankView(tank={tank}, w={w})");
-            }
-        }
     }
 
     private static void AddCell(Sums sums, int i, int x, int y, TankView t)
@@ -432,8 +401,8 @@ internal static partial class PoolSnapshot
                 }
             }
 
-            // the region just below the saddle: a cell next to it whose height is within 3 cm above `lo` is part of
-            // the lowest rim
+            // the region just below the saddle: a cell next to it whose height is within 3 cm above `lo` is part of the
+            // lowest rim
             Escapes(seed, w, stride, lo, diag, _q);
             pass = SaddleCell(w, stride, diag, lo, hi);
         }
@@ -463,5 +432,36 @@ internal static partial class PoolSnapshot
         }
 
         return found;
+    }
+
+    private sealed class Sums
+    {
+        internal int Deep = -1;
+        internal float Deepest = 0.002f;
+        internal double Total, Border, TankIn, Ring;
+
+        internal Sums()
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"Sums.Sums: deepest starts at {Deepest}");
+            }
+        }
+    }
+
+    private sealed class TankView
+    {
+        internal readonly Tank Tank;
+        internal readonly int W;
+
+        internal TankView(Tank tank, int w)
+        {
+            Tank = tank;
+            W = w;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TankView.TankView(tank={tank}, w={w})");
+            }
+        }
     }
 }

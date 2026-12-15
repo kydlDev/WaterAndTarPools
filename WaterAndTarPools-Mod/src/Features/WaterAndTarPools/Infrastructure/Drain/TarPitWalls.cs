@@ -165,8 +165,8 @@ internal static partial class TarPitWalls
                     }
 
                     h[m.Key] = m.Value;
-                    // below the reach of the grid this is -m_maxDepth: the tar column stands on that floor, its
-                    // surface stays right
+                    // below the reach of the grid this is -m_maxDepth: the tar column stands on that floor, its surface
+                    // stays right
                     moved++;
                     if (m.Value <= -maxDepth + Epsilon0p001)
                     {

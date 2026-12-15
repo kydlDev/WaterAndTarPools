@@ -1,13 +1,9 @@
 // SignMenuView.Part3.cs - more members of SignMenuView (class split: no class over 500 lines)
 
-using System;
 using System.Collections.Generic;
 using KydlCore.Common;
-using KydlCore.Ui;
 using UnityEngine;
-using UnityEngine.UIElements;
 using WaterAndTarPools.Core;
-using WaterAndTarPools.Signs;
 
 namespace WaterAndTarPools.Ui;
 

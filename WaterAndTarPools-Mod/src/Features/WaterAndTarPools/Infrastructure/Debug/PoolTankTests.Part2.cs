@@ -2,7 +2,6 @@
 
 using System.Collections;
 using System.Collections.Generic;
-using BepInEx.Configuration;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
@@ -16,17 +15,6 @@ namespace WaterAndTarPools.Debug;
 
 internal static partial class PoolTankTests
 {
-    /// One synthetic tank under test: its shape, the pool, and where it stands.
-    private sealed class TankCtx
-    {
-        internal Tank T;
-        internal LiquidVolume V;
-        internal Vector3 Land;
-        internal int Radius;
-        internal string Label, Failure;
-        internal Snap EndPour;
-    }
-
     /// Waits until the pool has its ground heights and the tank's heights; `Failure` says why not.
     private static IEnumerator TankSettle(TankCtx c)
     {
@@ -140,8 +128,8 @@ internal static partial class PoolTankTests
         }
     }
 
-    /// True when the snapshot shows the tank's floor (centre) and wall (ring) heights within the tolerances
-    /// (`tol` = floor, wall).
+    /// True when the snapshot shows the tank's floor (centre) and wall (ring) heights within the tolerances (`tol` =
+    /// floor, wall).
     private static bool HeightsWithin(Snap st, Tank tank, KeyValuePair<float, float> tol)
     {
         bool within = st != null && st.Valid && Mathf.Abs(st.CentreH - tank.Floor) < tol.Key &&
@@ -268,11 +256,11 @@ internal static partial class PoolTankTests
     {
         Variant[] variants =
         {
-            new Variant { Name = "A-default-flood" },
-            new Variant { Name = "B-default-inject", InjectOn = true },
-            new Variant { Name = "C-noshed-flood", Shed = false },
-            new Variant { Name = "D-noshed-noboost-flood", Shed = false, Boost = 1f },
-            new Variant
+            new() { Name = "A-default-flood" },
+            new() { Name = "B-default-inject", InjectOn = true },
+            new() { Name = "C-noshed-flood", Shed = false },
+            new() { Name = "D-noshed-noboost-flood", Shed = false, Boost = 1f },
+            new()
             {
                 Name = "E-noshed-noboost-slowflow-inject",
                 Shed = false,
@@ -280,7 +268,7 @@ internal static partial class PoolTankTests
                 Flow = 1f,
                 InjectOn = true
             },
-            new Variant { Name = "F-noshed-nooverflow-norunoff-flood", Shed = false, Overflow = false, Runoff = false }
+            new() { Name = "F-noshed-nooverflow-norunoff-flood", Shed = false, Overflow = false, Runoff = false }
         };
         if (RuleLog.IsOn())
         {
@@ -288,13 +276,6 @@ internal static partial class PoolTankTests
         }
 
         return variants;
-    }
-
-    /// The settings the matrix test changes, to put them back afterwards.
-    private sealed class SavedSettings
-    {
-        internal float Shed, Boost, Flow;
-        internal bool Overflow, Runoff;
     }
 
     private static SavedSettings SaveSettings()
@@ -383,5 +364,23 @@ internal static partial class PoolTankTests
         {
             ModLog.Verbose($"PoolTankTests.WriteSynthetic: pool={v}, cells={size.Value}");
         }
+    }
+
+    /// One synthetic tank under test: its shape, the pool, and where it stands.
+    private sealed class TankCtx
+    {
+        internal Snap EndPour;
+        internal string Label, Failure;
+        internal Vector3 Land;
+        internal int Radius;
+        internal Tank T;
+        internal LiquidVolume V;
+    }
+
+    /// The settings the matrix test changes, to put them back afterwards.
+    private sealed class SavedSettings
+    {
+        internal bool Overflow, Runoff;
+        internal float Shed, Boost, Flow;
     }
 }

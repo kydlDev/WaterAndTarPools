@@ -349,7 +349,7 @@ internal static class PoolProbe
 
         if (f.IsStatic)
         {
-            var fieldValue = f.GetValue(null);
+            object fieldValue = f.GetValue(null);
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"PoolProbe.FieldValue: returns {fieldValue}");
@@ -358,7 +358,7 @@ internal static class PoolProbe
             return fieldValue;
         }
 
-        var fieldValue2 = inst != null ? f.GetValue(inst) : null;
+        object fieldValue2 = inst != null ? f.GetValue(inst) : null;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolProbe.FieldValue: returns {fieldValue2}");

@@ -1,14 +1,7 @@
 // PoolSnapshot.Part3.cs - more members of PoolSnapshot (class split: no class over 500 lines)
 
-using System;
-using System.Collections.Generic;
-using DrainTarPit.Drain;
 using KydlCore.Common;
-using UnityEngine;
 using WaterAndTarPools.Core;
-using WaterAndTarPools.Drain;
-using static WaterAndTarPools.Debug.PoolTankTests;
-using static WaterAndTarPools.Debug.PoolTestOut;
 
 namespace WaterAndTarPools.Debug;
 

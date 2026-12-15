@@ -143,7 +143,7 @@ public sealed partial class SignStyle
             RuleLog.Every("SignStyle.Parse1", Number2, $"SignStyle.Parse(text={text})");
         }
 
-        var parse = Parse(text, null);
+        SignStyle parse = Parse(text, null);
         if (RuleLog.IsOn())
         {
             RuleLog.Verbose($"SignStyle.Parse: returns {parse}");

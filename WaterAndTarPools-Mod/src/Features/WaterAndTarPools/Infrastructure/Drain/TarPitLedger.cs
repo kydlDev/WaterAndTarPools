@@ -327,9 +327,36 @@ internal static class TarPitLedger
         Books.Remove(v);
     }
 
+    private static string PoolRimText(HeightField.Basin pool)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitLedger.PoolRimText(pool present={pool != null})");
+        }
+
+        if (pool == null)
+        {
+            const string poolRimText = "?";
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TarPitLedger.PoolRimText: returns {poolRimText}");
+            }
+
+            return poolRimText;
+        }
+
+        string rim = float.IsInfinity(pool.Rim) ? "closed" : F(pool.Rim);
+        string poolRimText2 = rim + (pool.Enclosed ? " enclosed" : " not-enclosed");
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitLedger.PoolRimText: returns {poolRimText2}");
+        }
+
+        return poolRimText2;
+    }
+
     internal sealed class Book
     {
-
         internal readonly List<KeyValuePair<float, string>> Lines = new();
         internal readonly Dictionary<string, double> StageSums = new(); // sum of (after - before) per checkpoint stage
         internal float LastDeposit = -999f, NextSeries, LastTotal = float.NaN;
@@ -368,33 +395,5 @@ internal static class TarPitLedger
         internal float NextPool { get; }
         internal float EdgeDiscarded { get; }
         internal float Measured { get; }
-    }
-
-    private static string PoolRimText(HeightField.Basin pool)
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"TarPitLedger.PoolRimText(pool present={pool != null})");
-        }
-
-        if (pool == null)
-        {
-            const string poolRimText = "?";
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"TarPitLedger.PoolRimText: returns {poolRimText}");
-            }
-
-            return poolRimText;
-        }
-
-        string rim = float.IsInfinity(pool.Rim) ? "closed" : F(pool.Rim);
-        var poolRimText2 = rim + (pool.Enclosed ? " enclosed" : " not-enclosed");
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"TarPitLedger.PoolRimText: returns {poolRimText2}");
-        }
-
-        return poolRimText2;
     }
 }

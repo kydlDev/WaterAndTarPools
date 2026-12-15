@@ -172,7 +172,8 @@ public class HeightFieldFloodPassTests
     [Test]
     public void ClosedPit_FloorAboveZero_CapsAtTheAbsoluteLevel()
     {
-        // 3 x 3 pit with its floor at height 1; the level cap 1.5 is an absolute level: room for 0.5 x 9 = 4.5, the rest is capped
+        // 3 x 3 pit with its floor at height 1; the level cap 1.5 is an absolute level: room for 0.5 x 9 = 4.5, the
+        // rest is capped
         float[] h = ClosedPit(), d = new float[N];
         for (int y = 2; y <= 4; y++)
         {
@@ -195,8 +196,8 @@ public class HeightFieldFloodPassTests
     [Test]
     public void DipBehindARidge_WithOverflow_IsASpillCell()
     {
-        // the pool (start cell, height 0) rises to the ridge cell (height 0.5) and takes 0.5; the dip behind the ridge is
-        // 0.9 below that level, so the pool spills over into it
+        // the pool (start cell, height 0) rises to the ridge cell (height 0.5) and takes 0.5; the dip behind the ridge
+        // is 0.9 below that level, so the pool spills over into it
         float[] h = new float[N], d = new float[N];
         for (int i = 0; i < N; i++)
         {
@@ -220,8 +221,8 @@ public class HeightFieldFloodPassTests
     [Test]
     public void DipBehindARidge_TakesTheRestAsAPartialCell()
     {
-        // the pool (start cell, height 0) rises to the ridge cell (height 0.5) and takes 0.5; the dip behind the ridge is
-        // 0.9 below that level, so the 0.3 that is left is all it gets (a partial cell) and it counts as added
+        // the pool (start cell, height 0) rises to the ridge cell (height 0.5) and takes 0.5; the dip behind the ridge
+        // is 0.9 below that level, so the 0.3 that is left is all it gets (a partial cell) and it counts as added
         float[] h = new float[N], d = new float[N];
         for (int i = 0; i < N; i++)
         {
@@ -231,7 +232,7 @@ public class HeightFieldFloodPassTests
         h[Cell(3, 3)] = 0f;
         h[Cell(3, 2)] = 0.5f;
         h[Cell(2, 2)] = -0.4f;
-        HeightField.Pass p = Run(h, d, 0.8f, 4f, float.MaxValue, out float left, overflow: false);
+        HeightField.Pass p = Run(h, d, 0.8f, 4f, float.MaxValue, out float left, false);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(d[Cell(3, 3)], Is.EqualTo(0.5f).Within(Tol));

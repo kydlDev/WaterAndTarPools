@@ -85,7 +85,8 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.OpenNeighbours", Number22, $"HeightField.OpenNeighbours: returns {free} (i={i})");
+            RuleLog.Every("HeightField.OpenNeighbours", Number22,
+                $"HeightField.OpenNeighbours: returns {free} (i={i})");
         }
 
         return free;

@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
@@ -10,6 +9,8 @@ namespace WaterAndTarPools.Drain;
 internal static partial class HeightField
 {
     private const double InGridEvery = 2d;
+
+    private static readonly int[] FloodOx = { 1, -1, 0, 0 }, FloodOy = { 0, 0, 1, -1 };
 
     /// True when the cell (x, y) lies inside a grid of w + 1 cells per side.
     internal static bool InGrid(int x, int y, int w)
@@ -108,36 +109,6 @@ internal static partial class HeightField
         }
     }
 
-    /// The working state of one flood pass: the region of cells under the level and the frontier around it.
-    private sealed class FloodState
-    {
-        internal readonly IList<float> D, H;
-        internal readonly int W, Stride;
-        internal readonly float Buried;
-        internal readonly bool[] InRegion, InFrontier;
-        internal readonly List<int> Region = new(), Frontier = new();
-        internal float Level, Rem, EdgeFs = float.MaxValue, PartialAmt;
-        internal int EdgeF = -1, Partial = -1;
-        internal bool Edge, Capped;
-
-        internal FloodState(IList<float> d, IList<float> h, int w, float buried, bool[] inRegion, bool[] inFrontier)
-        {
-            D = d;
-            H = h;
-            W = w;
-            Stride = w + 1;
-            Buried = buried;
-            InRegion = inRegion;
-            InFrontier = inFrontier;
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("FloodState.FloodState", Number22, $"FloodState.FloodState(w={w}, buried={buried})");
-            }
-        }
-    }
-
-    private static readonly int[] FloodOx = { 1, -1, 0, 0 }, FloodOy = { 0, 0, 1, -1 };
-
     private static void AddNeighbours(FloodState st, int c)
     {
         if (RuleLog.IsOn())
@@ -148,8 +119,8 @@ internal static partial class HeightField
         int cx = c % st.Stride, cy = c / st.Stride;
         for (int k = 0; k < Number4; k++)
         {
-            // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
-            // visits the same cells in another order
+            // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign visits
+            // the same cells in another order
             int x = cx + FloodOx[k], y = cy + FloodOy[k];
             int i = y * st.Stride + x;
             if (InGrid(x, y, st.W) && !st.InRegion[i] && !st.InFrontier[i] && st.H[i] > st.Buried)
@@ -397,26 +368,6 @@ internal static partial class HeightField
         return r;
     }
 
-    private sealed class RaiseTarget
-    {
-        internal readonly RaiseResult R;
-        internal readonly bool[] IsWall;
-        internal readonly List<int> Walls;
-        internal readonly List<KeyValuePair<int, float>> Push;
-
-        internal RaiseTarget(RaiseResult r, bool[] isWall, List<int> walls, List<KeyValuePair<int, float>> push)
-        {
-            R = r;
-            IsWall = isWall;
-            Walls = walls;
-            Push = push;
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("RaiseTarget.RaiseTarget", Number22, $"RaiseTarget.RaiseTarget(walls={walls.Count})");
-            }
-        }
-    }
-
     /// Raises cell i to `top`: it becomes a wall; the liquid below `top` is queued to be pushed away, the part above
     /// stays (a submerged piece).
     private static void RaiseOne(IList<float> h, IList<float> d, int i, float top, IDictionary<int, float> prevTop,
@@ -457,5 +408,53 @@ internal static partial class HeightField
         }
 
         return baseH;
+    }
+
+    /// The working state of one flood pass: the region of cells under the level and the frontier around it.
+    private sealed class FloodState
+    {
+        internal readonly float Buried;
+        internal readonly IList<float> D, H;
+        internal readonly bool[] InRegion, InFrontier;
+        internal readonly List<int> Region = new(), Frontier = new();
+        internal readonly int W, Stride;
+        internal bool Edge, Capped;
+        internal int EdgeF = -1, Partial = -1;
+        internal float Level, Rem, EdgeFs = float.MaxValue, PartialAmt;
+
+        internal FloodState(IList<float> d, IList<float> h, int w, float buried, bool[] inRegion, bool[] inFrontier)
+        {
+            D = d;
+            H = h;
+            W = w;
+            Stride = w + 1;
+            Buried = buried;
+            InRegion = inRegion;
+            InFrontier = inFrontier;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("FloodState.FloodState", Number22, $"FloodState.FloodState(w={w}, buried={buried})");
+            }
+        }
+    }
+
+    private sealed class RaiseTarget
+    {
+        internal readonly bool[] IsWall;
+        internal readonly List<KeyValuePair<int, float>> Push;
+        internal readonly RaiseResult R;
+        internal readonly List<int> Walls;
+
+        internal RaiseTarget(RaiseResult r, bool[] isWall, List<int> walls, List<KeyValuePair<int, float>> push)
+        {
+            R = r;
+            IsWall = isWall;
+            Walls = walls;
+            Push = push;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("RaiseTarget.RaiseTarget", Number22, $"RaiseTarget.RaiseTarget(walls={walls.Count})");
+            }
+        }
     }
 }
