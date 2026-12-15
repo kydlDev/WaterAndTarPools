@@ -111,9 +111,21 @@ internal static partial class PoolWater
         _vanilla.SetFloat("_WaterTime", t);
     }
 
+    private static bool Drawable(LiquidVolume v)
+    {
+        bool water = v != null && v.m_liquidType == LiquidType.Water;
+        bool drawable = water && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolWater.Drawable", Number2, $"PoolWater.Drawable: returns {drawable} (v={v})");
+        }
+
+        return drawable;
+    }
+
     private static void Tick(LiquidVolume v)
     {
-        if (v == null || v.m_liquidType != LiquidType.Water || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+        if (!Drawable(v))
         {
             if (RuleLog.IsOn())
             {
@@ -130,30 +142,26 @@ internal static partial class PoolWater
 
         int g;
         bool fresh = Done.TryGetValue(v, out g) && g == _gen;
+        Material mat = fresh ? null : Current(v);
         if (fresh)
         {
-            FeedTime();
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("PoolWater.Tick:562", Number2, $"PoolWater.Tick: returns (line 562) - inputs (v={v})");
-                }
-
-                return;
-            }
-        } // ripple time of the ocean copy (once per frame, only when it exists)
-
-        Material mat = Current(v);
-        if (mat == null)
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolWater.Tick:574", Number2, $"PoolWater.Tick: returns (line 574) - inputs (v={v})");
-            }
-
-            return;
+            FeedTime(); // ripple time of the ocean copy (once per frame, only when it exists)
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolWater.Tick:562", Number2,
+                $"PoolWater.Tick: v={v}, fresh={fresh}, material={mat}");
+        }
+
+        if (mat != null)
+        {
+            Redraw(v, mat);
+        }
+    }
+
+    private static void Redraw(LiquidVolume v, Material mat)
+    {
         if (mat == _vanilla)
         {
             FeedTime();
