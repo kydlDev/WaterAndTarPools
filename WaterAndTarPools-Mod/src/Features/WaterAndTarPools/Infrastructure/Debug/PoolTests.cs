@@ -39,13 +39,10 @@ namespace WaterAndTarPools.Debug;
 /// </summary>
 internal static class PoolTests
 {
-    private const int Number3 = 3;
     private const int Number22 = 2;
-    private const int Number42 = 4;
 
     private const float Number6 = 6f;
     private const int Number2 = 2;
-    private const int Number4 = 4;
     private const float Number10 = 10f;
     private const float Number60 = 60f;
 
@@ -132,6 +129,10 @@ internal static class PoolTests
         {
             refusal = "ptest: no world loaded.";
         }
+        else
+        {
+            // a test can start
+        }
 
         if (RuleLog.IsOn())
         {
@@ -151,6 +152,27 @@ internal static class PoolTests
             case "rim":
                 Rim();
                 break;
+            case "matrix":
+                Start(Matrix());
+                break;
+            case "suite":
+                Start(PoolShapeTests.Suite());
+                break;
+            default:
+                DispatchWithArgs(sub, args);
+                break;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTests.Dispatch: sub={sub}, args={args.Length}");
+        }
+    }
+
+    private static void DispatchWithArgs(string sub, string[] args)
+    {
+        switch (sub)
+        {
             case "watch":
                 Start(Watch(Arg(args, 1, Number60)));
                 break;
@@ -160,17 +182,11 @@ internal static class PoolTests
             case "tank":
                 StartTank(args);
                 break;
-            case "matrix":
-                Start(Matrix());
-                break;
             case "shape":
                 StartShape(args);
                 break;
             case "walls":
                 Start(PoolShapeTests.WallsTest(args.Length > 1 ? args[1].ToLowerInvariant() : "open"));
-                break;
-            case "suite":
-                Start(PoolShapeTests.Suite());
                 break;
             default:
                 Say(Help);
@@ -179,7 +195,7 @@ internal static class PoolTests
 
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose($"PoolTests.Dispatch: sub={sub}, args={args.Length}");
+            ModLog.Verbose($"PoolTests.DispatchWithArgs: sub={sub}, args={args.Length}");
         }
     }
 
