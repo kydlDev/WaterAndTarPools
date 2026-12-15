@@ -73,7 +73,7 @@ internal static class PoolSignPiece
 
             // KydlCore 1.2.0: adds the prefab to the game, puts the piece into the Hammer's KY-Items category (T-66:
             // the user's own build menu category) and fills the requirements
-            KyResult added = KyItems.Contribute(new KyContribution
+            var contribution = new KyContribution
             {
                 Id = "waterandtarpools:" + PrefabName,
                 ModGuid = Plugin.ModGuid,
@@ -82,13 +82,22 @@ internal static class PoolSignPiece
                 Kind = KyKind.Piece,
                 Recipe = new KyRecipe { Resources = new[] { new KyResource("Wood", 3), new KyResource("Coal", 1) } },
                 RegisterInGame = true
-            });
+            };
+            // KydlCore 1.3.0: the recipe (station, level, amount, ingredients) is a setting the server decides; the
+            // values above are its defaults
+            bool recipeBound = KyRecipeConfig.Bind(Plugin.Instance.Config, ModSync.Sync, contribution,
+                "Recipe - Pool sign");
+            ModLog.Verbose("PoolSignPiece.Register: recipe is a setting: " + recipeBound);
+            KyResult added = KyItems.Contribute(contribution);
             if (!added.Accepted)
             {
                 ModLog.Warn("PoolSignPiece: KyItems did not accept " + PrefabName + ": " + added.Reason);
                 return;
             }
 
+            // the recipe settings were bound after the plugin's own registration: their texts join the translation table
+            ModLog.Verbose("PoolSignPiece.Register: " + KyConfigText.Register(Plugin.Instance.Config) +
+                           " config text(s) registered");
             ModLog.Info("Registered piece " + PrefabName + " (board half height " + boardHalf.ToString("0.00") +
                         " m, lifted " + lift.ToString("0.00") + " m, post " + PostHeight + " m)");
         }
