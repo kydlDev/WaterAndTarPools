@@ -66,7 +66,19 @@ internal static partial class HeightField
         // whole rest of a stroke was dropped here as soon as the first cell outside the rim was thin (in game: 100 of
         // 100 m3 'ran over the rim (thin, not tracked)' at a full pool on a slope).
         bool thinSpill = isSpill && dropThin && !st.Edge;
-        if (thinSpill && p.Spill < 0 && st.Level - h[cur] < MinSpillDepth)
+        Conclude(st, ref p, ref remaining, thinSpill && p.Spill < 0 && st.Level - h[cur] < MinSpillDepth, maxDepth);
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("Pass.FloodPass:done", Number22, $"Pass.FloodPass: returns {p} (remaining={remaining})");
+        }
+
+        return p;
+    }
+
+    /// Ends a flood pass: a thin film outside the rim is dropped (`thin`), else the depths are written.
+    private static void Conclude(FloodState st, ref Pass p, ref float remaining, bool thin, float maxDepth)
+    {
+        if (thin)
         {
             // Nothing else of this pass counts, so nothing is counted twice.
             p.Thin = remaining;
@@ -84,10 +96,8 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Pass.FloodPass:done", Number22, $"Pass.FloodPass: returns {p} (remaining={remaining})");
+            RuleLog.Every("Pass.Conclude", Number22, $"Pass.Conclude: thin={thin}, remaining={remaining}");
         }
-
-        return p;
     }
 
     /// The working state of one flood pass: the region of cells under the level and the frontier around it.
@@ -358,15 +368,16 @@ internal static partial class HeightField
         bool[] isWall = new bool[n];
         var walls = new List<int>();
         var push = new List<KeyValuePair<int, float>>();
+        var t = new RaiseTarget(r, isWall, walls, push);
         foreach (KeyValuePair<int, float> kv in raise)
         {
-            RaiseOne(h, d, kv.Key, kv.Value, prevTop, new RaiseTarget(r, isWall, walls, push), n);
+            RaiseOne(h, d, kv.Key, kv.Value, prevTop, t, n);
         }
 
         int[] target = null;
         foreach (KeyValuePair<int, float> kv in push)
         {
-            DisplaceOne(d, w, kv.Key, kv.Value, lastMoved, r, isWall, walls, ref target);
+            DisplaceOne(d, w, kv.Key, kv.Value, lastMoved, t, ref target);
         }
 
         if (RuleLog.IsOn())
@@ -408,31 +419,45 @@ internal static partial class HeightField
             RuleLog.Every("HeightField.RaiseOne", Number22, $"HeightField.RaiseOne(i={i}, top={top}, n={n})");
         }
 
-        if (i < 0 || i >= n || top <= h[i] + WallMinRise)
+        if (i >= 0 && i < n && top > h[i] + WallMinRise)
         {
-            return;
+            float baseH = BaseHeight(h[i], prevTop, i);
+            h[i] = top;
+            t.R.Raised++;
+            t.IsWall[i] = true;
+            t.Walls.Add(i);
+            if (d[i] > 0f)
+            {
+                PushAway(d, i, new KeyValuePair<float, float>(baseH, top), t);
+            }
         }
+    }
 
-        float
-            baseH = h[i],
+    /// The ground height the liquid of cell i stood on: the top of a piece raised there at the last pass, if higher.
+    private static float BaseHeight(float ground, IDictionary<int, float> prevTop, int i)
+    {
+        float baseH = ground,
             pt = 0f; // assigned up front: a chained out-variable breaks Stryker's mutants (Safe Mode)
         if (prevTop != null && prevTop.TryGetValue(i, out pt) && pt > baseH)
         {
             baseH = pt;
         }
 
-        h[i] = top;
-        t.R.Raised++;
-        t.IsWall[i] = true;
-        t.Walls.Add(i);
-        if (d[i] <= 0f)
+        if (RuleLog.IsOn())
         {
-            return;
+            RuleLog.Every("HeightField.BaseHeight", Number22, $"HeightField.BaseHeight: returns {baseH} (i={i})");
         }
 
+        return baseH;
+    }
+
+    /// The liquid of the raised cell i (`range` = old base height, new top): the part above the top stays (a submerged
+    /// piece), the part below is queued to be pushed away.
+    private static void PushAway(IList<float> d, int i, KeyValuePair<float, float> range, RaiseTarget t)
+    {
+        float baseH = range.Key, top = range.Value;
         float stay = Math.Max(0f, baseH + d[i] - top), move = d[i] - stay;
-        bool keepsAll = top - baseH <= WallMinRise;
-        if (keepsAll)
+        if (top - baseH <= WallMinRise)
         {
             stay = d[i];
             move = 0f;
@@ -449,28 +474,24 @@ internal static partial class HeightField
             d[i] = stay;
             t.Push.Add(new KeyValuePair<int, float>(i, move));
         }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.PushAway", Number22, $"HeightField.PushAway: cell {i} stay={stay}, move={move}");
+        }
     }
 
     /// Moves the displaced liquid `amt` of wall cell i to its open 4-neighbours, or to the nearest open cell.
     private static void DisplaceOne(IList<float> d, int w, int i, float amt, ICollection<int> lastMoved,
-        RaiseResult r, bool[] isWall, List<int> walls, ref int[] target)
+        RaiseTarget t, ref int[] target)
     {
         if (RuleLog.IsOn())
         {
             RuleLog.Every("HeightField.DisplaceOne", Number22, $"HeightField.DisplaceOne(i={i}, amt={amt}, w={w})");
         }
 
-        int stride = w + 1;
-        int cx = i % stride, cy = i / stride, free = 0;
-        for (int k = 0; k < Number4; k++)
-        {
-            int x = cx + FloodOx[k], y = cy + FloodOy[k];
-            if (InGrid(x, y, w) && !isWall[y * stride + x])
-            {
-                free++;
-            }
-        }
-
+        RaiseResult r = t.R;
+        int free = OpenNeighbours(t.IsWall, w, i);
         r.DisplacedCells++;
         r.Moved.Add(i);
         if (lastMoved != null && lastMoved.Contains(i))
@@ -481,35 +502,77 @@ internal static partial class HeightField
 
         if (free > 0)
         {
-            float share = amt / free;
-            for (int k = 0; k < Number4; k++)
-            {
-                int x = cx + FloodOx[k], y = cy + FloodOy[k];
-                if (InGrid(x, y, w) && !isWall[y * stride + x])
-                {
-                    d[y * stride + x] += share;
-                }
-            }
-
+            ShareToNeighbours(d, t.IsWall, w, new KeyValuePair<int, float>(i, amt / free));
             r.Displaced += amt;
         }
         else
         {
             r.NoOpenNeighbour++;
-            target ??= HeightWalls.NearestOpenCells(isWall, walls, w);
-            int t = target[i];
-            if (t < 0)
+            target ??= HeightWalls.NearestOpenCells(t.IsWall, t.Walls, w);
+            PlaceFar(d, r, i, amt, target[i]);
+        }
+    }
+
+    private static int OpenNeighbours(bool[] isWall, int w, int i)
+    {
+        int stride = w + 1, cx = i % stride, cy = i / stride, free = 0;
+        for (int k = 0; k < Number4; k++)
+        {
+            int x = cx + FloodOx[k], y = cy + FloodOy[k];
+            if (InGrid(x, y, w) && !isWall[y * stride + x])
             {
-                d[i] += amt; // no open cell in the whole grid: it stays, it is NOT deleted
-                r.UnplacedCells++;
-                r.Unplaced += amt;
+                free++;
             }
-            else
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.OpenNeighbours", Number22, $"HeightField.OpenNeighbours: returns {free} (i={i})");
+        }
+
+        return free;
+    }
+
+    /// Adds `at.Value` to every open 4-neighbour of cell `at.Key`.
+    private static void ShareToNeighbours(IList<float> d, bool[] isWall, int w, KeyValuePair<int, float> at)
+    {
+        int stride = w + 1, cx = at.Key % stride, cy = at.Key / stride;
+        for (int k = 0; k < Number4; k++)
+        {
+            int x = cx + FloodOx[k], y = cy + FloodOy[k];
+            if (InGrid(x, y, w) && !isWall[y * stride + x])
             {
-                d[t] += amt;
-                r.Displaced += amt;
-                r.Far += amt;
+                d[y * stride + x] += at.Value;
             }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.ShareToNeighbours", Number22,
+                $"HeightField.ShareToNeighbours: cell {at.Key} share={at.Value}");
+        }
+    }
+
+    /// No open neighbour: the liquid goes to the nearest open cell `to`; with none in the whole grid it stays (it is
+    /// NOT deleted).
+    private static void PlaceFar(IList<float> d, RaiseResult r, int i, float amt, int to)
+    {
+        if (to < 0)
+        {
+            d[i] += amt;
+            r.UnplacedCells++;
+            r.Unplaced += amt;
+        }
+        else
+        {
+            d[to] += amt;
+            r.Displaced += amt;
+            r.Far += amt;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.PlaceFar", Number22, $"HeightField.PlaceFar: cell {i} amt={amt}, to={to}");
         }
     }
 
