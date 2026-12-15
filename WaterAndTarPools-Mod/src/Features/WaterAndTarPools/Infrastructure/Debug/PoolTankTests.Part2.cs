@@ -192,4 +192,125 @@ internal static partial class PoolTankTests
 
         return text;
     }
+
+    private static Variant[] MatrixVariants()
+    {
+        Variant[] variants =
+        {
+            new Variant { Name = "A-default-flood" },
+            new Variant { Name = "B-default-inject", InjectOn = true },
+            new Variant { Name = "C-noshed-flood", Shed = false },
+            new Variant { Name = "D-noshed-noboost-flood", Shed = false, Boost = 1f },
+            new Variant
+            {
+                Name = "E-noshed-noboost-slowflow-inject",
+                Shed = false,
+                Boost = 1f,
+                Flow = 1f,
+                InjectOn = true
+            },
+            new Variant { Name = "F-noshed-nooverflow-norunoff-flood", Shed = false, Overflow = false, Runoff = false }
+        };
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.MatrixVariants: returns {variants.Length} variants");
+        }
+
+        return variants;
+    }
+
+    /// The settings the matrix test changes, to put them back afterwards.
+    private sealed class SavedSettings
+    {
+        internal float Shed, Boost, Flow;
+        internal bool Overflow, Runoff;
+    }
+
+    private static SavedSettings SaveSettings()
+    {
+        var saved = new SavedSettings
+        {
+            Shed = ModSettings.PoolShedFilm.Value ? 1f : 0f,
+            Boost = DrainTarPit.ModSettings.PitFlowBoost.Value,
+            Flow = ModSettings.WaterFlow.Value,
+            Overflow = ModSettings.PoolOverflow.Value,
+            Runoff = ModSettings.PoolRunoff.Value
+        };
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.SaveSettings: shed={saved.Shed}, boost={saved.Boost}, flow={saved.Flow}");
+        }
+
+        return saved;
+    }
+
+    private static void RestoreSettings(SavedSettings saved)
+    {
+        ModSettings.PoolShedFilm.Value = saved.Shed > Number0p5;
+        DrainTarPit.ModSettings.PitFlowBoost.Value = saved.Boost;
+        ModSettings.WaterFlow.Value = saved.Flow;
+        ModSettings.PoolOverflow.Value = saved.Overflow;
+        ModSettings.PoolRunoff.Value = saved.Runoff;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.RestoreSettings: shed={saved.Shed}, boost={saved.Boost}, flow={saved.Flow}");
+        }
+    }
+
+    private static void ApplyVariant(Variant vr)
+    {
+        if (vr.Shed.HasValue)
+        {
+            ModSettings.PoolShedFilm.Value = vr.Shed.Value;
+        }
+
+        if (vr.Boost.HasValue)
+        {
+            DrainTarPit.ModSettings.PitFlowBoost.Value = vr.Boost.Value;
+        }
+
+        if (vr.Flow.HasValue)
+        {
+            ModSettings.WaterFlow.Value = vr.Flow.Value;
+        }
+
+        if (vr.Overflow.HasValue)
+        {
+            ModSettings.PoolOverflow.Value = vr.Overflow.Value;
+        }
+
+        if (vr.Runoff.HasValue)
+        {
+            ModSettings.PoolRunoff.Value = vr.Runoff.Value;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.ApplyVariant: {vr.Name}");
+        }
+    }
+
+    /// Writes the synthetic tank heights into the pool (`size` = width, cell count).
+    private static void WriteSynthetic(LiquidVolume v, Tank t, List<float> h, KeyValuePair<int, int> size)
+    {
+        int stride = size.Key + 1, c = size.Key / 2;
+        using (PoolDebug.Lock(v))
+        {
+            for (int i = 0; i < size.Value; i++)
+            {
+                h[i] = PoolShapes.Height(t, i % stride - c, i / stride - c);
+            }
+
+            PoolDebug.MarkChanged(v);
+            if (t.Block != null && t.Block.Count > 0)
+            {
+                TarPitWalls.ApplyWallCells(v, t.Block);
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.WriteSynthetic: pool={v}, cells={size.Value}");
+        }
+    }
 }
