@@ -35,11 +35,12 @@ internal static partial class PoolJump
             {
                 Pressed(__instance);
             }
-            catch (NullReferenceException e)
+            catch (Exception e)
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Warn("PoolJump: pool lookup failed (" + e.Message + "), jump not counted");
+                    ModLog.Warn("PoolJump: pool lookup failed (" + e.GetType().Name + ": " + e.Message +
+                               "), jump not counted");
                 }
             }
         }
