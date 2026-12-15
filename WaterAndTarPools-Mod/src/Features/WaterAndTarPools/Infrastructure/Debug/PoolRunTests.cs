@@ -310,6 +310,11 @@ internal static class PoolRunTests
         {
             PourBudget(run.V, run.LedgerFrom);
         }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.PourReport: receiver={run.V}, done={run.Done}, changed={run.TargetChanged}");
+        }
     }
 
     private static void PourBudget(LiquidVolume v, float ledgerFrom)
