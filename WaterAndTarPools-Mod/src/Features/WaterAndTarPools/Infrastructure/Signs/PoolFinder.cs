@@ -89,76 +89,54 @@ internal static class PoolFinder
         depth = 0f;
         Vector2 g = TarPits.ToGrid(v, p);
         float m = reach / Mathf.Max(0.01f, v.m_scale);
-        if (g.x < -m || g.y < -m || g.x > v.m_width + m || g.y > v.m_width + m)
+        float result = -1f;
+        bool near = !(g.x < -m || g.y < -m || g.x > v.m_width + m || g.y > v.m_width + m); // else too far: not sampled
+        if (near)
         {
-            if (RuleLog.IsOn())
+            using (TarPits.Hold(v))
             {
-                ModLog.Every("PoolFinder.Distance:55", Number2,
-                    $"PoolFinder.Distance: returns -1f (line 88) - inputs (v={v}, p={p}, reach={reach})");
-            }
-
-            return -1f;
-        } // too far away: not sampled at all
-
-        using (TarPits.Hold(v))
-        {
-            List<float> d = TarPits.Depths(v);
-            if (d == null || d.Count < (v.m_width + 1) * (v.m_width + 1))
-            {
-                if (RuleLog.IsOn())
+                List<float> d = TarPits.Depths(v);
+                if (d != null && d.Count >= (v.m_width + 1) * (v.m_width + 1))
                 {
-                    ModLog.Every("PoolFinder.Distance:59", Number2,
-                        $"PoolFinder.Distance: returns -1f (line 102) - inputs (v={v}, p={p}, reach={reach})");
-                }
-
-                return -1f;
-            }
-
-            depth = DepthAt(v, d, p);
-            if (depth > Wet)
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("PoolFinder.Distance:61", Number2,
-                        $"PoolFinder.Distance: returns 0f (line 114) - inputs (v={v}, p={p}, reach={reach})");
-                }
-
-                return 0f;
-            }
-
-            for (float r = Step; r <= reach + Epsilon0p001; r += Step)
-            {
-                for (int i = 0; i < Dirs; i++)
-                {
-                    float a = i * Mathf.PI * 2f / Dirs;
-                    float dep = DepthAt(v, d, p + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r));
-                    if (dep > Wet)
-                    {
-                        depth = dep;
-                        {
-                            float distanceResult = r;
-                            if (RuleLog.IsOn())
-                            {
-                                ModLog.Every("PoolFinder.Distance:67", Number2,
-                                    $"PoolFinder.Distance: returns {distanceResult} (line 134)");
-                            }
-
-                            return distanceResult;
-                        }
-                    }
+                    result = ScanAround(v, d, p, reach, out depth);
                 }
             }
         }
 
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolFinder.Distance:70", Number2,
-                    $"PoolFinder.Distance: returns -1f (line 148) - inputs (v={v}, p={p}, reach={reach})");
-            }
-
-            return -1f;
+            ModLog.Every("PoolFinder.Distance:55", Number2,
+                $"PoolFinder.Distance: returns {result} (v={v}, p={p}, reach={reach}, depth={depth})");
         }
+
+        return result;
+    }
+
+    /// 0 when `p` is over liquid, else the first ring radius with liquid on it, else -1.
+    private static float ScanAround(LiquidVolume v, List<float> d, Vector3 p, float reach, out float depth)
+    {
+        depth = DepthAt(v, d, p);
+        float result = depth > Wet ? 0f : -1f;
+        for (float r = Step; result < 0f && r <= reach + Epsilon0p001; r += Step)
+        {
+            for (int i = 0; result < 0f && i < Dirs; i++)
+            {
+                float a = i * Mathf.PI * 2f / Dirs;
+                float dep = DepthAt(v, d, p + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r));
+                if (dep > Wet)
+                {
+                    depth = dep;
+                    result = r;
+                }
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolFinder.ScanAround", Number2, $"PoolFinder.ScanAround: returns {result} (depth={depth})");
+        }
+
+        return result;
     }
 
     private static float DepthAt(LiquidVolume v, List<float> d, Vector3 w)
