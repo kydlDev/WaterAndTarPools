@@ -60,6 +60,52 @@ internal static partial class PoolMesh
             } // worker thread: RuleLog queues the line for the game thread (Plugin.LogFromAnyThread)
         }
 
+        /// A dry point next to drawn liquid gets alpha 1 as well.
+        private static void SolidifyEdge(List<float> d, List<Color32> c, int w)
+        {
+            int stride = w + 1;
+            for (int y = 0; y < stride; y++)
+            {
+                for (int x = 0; x < stride; x++)
+                {
+                    int i = y * stride + x;
+                    if (d[i] < DrawDepth && c[i].a != Number255 && NextToLiquid(d, x, y, w))
+                    {
+                        Color32 col = c[i];
+                        col.a = Number255;
+                        c[i] = col;
+                    }
+                }
+            }
+
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("Patch_PrebuildMesh.SolidifyEdge", Number22, $"Patch_PrebuildMesh.SolidifyEdge: w={w}");
+            }
+        }
+
+        private static bool NextToLiquid(List<float> d, int x, int y, int w)
+        {
+            int stride = w + 1;
+            bool near = false;
+            for (int dy = -1; dy <= 1 && !near; dy++)
+            {
+                for (int dx = -1; dx <= 1 && !near; dx++)
+                {
+                    int xx = x + dx, yy = y + dy;
+                    near = xx >= 0 && yy >= 0 && xx <= w && yy <= w && d[yy * stride + xx] >= DrawDepth;
+                }
+            }
+
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("Patch_PrebuildMesh.NextToLiquid", Number22,
+                    $"Patch_PrebuildMesh.NextToLiquid: returns {near} (x={x}, y={y})");
+            }
+
+            return near;
+        }
+
         // User, 2026-10-20 (tar pool seen from above: a see-through zig-zag band along the walls): the game gives a dry
         // grid point vertex alpha 0 and a wet one alpha 1, and the tar shader fades the quads between them - one cell
         // of half-transparent tar along every edge. A dry point next to drawn liquid (it is the one hidden in / under
@@ -102,43 +148,7 @@ internal static partial class PoolMesh
                     return;
                 }
 
-                for (int y = 0; y < stride; y++)
-                {
-                    for (int x = 0; x < stride; x++)
-                    {
-                        int i = y * stride + x;
-                        if (d[i] >= DrawDepth || c[i].a == Number255)
-                        {
-                            continue;
-                        }
-
-                        bool near = false;
-                        for (int dy = -1; dy <= 1 && !near; dy++)
-                        {
-                            for (int dx = -1; dx <= 1; dx++)
-                            {
-                                int xx = x + dx, yy = y + dy;
-                                if (xx < 0 || yy < 0 || xx > w || yy > w)
-                                {
-                                    continue;
-                                }
-
-                                if (d[yy * stride + xx] >= DrawDepth)
-                                {
-                                    near = true;
-                                    break;
-                                }
-                            }
-                        }
-
-                        if (near)
-                        {
-                            Color32 col = c[i];
-                            col.a = Number255;
-                            c[i] = col;
-                        }
-                    }
-                }
+                SolidifyEdge(d, c, w);
             }
             catch (Exception e)
             {
