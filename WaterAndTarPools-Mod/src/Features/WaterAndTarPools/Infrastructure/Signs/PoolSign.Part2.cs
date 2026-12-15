@@ -117,7 +117,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
             }
         }
 
-        List<string> letters = SignStyle.SplitLetters(sb.ToString().Trim());
+        var letters = new List<string>(SignStyle.SplitLetters(sb.ToString().Trim()));
         if (letters.Count > MaxName)
         {
             letters.RemoveRange(MaxName, letters.Count - MaxName);
