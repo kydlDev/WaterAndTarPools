@@ -17,6 +17,8 @@ namespace WaterAndTarPools.Drain;
 
 internal static partial class TarPool
 {
+    private const float LandBeyondEdge = 1.5f;
+
     private static void Set(object o, string field, object value)
     {
         FieldInfo f = AccessTools.Field(o.GetType(), field);
@@ -145,7 +147,7 @@ internal static partial class TarPool
             float len = seg.magnitude;
             if (len > Epsilon0p0001)
             {
-                Vector3 hp = Vector3.zero;
+                Vector3 hp;
                 float best = NearestGround(p, seg / len, len, out hp);
                 if (best < float.MaxValue)
                 {
@@ -384,7 +386,7 @@ internal static partial class TarPool
         if (ok)
         {
             dir.Normalize();
-            into = edge + dir * 1.5f; // lands just beyond the edge
+            into = edge + dir * LandBeyondEdge; // lands just beyond the edge
             string why;
             ok = RunoffRules.Allowed(into, at.Key, at.Value, out why);
             if (!ok)
