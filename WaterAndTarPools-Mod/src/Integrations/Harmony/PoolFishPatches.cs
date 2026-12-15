@@ -231,9 +231,10 @@ internal static partial class PoolFish
         {
             try
             {
-                State st;
-                if (__instance == null || type != LiquidType.Water || !States.TryGetValue(__instance, out st) ||
-                    !st.InPool || level >= st.Surface)
+                State st = null;
+                bool tracked = __instance != null && type == LiquidType.Water &&
+                               States.TryGetValue(__instance, out st);
+                if (!tracked || !st.InPool || level >= st.Surface)
                 {
                     if (RuleLog.IsOn())
                     {

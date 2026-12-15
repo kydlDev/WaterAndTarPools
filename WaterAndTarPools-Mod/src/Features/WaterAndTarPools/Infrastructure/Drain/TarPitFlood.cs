@@ -33,7 +33,8 @@ internal static class TarPitFlood
         List<float> d = Depths(v);
         List<float> h = Heights(v);
         int w = v.m_width, stride = w + 1, n = stride * stride;
-        if (d == null || h == null || d.Count < n || h.Count < n || w < Number3)
+        bool incomplete = d == null || h == null || d.Count < n || h.Count < n;
+        if (incomplete || w < Number3)
         {
             if (RuleLog.IsOn())
             {

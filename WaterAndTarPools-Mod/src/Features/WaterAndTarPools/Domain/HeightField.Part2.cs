@@ -9,6 +9,18 @@ namespace WaterAndTarPools.Drain;
 
 internal static partial class HeightField
 {
+    /// True when the cell (x, y) lies inside a grid of w + 1 cells per side.
+    internal static bool InGrid(int x, int y, int w)
+    {
+        bool inside = x >= 0 && y >= 0 && x <= w && y <= w;
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.InGrid", 2d, $"HeightField.InGrid: returns {inside} (x={x}, y={y}, w={w})");
+        }
+
+        return inside;
+    }
+
     // One basin: runs downhill from `start`, then a priority flood raises the level over the connected low cells until
     // `remaining` is used up. Spill >= 0: the level reached a lip and a cell behind it is lower; `remaining` is what
     // still has to go somewhere. EdgeLeft > 0: the level reached the border of the grid (MinSpillDepth over its lowest
@@ -185,7 +197,8 @@ internal static partial class HeightField
         // lies where it starts: it goes on to the edge (next pool / runoff) or the next basin. Before 2026-10-20 the
         // whole rest of a stroke was dropped here as soon as the first cell outside the rim was thin (in game: 100 of
         // 100 m3 'ran over the rim (thin, not tracked)' at a full pool on a slope).
-        if (isSpill && dropThin && !edge && p.Spill < 0 && level - h[cur] < MinSpillDepth)
+        bool thinSpill = isSpill && dropThin && !edge;
+        if (thinSpill && p.Spill < 0 && level - h[cur] < MinSpillDepth)
         {
             // Nothing else of this pass counts, so nothing is counted twice.
             p.Thin = remaining;
@@ -323,7 +336,7 @@ internal static partial class HeightField
             for (int k = 0; k < Number4; k++)
             {
                 int x = cx + ox[k], y = cy + oy[k];
-                if (x >= 0 && y >= 0 && x <= w && y <= w && !isWall[y * stride + x])
+                if (InGrid(x, y, w) && !isWall[y * stride + x])
                 {
                     free++;
                 }
@@ -343,7 +356,7 @@ internal static partial class HeightField
                 for (int k = 0; k < Number4; k++)
                 {
                     int x = cx + ox[k], y = cy + oy[k];
-                    if (x >= 0 && y >= 0 && x <= w && y <= w && !isWall[y * stride + x])
+                    if (InGrid(x, y, w) && !isWall[y * stride + x])
                     {
                         d[y * stride + x] += share;
                     }

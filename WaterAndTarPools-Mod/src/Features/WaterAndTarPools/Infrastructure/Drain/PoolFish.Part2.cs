@@ -126,10 +126,14 @@ internal static partial class PoolFish
         float s;
         string pool;
         var q = new Vector3(p.x, surfaceHint, p.z);
-        return PoolSurface(q, out s, out pool) && PoolSurface(q + Vector3.right * InnerMargin, out s, out pool) &&
-               PoolSurface(q - Vector3.right * InnerMargin, out s, out pool) &&
-               PoolSurface(q + Vector3.forward * InnerMargin, out s, out pool) &&
-               PoolSurface(q - Vector3.forward * InnerMargin, out s, out pool);
+        bool centre = PoolSurface(q, out s, out pool);
+        bool sides = PoolSurface(q + Vector3.right * InnerMargin, out s, out pool) &&
+                     PoolSurface(q - Vector3.right * InnerMargin, out s, out pool);
+        bool ends = PoolSurface(q + Vector3.forward * InnerMargin, out s, out pool) &&
+                    PoolSurface(q - Vector3.forward * InnerMargin, out s, out pool);
+        bool inner = centre && sides && ends;
+        ModLog.Verbose($"PoolFish.Inner: returns {inner} (centre={centre}, sides={sides}, ends={ends})");
+        return inner;
     }
 
     /// The closest safe point (Inner) within `radius` of p, at a swimming depth (1 m under the surface, at most half
@@ -191,8 +195,9 @@ internal static partial class PoolFish
     // (the fixed-update prefix).
     private static int Rescue(Fish f, State st)
     {
-        if (ModSettings.PoolFishStayIn == null || !ModSettings.PoolFishStayIn.Value || !ModSettings.PoolsOn ||
-            WaterVol(f) != null || !f.IsOutOfWater())
+        bool switchedOff = ModSettings.PoolFishStayIn == null || !ModSettings.PoolFishStayIn.Value ||
+                           !ModSettings.PoolsOn;
+        if (switchedOff || WaterVol(f) != null || !f.IsOutOfWater())
         {
             if (RuleLog.IsOn())
             {
@@ -205,7 +210,8 @@ internal static partial class PoolFish
 
         ZNetView nv = Nview(f);
         Rigidbody b = Body(f);
-        if (nv == null || !nv.IsValid() || !nv.IsOwner() || b == null || Time.time < st.NextTry)
+        bool notMine = nv == null || !nv.IsValid() || !nv.IsOwner();
+        if (notMine || b == null || Time.time < st.NextTry)
         {
             if (RuleLog.IsOn())
             {

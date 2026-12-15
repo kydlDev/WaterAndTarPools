@@ -96,8 +96,8 @@ internal static class RunoffCleanup
 
         NextCheck[v] = now + CheckEvery;
         ZNetView nv = Nview(v);
-        if (nv == null || !nv.IsValid() || !nv.IsOwner() || nv.GetZDO() == null ||
-            !ZdoKeys.Bool(nv.GetZDO(), ZRunoff, ZRunoffOld))
+        bool notMine = nv == null || !nv.IsValid() || !nv.IsOwner();
+        if (notMine || nv.GetZDO() == null || !ZdoKeys.Bool(nv.GetZDO(), ZRunoff, ZRunoffOld))
         {
             if (RuleLog.IsOn())
             {

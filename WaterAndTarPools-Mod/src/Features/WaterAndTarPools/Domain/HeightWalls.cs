@@ -41,7 +41,7 @@ internal static class HeightWalls
                 // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
                 // visits the same cells in another order
                 int x = cx + ox[k], y = cy + oy[k];
-                if (x < 0 || y < 0 || x > w || y > w || isWall[y * stride + x])
+                if (!HeightField.InGrid(x, y, w) || isWall[y * stride + x])
                 {
                     continue;
                 }

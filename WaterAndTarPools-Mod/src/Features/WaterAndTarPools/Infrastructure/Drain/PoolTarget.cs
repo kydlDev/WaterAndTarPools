@@ -132,7 +132,7 @@ internal static class PoolTarget
             {
                 for (int x = cx - 1; x <= cx + 1; x++)
                 {
-                    if (x >= 0 && y >= 0 && x <= w && y <= w && d[y * stride + x] >= Number0p05)
+                    if (HeightField.InGrid(x, y, w) && d[y * stride + x] >= Number0p05)
                     {
                         if (RuleLog.IsOn())
                         {

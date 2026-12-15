@@ -202,7 +202,8 @@ internal static class TarPitDeposit
     internal static void DepositLocal(LiquidVolume v, Vector3 at, float volume, int hop = 0, Vector3? origin = null)
     {
         ZNetView nv = Nview(v);
-        if (v == null || nv == null || !nv.IsValid() || !nv.IsOwner() || volume <= 0f)
+        bool notMine = nv == null || !nv.IsValid() || !nv.IsOwner();
+        if (v == null || notMine || volume <= 0f)
         {
             if (RuleLog.IsOn())
             {

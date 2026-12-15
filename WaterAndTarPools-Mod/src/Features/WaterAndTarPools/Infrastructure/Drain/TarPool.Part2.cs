@@ -329,8 +329,8 @@ internal static partial class TarPool
     internal static bool Continue(LiquidVolume from, Vector3 edge, float volume, int hop, Vector3 origin,
         Vector3 prevAt)
     {
-        if (from == null || volume < Number0p05 || hop > MaxRunoffHops || ZNetScene.instance == null ||
-            !ModSettings.PoolRunoff.Value)
+        bool tooSmall = from == null || volume < Number0p05 || hop > MaxRunoffHops;
+        if (tooSmall || ZNetScene.instance == null || !ModSettings.PoolRunoff.Value)
         {
             if (RuleLog.IsOn())
             {

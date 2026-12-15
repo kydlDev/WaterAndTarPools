@@ -47,8 +47,7 @@ internal static class TarPoolDiagnostics
 
             water++;
             bool pump = TarPits.IsPumpPool(v);
-            bool geometry = v.m_width > 0 && v.m_width <= 512 && v.m_scale > 0f && !float.IsNaN(v.m_scale) &&
-                            !float.IsInfinity(v.m_scale);
+            bool geometry = HasUsableGridGeometry(v);
             bool inside = geometry && GridCoversPoint(v, p);
             bool margin = inside && TarPits.Contains(v, p, 1.5f);
             string decision;
@@ -109,8 +108,19 @@ internal static class TarPoolDiagnostics
                 $"TarPoolDiagnostics.HasUsableGridGeometry(v={v})");
         }
 
-        return v != null && v.m_width > 0 && v.m_width <= Number512 &&
-               v.m_scale > 0f && !float.IsNaN(v.m_scale) && !float.IsInfinity(v.m_scale);
+        return v != null && v.m_width > 0 && v.m_width <= Number512 && ScaleIsUsable(v.m_scale);
+    }
+
+    private static bool ScaleIsUsable(float scale)
+    {
+        bool usable = scale > 0f && !float.IsNaN(scale) && !float.IsInfinity(scale);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("TarPoolDiagnostics.ScaleIsUsable", Number2,
+                $"TarPoolDiagnostics.ScaleIsUsable: returns {usable} (scale={scale})");
+        }
+
+        return usable;
     }
 
     internal static bool GridCoversPoint(LiquidVolume v, Vector3 p)
@@ -186,9 +196,9 @@ internal static class TarPoolDiagnostics
             }
         }
 
-        bool scaleValid = v.m_scale > 0f && !float.IsNaN(v.m_scale) && !float.IsInfinity(v.m_scale);
-        bool valid = ready && w > 0 && scaleValid && expected > 0 && depths >= expected && heights >= expected &&
-                     gridError == null;
+        bool scaleValid = ScaleIsUsable(v.m_scale);
+        bool sized = depths >= expected && heights >= expected;
+        bool valid = ready && w > 0 && scaleValid && expected > 0 && sized && gridError == null;
         return "poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" + v.transform.position.ToString("0.00") +
                " liquid=" + TarPits.LiquidOf(v) + " pumpPool=" + TarPits.IsPumpPool(v) + " grid=" + w + "x" + w +
                " cell=" + v.m_scale.ToString("0.000", CultureInfo.InvariantCulture) +
@@ -206,8 +216,7 @@ internal static class TarPoolDiagnostics
             ModLog.Every("TarPoolDiagnostics.GridIsValid", Number2, $"TarPoolDiagnostics.GridIsValid(v={v})");
         }
 
-        if (v == null || v.m_width <= 0 || v.m_width > Number512 || v.m_scale <= 0f || float.IsNaN(v.m_scale) ||
-            float.IsInfinity(v.m_scale))
+        if (!HasUsableGridGeometry(v))
         {
             if (RuleLog.IsOn())
             {

@@ -46,8 +46,9 @@ internal static partial class PoolJump
     /// A jump press of the local player. Returns 1 when it started a lift.
     internal static int Pressed(Player p)
     {
-        if (ModSettings.PoolJumpBoost == null || !ModSettings.PoolJumpBoost.Value || !ModSettings.PoolsOn ||
-            p == null || p != Player.m_localPlayer || p.IsDead())
+        bool switchedOff = ModSettings.PoolJumpBoost == null || !ModSettings.PoolJumpBoost.Value ||
+                           !ModSettings.PoolsOn;
+        if (switchedOff || p == null || p != Player.m_localPlayer || p.IsDead())
         {
             if (RuleLog.IsOn())
             {

@@ -29,9 +29,10 @@ internal sealed class WaterAndTarPoolsFeature : IFeature
         }
 
         bool all = ModSettings.EnableMod != null && ModSettings.EnableMod.Value && DrainTarPit.ModSettings.On;
-        bool any = (ModSettings.PoolsEnable != null && ModSettings.PoolsEnable.Value)
-                   || (ModSettings.EffectsEnable != null && ModSettings.EffectsEnable.Value)
-                   || (ModSettings.VisualsEnable != null && ModSettings.VisualsEnable.Value);
+        bool pools = ModSettings.PoolsEnable != null && ModSettings.PoolsEnable.Value;
+        bool effects = ModSettings.EffectsEnable != null && ModSettings.EffectsEnable.Value;
+        bool visuals = ModSettings.VisualsEnable != null && ModSettings.VisualsEnable.Value;
+        bool any = pools || effects || visuals;
         {
             bool isEnabled = Functions.IsOn(all, any);
             if (RuleLog.IsOn())

@@ -87,7 +87,8 @@ internal static partial class TarPitWalls
 
     internal static void FixMissedHeights(LiquidVolume v)
     {
-        if (!IsLiquid(v) || ZoneSystem.instance == null || FHits == null || FMaxDepth == null || !IsPumpPool(v))
+        bool noReflection = FHits == null || FMaxDepth == null;
+        if (!IsLiquid(v) || ZoneSystem.instance == null || noReflection || !IsPumpPool(v))
         {
             if (RuleLog.IsOn())
             {
@@ -102,7 +103,8 @@ internal static partial class TarPitWalls
         List<float> h = Heights(v);
         List<float> d = Depths(v);
         int w = v.m_width, stride = w + 1, n = stride * stride;
-        if (hits == null || h == null || d == null || hits.Length < n || h.Count < n || d.Count < n)
+        bool absent = hits == null || h == null || d == null;
+        if (absent || hits.Length < n || h.Count < n || d.Count < n)
         {
             ModLog.Verbose("Pit " + v.name + ": missed heights not checked, grid data not ready (hits " +
                            (hits == null ? "none" : hits.Length.ToString()) + ", heights " +
@@ -311,9 +313,9 @@ internal static partial class TarPitWalls
             return isWallCollider;
         }
 
-        ok = !c.isTrigger && c.GetComponentInParent<DtpPiece>() == null &&
-             c.GetComponentInParent<Character>() == null &&
-             c.GetComponentInParent<ItemDrop>() == null && c.GetComponentInParent<LiquidVolume>() == null;
+        bool ownedByPiece = c.GetComponentInParent<DtpPiece>() != null || c.GetComponentInParent<Character>() != null;
+        bool movable = c.GetComponentInParent<ItemDrop>() != null || c.GetComponentInParent<LiquidVolume>() != null;
+        ok = !c.isTrigger && !ownedByPiece && !movable;
         WallOk[c] = ok;
         {
             bool isWallColliderResult = ok;
