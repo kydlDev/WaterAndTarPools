@@ -76,10 +76,9 @@ internal static class PoolFilms
             ModLog.Every("PoolFilms.ShedFilms", Number2, $"PoolFilms.ShedFilms(v={v}, dt={dt})");
         }
 
-        List<float> d = ShedAllowed(v) ? Depths(v) : null;
-        List<float> h = d != null ? Heights(v) : null;
         int w = v.m_width, n = (w + 1) * (w + 1);
-        if (d == null || h == null || d.Count < n || h.Count < n)
+        List<float> d, h;
+        if (!GridReady(v, n, out d, out h))
         {
             if (RuleLog.IsOn())
             {
@@ -111,6 +110,19 @@ internal static class PoolFilms
         {
             FNeedsSaving.SetValue(v, true);
         }
+    }
+
+    private static bool GridReady(LiquidVolume v, int n, out List<float> d, out List<float> h)
+    {
+        d = ShedAllowed(v) ? Depths(v) : null;
+        h = d != null ? Heights(v) : null;
+        bool ready = d != null && h != null && d.Count >= n && h.Count >= n;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolFilms.GridReady", Number2, $"PoolFilms.GridReady: returns {ready} (v={v}, n={n})");
+        }
+
+        return ready;
     }
 
     private static void ShedAll(List<float> d, List<float> h, int w, float dt, ShedTally tally)
