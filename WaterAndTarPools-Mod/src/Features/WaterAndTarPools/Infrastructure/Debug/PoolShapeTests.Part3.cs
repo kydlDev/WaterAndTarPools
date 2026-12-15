@@ -11,6 +11,7 @@ using static WaterAndTarPools.Debug.PoolObserver;
 using static WaterAndTarPools.Debug.PoolSnapshot;
 using static WaterAndTarPools.Debug.PoolTankTests;
 using static WaterAndTarPools.Debug.PoolTestOut;
+using static WaterAndTarPools.Debug.PoolTests;
 
 namespace WaterAndTarPools.Debug;
 
