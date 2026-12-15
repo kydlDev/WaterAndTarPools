@@ -51,6 +51,113 @@ internal static partial class HeightField
         return x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1;
     }
 
+    private sealed class GridSpec
+    {
+        internal readonly int W;
+        internal readonly float Buried;
+
+        internal GridSpec(int w, float buried)
+        {
+            W = w;
+            Buried = buried;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("GridSpec.GridSpec", Number22, $"GridSpec.GridSpec(w={w}, buried={buried})");
+            }
+        }
+    }
+
+    private sealed class BasinSearch
+    {
+        internal readonly float[] Key;
+        internal readonly bool[] Done;
+        internal readonly MinHeap Heap;
+
+        internal BasinSearch(float[] key, bool[] done, MinHeap heap)
+        {
+            Key = key;
+            Done = done;
+            Heap = heap;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("BasinSearch.BasinSearch", Number22, $"BasinSearch.BasinSearch(cells={key.Length})");
+            }
+        }
+    }
+
+    /// Dijkstra-like minimax walk from the low cell until the border is reached; returns the cells popped before it.
+    private static List<int> PopToBorder(IList<float> d, IList<float> h, GridSpec g, Basin b, BasinSearch s)
+    {
+        int w = g.W, stride = w + 1;
+        var popped = new List<int>();
+        while (s.Heap.Count > 0)
+        {
+            float k;
+            int c = s.Heap.Pop(out k);
+            if (s.Done[c] || k > s.Key[c])
+            {
+                continue;
+            }
+
+            s.Done[c] = true;
+            int cx = c % stride, cy = c / stride;
+            if (c != b.Low && IsBorder(cx, cy, w))
+            {
+                b.Rim = k;
+                b.RimCell = c;
+                break;
+            }
+
+            popped.Add(c);
+            RelaxNeighbours(d, h, g, new KeyValuePair<int, float>(c, k), s);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("Basin.PopToBorder", Number22,
+                $"Basin.PopToBorder: returns {popped.Count} cell(s), rim={b.Rim}");
+        }
+
+        return popped;
+    }
+
+    private static void RelaxNeighbours(IList<float> d, IList<float> h, GridSpec g, KeyValuePair<int, float> at,
+        BasinSearch s)
+    {
+        int w = g.W, stride = w + 1, cx = at.Key % stride, cy = at.Key / stride;
+        int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
+        for (int j = 0; j < Number4; j++)
+        {
+            // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
+            // visits the same cells in another order
+            int x = cx + ox[j], y = cy + oy[j];
+            if (!InGrid(x, y, w))
+            {
+                continue;
+            }
+
+            int i = y * stride + x;
+            if (s.Done[i] || h[i] <= g.Buried)
+            {
+                continue;
+            }
+
+            float sp = h[i] + d[i] + (IsBorder(x, y, w) ? MinSpillDepth : 0f);
+            float nk = Math.Max(at.Value, sp);
+            if (nk < s.Key[i])
+            {
+                s.Key[i] = nk;
+                s.Heap.Push(nk, i);
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("Basin.RelaxNeighbours", Number22,
+                $"Basin.RelaxNeighbours(cell={at.Key}, key={at.Value}, w={w})");
+        }
+    }
+
     internal static Basin FindBasin(IList<float> d, IList<float> h, int w, int low, float buried)
     {
         if (RuleLog.IsOn())
@@ -71,53 +178,7 @@ internal static partial class HeightField
         var heap = new MinHeap(256);
         key[low] = h[low] + d[low];
         heap.Push(key[low], low);
-        int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
-        var popped = new List<int>();
-        while (heap.Count > 0)
-        {
-            float k;
-            int c = heap.Pop(out k);
-            if (done[c] || k > key[c])
-            {
-                continue;
-            }
-
-            done[c] = true;
-            int cx = c % stride, cy = c / stride;
-            if (c != low && IsBorder(cx, cy, w))
-            {
-                b.Rim = k;
-                b.RimCell = c;
-                break;
-            }
-
-            popped.Add(c);
-            for (int j = 0; j < Number4; j++)
-            {
-                // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
-                // visits the same cells in another order
-                int x = cx + ox[j], y = cy + oy[j];
-                if (x < 0 || y < 0 || x > w || y > w)
-                {
-                    continue;
-                }
-
-                int i = y * stride + x;
-                if (done[i] || h[i] <= buried)
-                {
-                    continue;
-                }
-
-                float s = h[i] + d[i] + (IsBorder(x, y, w) ? MinSpillDepth : 0f);
-                float nk = Math.Max(k, s);
-                if (nk < key[i])
-                {
-                    key[i] = nk;
-                    heap.Push(nk, i);
-                }
-            }
-        }
-
+        List<int> popped = PopToBorder(d, h, new GridSpec(w, buried), b, new BasinSearch(key, done, heap));
         foreach (int c in popped)
         {
             if (key[c] < b.Rim - Epsilon0p0001)
@@ -139,6 +200,41 @@ internal static partial class HeightField
         }
     }
 
+    /// The neighbour with the lowest surface below this cell's own (4-neighbour, inside the border), else the cell.
+    private static int LowerNeighbour(IList<float> d, IList<float> h, GridSpec g, int cur)
+    {
+        int w = g.W, stride = w + 1, cx = cur % stride, cy = cur / stride, next = cur;
+        int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
+        float best = h[cur] + d[cur];
+        for (int k = 0; k < Number4; k++)
+        {
+            // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
+            // visits the same cells in another order
+            int x = cx + ox[k], y = cy + oy[k];
+            bool inside = x >= 1 && y >= 1 && x <= w - 1 && y <= w - 1;
+            int i = y * stride + x;
+            if (!inside || h[i] <= g.Buried)
+            {
+                continue;
+            }
+
+            float s = h[i] + d[i];
+            if (s < best - Epsilon0p0005)
+            {
+                best = s;
+                next = i;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("Basin.LowerNeighbour", Number22,
+                $"Basin.LowerNeighbour: returns {next} (from {cur}, best={best})");
+        }
+
+        return next;
+    }
+
     /// Steepest descent over the surfaces, 4-neighbour like the flood (8-neighbour slipped through the corner of a
     /// diagonal wall).
     internal static int Descend(IList<float> d, IList<float> h, int w, int start, float buried)
@@ -150,35 +246,9 @@ internal static partial class HeightField
         }
 
         int stride = w + 1, cur = start;
-        int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
         for (int step = 0; step < Number4 * stride; step++)
         {
-            int cx = cur % stride, cy = cur / stride, next = cur;
-            float best = h[cur] + d[cur];
-            for (int k = 0; k < Number4; k++)
-            {
-                // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
-                // visits the same cells in another order
-                int x = cx + ox[k], y = cy + oy[k];
-                if (x < 1 || y < 1 || x > w - 1 || y > w - 1)
-                {
-                    continue;
-                }
-
-                int i = y * stride + x;
-                if (h[i] <= buried)
-                {
-                    continue;
-                }
-
-                float s = h[i] + d[i];
-                if (s < best - Epsilon0p0005)
-                {
-                    best = s;
-                    next = i;
-                }
-            }
-
+            int next = LowerNeighbour(d, h, new GridSpec(w, buried), cur);
             if (next == cur)
             {
                 break;
