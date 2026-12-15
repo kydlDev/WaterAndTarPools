@@ -44,11 +44,6 @@ internal static partial class TarPool
     private const float Number3 = 3f;
     private const float Number0p01 = 0.01f;
     private const float Number0p05 = 0.05f;
-    private const float Number2p5 = 2.5f;
-    private const int Number8 = 8;
-    private const float Number0p3 = 0.3f;
-    private const float Epsilon0p0001 = 1e-4f;
-    private const int Number250 = 250;
     private const int Number25 = 25;
     private const float Number1000000 = 1000000f;
 
@@ -96,7 +91,6 @@ internal static partial class TarPool
         _tarBaseVisc; // the vanilla tar viscosity the water pools are derived from (water = this x [Drain] WaterFlow)
 
     // --- landing point of the stream ---------------------------------------------------------------------------------
-    private static readonly RaycastHit[] LandHits = new RaycastHit[16];
 
     private static GameObject Get(PumpLiquid liquid)
     {

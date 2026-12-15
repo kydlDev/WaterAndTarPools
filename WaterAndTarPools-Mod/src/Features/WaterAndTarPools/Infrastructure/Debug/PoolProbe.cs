@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using DrainTarPit.Drain;
+using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
@@ -272,16 +273,15 @@ internal static class PoolProbe
             ModLog.Every("PoolProbe.Dump", Number2, $"PoolProbe.Dump(t={t}, inst={inst})");
         }
 
-        const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public |
-                                 BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        foreach (FieldInfo f in t.GetFields(All))
+        // AccessTools lists every declared member (public and not, static and instance): the dump needs them all.
+        foreach (FieldInfo f in AccessTools.GetDeclaredFields(t))
         {
             Out(t.Name + " field " + (f.IsStatic ? "static " : "") + f.FieldType.Name + " " + f.Name + " = " +
                 FieldText(t, f, inst));
         }
 
         var names = new List<string>();
-        foreach (MethodInfo m in t.GetMethods(All))
+        foreach (MethodInfo m in AccessTools.GetDeclaredMethods(t))
         {
             names.Add(m.Name + "(" + m.GetParameters().Length + ")");
         }

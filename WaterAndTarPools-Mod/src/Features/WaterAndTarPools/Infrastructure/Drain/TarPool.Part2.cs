@@ -93,133 +93,6 @@ internal static partial class TarPool
         }
     }
 
-    /// Distance to the nearest walkable ground (not a piece, not a character, not a wall) along a segment.
-    private static float NearestGround(Vector3 from, Vector3 dir, float len, out Vector3 point)
-    {
-        int cnt = Physics.RaycastNonAlloc(from, dir, LandHits, len, ~0, QueryTriggerInteraction.Ignore);
-        float best = float.MaxValue;
-        point = Vector3.zero;
-        for (int k = 0; k < cnt; k++)
-        {
-            RaycastHit h = LandHits[k];
-            if (h.collider == null || h.distance >= best || h.normal.y < Number0p3)
-            {
-                continue;
-            }
-
-            if (h.collider.GetComponentInParent<DtpPiece>() != null ||
-                h.collider.GetComponentInParent<Character>() != null)
-            {
-                continue;
-            }
-
-            best = h.distance;
-            point = h.point;
-        }
-
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"TarPool.NearestGround: returns {best} at {point} (hits={cnt}, len={len})");
-        }
-
-        return best;
-    }
-
-    // ReSharper disable Unity.PerformanceAnalysis
-    /// Follows the stream from the nozzle (exit speed NozzlePressure along dir, gravity) until it hits ground. `time` =
-    /// flight time.
-    private static Vector3 Landing(Vector3 pos, Vector3 dir, out float time)
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"TarPool.Landing(pos={pos}, dir={dir})");
-        }
-
-        Vector3 v = dir.normalized * Mathf.Max(0.5f, DrainTarPit.ModSettings.NozzlePressure.Value),
-            p = pos,
-            g = new(0f, -9.81f, 0f);
-        const float dt = 0.02f;
-        time = 0f;
-        for (int i = 0; i < Number250; i++)
-        {
-            Vector3 np = p + v * dt + g * (0.5f * dt * dt);
-            Vector3 seg = np - p;
-            float len = seg.magnitude;
-            Vector3 hp = p;
-            float best = len > Epsilon0p0001 ? NearestGround(p, seg / len, len, out hp) : float.MaxValue;
-            if (best < float.MaxValue)
-            {
-                time += dt * (best / len);
-                Vector3 landingResult = hp;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"TarPool.Landing: returns {landingResult} (line 595)");
-                }
-
-                return landingResult;
-            }
-
-            v += g * dt;
-            p = np;
-            time += dt;
-        }
-
-        if (ZoneSystem.instance != null)
-        {
-            p.y = ZoneSystem.instance.GetGroundHeight(p);
-        }
-
-        {
-            Vector3 landingValue = p;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"TarPool.Landing: returns {landingValue} (line 617)");
-            }
-
-            return landingValue;
-        }
-    }
-
-    // highest ground around the landing point = the rim; the pool's origin sits there so its rays (MaxDepth up, 2 x
-    // MaxDepth down) see the hole
-    private static float RimHeight(Vector3 p)
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Every("TarPool.RimHeight", Number2, $"TarPool.RimHeight(p={p})");
-        }
-
-        if (ZoneSystem.instance == null)
-        {
-            float rimHeight = p.y;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("TarPool.RimHeight:638", Number2, $"TarPool.RimHeight: returns {rimHeight} (line 638)");
-            }
-
-            return rimHeight;
-        }
-
-        float top = ZoneSystem.instance.GetGroundHeight(p);
-        for (int i = 0; i < Number8; i++)
-        {
-            float a = i * Mathf.PI * 0.25f;
-            top = Mathf.Max(top,
-                ZoneSystem.instance.GetGroundHeight(p + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Number2p5));
-        }
-
-        {
-            float rimHeightResult = top + 0.2f;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("TarPool.RimHeight:656", Number2,
-                    $"TarPool.RimHeight: returns {rimHeightResult} (line 656)");
-            }
-
-            return rimHeightResult;
-        }
-    }
-
     // --- deposit
     // ------------------------------------------------------------------------------------------------------
     /// Called on the pumping client with the volume that really left the source. The liquid arrives when the stream
@@ -241,7 +114,7 @@ internal static partial class TarPool
         try
         {
             float flight;
-            Vector3 land = Landing(at, dir, out flight);
+            Vector3 land = StreamLanding.Landing(at, dir, out flight);
             Plugin.Instance.RunCoroutine(DepositAfter(flight, land, volume, liquid));
         }
         catch (Exception e)
@@ -312,7 +185,7 @@ internal static partial class TarPool
             return null;
         }
 
-        var pos = new Vector3(land.x, RimHeight(land), land.z);
+        var pos = new Vector3(land.x, StreamLanding.RimHeight(land), land.z);
         GameObject go = Object.Instantiate(prefab, pos, Quaternion.identity);
         LiquidVolume lv = go.GetComponentInChildren<LiquidVolume>(true);
         if (lv == null)
