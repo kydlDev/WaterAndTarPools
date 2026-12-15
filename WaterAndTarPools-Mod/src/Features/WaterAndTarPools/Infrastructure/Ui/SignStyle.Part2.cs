@@ -10,6 +10,10 @@ namespace WaterAndTarPools.Signs;
 
 public sealed partial class SignStyle
 {
+    private const int HexBase = 16;
+    private const int EmojiPlane = 0x1F000; // pictographs above the basic plane
+    private const int ArrowsBlock = 0x2190; // arrows / dingbats blocks on
+
     private static int Channel(string hex, int k)
     {
         if (RuleLog.IsOn())
@@ -17,7 +21,7 @@ public sealed partial class SignStyle
             RuleLog.Verbose($"SignStyle.Channel(hex={hex}, k={k})");
         }
 
-        return Convert.ToInt32(hex.Substring(1 + k * Number22, Number23), 16);
+        return Convert.ToInt32(hex.Substring(1 + k * Number22, Number23), HexBase);
     }
 
     private static string Mix(string a, string b, float t)
@@ -56,9 +60,14 @@ public sealed partial class SignStyle
         }
 
         int cp = CodePointOf(letter);
-        return cp > 0 && (cp >= 0x1F000 || letter.IndexOf('\uFE0F') >= 0 ||
-                          (cp >= 0x2190 && CharUnicodeInfo.GetUnicodeCategory(letter, 0) ==
-                              UnicodeCategory.OtherSymbol));
+        bool symbol = cp >= ArrowsBlock && CharUnicodeInfo.GetUnicodeCategory(letter, 0) == UnicodeCategory.OtherSymbol;
+        bool emoji = cp > 0 && (cp >= EmojiPlane || symbol || letter.IndexOf('\uFE0F') >= 0);
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.IsEmoji:1", Number2, $"SignStyle.IsEmoji: returns {emoji} (cp={cp})");
+        }
+
+        return emoji;
     }
 
     /// The name with this style as TextMeshPro rich text. ' < ' and ' > ' typed by a player are shown as letters, never
@@ -89,75 +98,38 @@ public sealed partial class SignStyle
                 .Append("em>");
         }
 
-        if (Bold)
-        {
-            sb.Append("<b>");
-        }
-
-        if (Italic)
-        {
-            sb.Append("<i>");
-        }
-
-        if (Underline)
-        {
-            sb.Append("<u>");
-        }
-
-        if (Strike)
-        {
-            sb.Append("<s>");
-        }
-
+        AppendOpenTags(sb);
         if (Upper)
         {
             sb.Append("<uppercase>");
         }
 
         sb.Append("<color=").Append(Color).Append('>');
-        List<string> letters = SplitLetters(name);
+        IList<string> letters = SplitLetters(name);
         for (int i = 0; i < letters.Count; i++)
         {
-            string letter = Safe(letters[i]), hex;
+            string letter = Safe(letters[i]);
             if (!string.IsNullOrEmpty(emojiFont) && IsEmoji(letters[i]))
             {
                 letter = "<font=\"" + emojiFont + "\">" + letter + "</font>";
             }
 
-            if (Letters.TryGetValue(i, out hex) && hex != Color)
-            {
-                sb.Append("<color=").Append(hex).Append('>').Append(letter).Append("</color>");
-            }
-            else
-            {
-                sb.Append(letter);
-            }
+            AppendLetter(sb, letter, i);
         }
 
         sb.Append("</color>");
-        {
-            string toString = sb.ToString();
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("SignStyle.Render:569", Number2, $"SignStyle.Render: returns {toString} (line 569)");
-            }
-
-            return toString;
-        }
-    }
-
-    /// The name for a UI Toolkit label (the pool menu): the same colours, bold, italic, underline, strike and upper
-    /// case;
-    /// alignment, letter spacing and fonts are left out (UI Toolkit's rich text does not have them). ' < ' / ' > '
-    /// typed by a player become look-alike brackets.
-    public string RenderForUi(string name)
-    {
+        string toString = sb.ToString();
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.RenderForUi", Number2, $"SignStyle.RenderForUi(name={name})");
+            RuleLog.Every("SignStyle.Render:569", Number2, $"SignStyle.Render: returns {toString} (line 569)");
         }
 
-        var sb = new StringBuilder();
+        return toString;
+    }
+
+    /// The bold / italic / underline / strike tags that are on.
+    private void AppendOpenTags(StringBuilder sb)
+    {
         if (Bold)
         {
             sb.Append("<b>");
@@ -178,22 +150,15 @@ public sealed partial class SignStyle
             sb.Append("<s>");
         }
 
-        sb.Append("<color=").Append(Color).Append('>');
-        List<string> letters = SplitLetters(Upper ? (name ?? "").ToUpperInvariant() : name);
-        for (int i = 0; i < letters.Count; i++)
+        if (RuleLog.IsOn())
         {
-            string letter = SafeLetter(letters[i]), hex;
-            if (Letters.TryGetValue(i, out hex) && hex != Color)
-            {
-                sb.Append("<color=").Append(hex).Append('>').Append(letter).Append("</color>");
-            }
-            else
-            {
-                sb.Append(letter);
-            }
+            RuleLog.Every("SignStyle.AppendOpenTags", Number2, $"SignStyle.AppendOpenTags: {sb.Length} chars so far");
         }
+    }
 
-        sb.Append("</color>");
+    /// The closing tags of AppendOpenTags, in reverse order.
+    private void AppendCloseTags(StringBuilder sb)
+    {
         if (Strike)
         {
             sb.Append("</s>");
@@ -214,16 +179,61 @@ public sealed partial class SignStyle
             sb.Append("</b>");
         }
 
+        if (RuleLog.IsOn())
         {
-            string toString = sb.ToString();
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("SignStyle.RenderForUi:648", Number2,
-                    $"SignStyle.RenderForUi: returns {toString} (line 648)");
-            }
-
-            return toString;
+            RuleLog.Every("SignStyle.AppendCloseTags", Number2, $"SignStyle.AppendCloseTags: {sb.Length} chars so far");
         }
+    }
+
+    /// One letter, in its own colour when it has one that differs from the name's.
+    private void AppendLetter(StringBuilder sb, string letter, int index)
+    {
+        string hex;
+        if (Letters.TryGetValue(index, out hex) && hex != Color)
+        {
+            sb.Append("<color=").Append(hex).Append('>').Append(letter).Append("</color>");
+        }
+        else
+        {
+            sb.Append(letter);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.AppendLetter", Number2, $"SignStyle.AppendLetter: {letter} at {index}");
+        }
+    }
+
+    /// The name for a UI Toolkit label (the pool menu): the same colours, bold, italic, underline, strike and upper
+    /// case;
+    /// alignment, letter spacing and fonts are left out (UI Toolkit's rich text does not have them). ' < ' / ' > '
+    /// typed by a player become look-alike brackets.
+    public string RenderForUi(string name)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.RenderForUi", Number2, $"SignStyle.RenderForUi(name={name})");
+        }
+
+        var sb = new StringBuilder();
+        AppendOpenTags(sb);
+        sb.Append("<color=").Append(Color).Append('>');
+        IList<string> letters = SplitLetters(Upper ? (name ?? "").ToUpperInvariant() : name);
+        for (int i = 0; i < letters.Count; i++)
+        {
+            AppendLetter(sb, SafeLetter(letters[i]), i);
+        }
+
+        sb.Append("</color>");
+        AppendCloseTags(sb);
+        string toString = sb.ToString();
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.RenderForUi:648", Number2,
+                $"SignStyle.RenderForUi: returns {toString} (line 648)");
+        }
+
+        return toString;
     }
 
     private static int CodePointOf(string letter)
@@ -253,6 +263,10 @@ public sealed partial class SignStyle
         {
             word = "right";
         }
+        else
+        {
+            // centre: the default word
+        }
 
         if (RuleLog.IsOn())
         {
@@ -273,6 +287,10 @@ public sealed partial class SignStyle
         else if (letter == ">")
         {
             result = "\u203a";
+        }
+        else
+        {
+            // any other letter stays as it is
         }
 
         if (RuleLog.IsOn())
