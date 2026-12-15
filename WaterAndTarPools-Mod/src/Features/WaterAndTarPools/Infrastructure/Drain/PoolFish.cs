@@ -41,6 +41,7 @@ internal static partial class PoolFish
     private const float Number10000 = 10000f;
     private const float Number23 = 2f;
 
+    private const float RadiusSlack = 0.001f;
     private const float MinWater = 0.05f; // m of water at the fish's x/z that counts as "in the pool"
     private const float AboveSurface = 2f; // a fish this far above the surface (a jump) still belongs to the pool
     private const int RecheckEvery = 5; // physics steps between two pool look-ups of one fish
@@ -117,19 +118,23 @@ internal static partial class PoolFish
     private static void Report(Fish f, State st)
     {
         Rigidbody b = Body(f);
+        bool gravity = b != null && b.useGravity;
+        string speed = b != null ? b.linearVelocity.magnitude.ToString("0.00") : "?";
+        string waypoint = HaveWaypoint(f) ? Waypoint(f).ToString("0.0") : "none";
+        string refused = st.LastTry.Length > 0 ? ", last refused: " + st.LastTry : "";
+        string fled = st.Flees > 0 ? ", fled from a player " + st.Flees + " steps (land check skipped)" : "";
+        bool owner = Nview(f) != null && Nview(f).IsOwner();
         ModLog.Verbose("Fish " + f.name + " @" + f.GetInstanceID() + " in " + st.Pool + ": y " +
                        f.transform.position.y.ToString("0.00") + ", water " + st.Surface.ToString("0.00") +
-                       ", gravity " + (b != null && b.useGravity) + ", speed " +
-                       (b != null ? b.linearVelocity.magnitude.ToString("0.00") : "?") + ", jumping " + IsJumping(f) +
-                       ", waypoint " + (HaveWaypoint(f) ? Waypoint(f).ToString("0.0") : "none") + ", spawn " +
+                       ", gravity " + gravity + ", speed " +
+                       speed + ", jumping " + IsJumping(f) +
+                       ", waypoint " + waypoint + ", spawn " +
                        SpawnPoint(f).ToString("0.0") + ", minDepth " + f.m_minDepth.ToString("0.0") +
                        ", swimRange " + f.m_swimRange.ToString("0") + " | water level asks " + st.LevelAsks + " (" +
                        st.DryAsks + " answered dry), swim targets " + st.WaypointOk + " of " + st.WaypointTries +
                        " tries" +
-                       (st.LastTry.Length > 0 ? ", last refused: " + st.LastTry : "") + (st.Flees > 0
-                           ? ", fled from a player " + st.Flees + " steps (land check skipped)"
-                           : "") +
-                       " | owner " + (Nview(f) != null && Nview(f).IsOwner()) + ", water level now " +
+                       refused + fled +
+                       " | owner " + owner + ", water level now " +
                        InWater(f).ToString("0.00") + ", out of water " + f.IsOutOfWater() + ", swim timer " +
                        SwimTimer(f).ToString("0.00") +
                        ", touching " + Colliding(f) + ", game asked for a target " + st.GameCalls +
