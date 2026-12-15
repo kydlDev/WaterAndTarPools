@@ -9,6 +9,109 @@ namespace WaterAndTarPools.Drain;
 
 internal static partial class HeightField
 {
+    private sealed class SpillJob
+    {
+        internal readonly FillResult R;
+        internal readonly Basin Pool;
+        internal readonly FillOptions O;
+        internal readonly StringBuilder Path;
+
+        internal SpillJob(FillResult r, Basin pool, FillOptions o, StringBuilder path)
+        {
+            R = r;
+            Pool = pool;
+            O = o;
+            Path = path;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("SpillJob.SpillJob", Number22, $"SpillJob.SpillJob(poolCells={pool.Cells})");
+            }
+        }
+    }
+
+    private static int ClampStart(int w, int start)
+    {
+        int stride = w + 1;
+        int cx = Math.Max(1, Math.Min(w - 1, start % stride)), cy = Math.Max(1, Math.Min(w - 1, start / stride));
+        int cell = cx + cy * stride;
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.ClampStart", Number22,
+                $"HeightField.ClampStart: returns {cell} (start={start}, w={w})");
+        }
+
+        return cell;
+    }
+
+    private static string DescribePool(Basin pool)
+    {
+        string rim = float.IsInfinity(pool.Rim) ? "closed" : F(pool.Rim);
+        string kind = pool.Enclosed ? "enclosed" : "not enclosed (just runs downhill)";
+        string text = "pool: floor " + F(pool.Floor) + ", rim " + rim + ", " + pool.Cells + " cells, " + kind;
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.DescribePool", Number22, $"HeightField.DescribePool: returns '{text}'");
+        }
+
+        return text;
+    }
+
+    /// Floods basin after basin, following each spill, until nothing is left or the pass limit; returns what is left.
+    private static float SpillLoop(IList<float> d, IList<float> h, GridSpec g, SpillJob job, int start, float volume)
+    {
+        FillResult r = job.R;
+        Basin pool = job.Pool;
+        bool capAtRim = job.O.RimDisappear && pool.Enclosed;
+        float left = volume;
+        bool outside = false;
+        int cur = start;
+        for (int pass = 0; pass < MaxSpillPasses && left > Epsilon6; pass++)
+        {
+            Pass p = FloodPass(d, h, g.W, cur, job.O, ref left,
+                new FloodStep(pass > 0, outside, capAtRim && !outside ? pool.Rim : float.PositiveInfinity));
+            r.Passes++;
+            AccountPass(r, p, pass, outside, capAtRim);
+            if (pass < Number8)
+            {
+                DescribePass(job.Path, p, pass, outside);
+            }
+
+            if (p.Spill < 0)
+            {
+                break;
+            }
+
+            bool external = outside || pool.Inside == null || !pool.Inside[p.Spill];
+            if (pass < Number8)
+            {
+                job.Path.Append(external ? ", runs over the RIM" : ", runs over an inner lip");
+            }
+
+            if (external && !outside)
+            {
+                r.RimCrossings++;
+                if (capAtRim)
+                {
+                    r.RimRemoved += left;
+                    left = 0f;
+                    break;
+                }
+
+                outside = true;
+            }
+
+            cur = p.Spill;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.SpillLoop", Number22,
+                $"HeightField.SpillLoop: returns {left} (passes={r.Passes})");
+        }
+
+        return left;
+    }
+
     /// Pours `volume` (cell units) at cell `start`. W-3 (rim switch off): the pool fills first - liquid that runs over
     /// a lip into another dip of the same pool stays (even as a thin film); only liquid that runs over the RIM leaves,
     /// and a thin film of it outside is not tracked. A gap in the ring is the lowest point of the rim, so the liquid
@@ -23,9 +126,8 @@ internal static partial class HeightField
         }
 
         var r = new FillResult { Poured = volume };
-        int stride = w + 1;
         var path = new StringBuilder();
-        int cur = Math.Max(1, Math.Min(w - 1, start % stride)) + Math.Max(1, Math.Min(w - 1, start / stride)) * stride;
+        int cur = ClampStart(w, start);
         if (h[cur] <= o.Buried)
         {
             int best = NearestUsableCell(h, w, cur, o.Buried);
@@ -48,52 +150,8 @@ internal static partial class HeightField
         int low = Descend(d, h, w, cur, o.Buried);
         Basin pool = FindBasin(d, h, w, low, o.Buried);
         r.Pool = pool;
-        bool capAtRim = o.RimDisappear && pool.Enclosed;
-        path.Append("pool: floor ").Append(F(pool.Floor)).Append(", rim ")
-            .Append(float.IsInfinity(pool.Rim) ? "closed" : F(pool.Rim))
-            .Append(", ").Append(pool.Cells).Append(" cells, ")
-            .Append(pool.Enclosed ? "enclosed" : "not enclosed (just runs downhill)");
-
-        float left = volume;
-        bool outside = false;
-        for (int pass = 0; pass < MaxSpillPasses && left > Epsilon6; pass++)
-        {
-            Pass p = FloodPass(d, h, w, cur, o, ref left,
-                new FloodStep(pass > 0, outside, capAtRim && !outside ? pool.Rim : float.PositiveInfinity));
-            r.Passes++;
-            AccountPass(r, p, pass, outside, capAtRim);
-            if (pass < Number8)
-            {
-                DescribePass(path, p, pass, outside);
-            }
-
-            if (p.Spill < 0)
-            {
-                break;
-            }
-
-            bool external = outside || pool.Inside == null || !pool.Inside[p.Spill];
-            if (pass < Number8)
-            {
-                path.Append(external ? ", runs over the RIM" : ", runs over an inner lip");
-            }
-
-            if (external && !outside)
-            {
-                r.RimCrossings++;
-                if (capAtRim)
-                {
-                    r.RimRemoved += left;
-                    left = 0f;
-                    break;
-                }
-
-                outside = true;
-            }
-
-            cur = p.Spill;
-        }
-
+        path.Append(DescribePool(pool));
+        float left = SpillLoop(d, h, new GridSpec(w, o.Buried), new SpillJob(r, pool, o, path), cur, volume);
         if (left > Epsilon6)
         {
             r.Unplaced += left;
