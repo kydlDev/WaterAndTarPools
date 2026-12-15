@@ -22,6 +22,7 @@ public sealed partial class SignStyle
     private const double Number2 = 2d;
     private const float Number100 = 100f;
     private const int Number3 = 3;
+    private const int HexLength = 6; // "RRGGBB"
     private const int Number22 = 2;
     private const float Number50 = 50f;
 
@@ -171,7 +172,8 @@ public sealed partial class SignStyle
         if (!parts[0].StartsWith("v"))
         {
             problems?.Add("no version tag");
-            RuleLog.Verbose($"SignStyle.Parse: returns the default style {s.Serialize()} - no version tag in {parts[0]}");
+            RuleLog.Verbose(
+                $"SignStyle.Parse: returns the default style {s.Serialize()} - no version tag in {parts[0]}");
             return s;
         }
 
@@ -306,30 +308,33 @@ public sealed partial class SignStyle
                 $"SignStyle.ReadLetters(s={s}, val={val}, problems={problems})");
         }
 
-        if (val.Length == 0)
+        foreach (string item in val.Length == 0 ? new string[0] : val.Split(','))
         {
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("SignStyle.ReadLetters:98", Number2,
-                    $"SignStyle.ReadLetters: returns (line 230) - inputs (s={s}, val={val}, problems={problems})");
-            }
+            ReadLetter(s, item, problems);
+        }
+    }
 
-            return;
+    /// One "index:colour" entry of the per-letter colours.
+    private static void ReadLetter(SignStyle s, string item, List<string> problems)
+    {
+        int c = item.IndexOf(':');
+        int idx = -1;
+        bool numeric = c > 0 &&
+                       int.TryParse(item.Substring(0, c), NumberStyles.Integer, CultureInfo.InvariantCulture, out idx);
+        string hex = c > 0 ? Hex(item.Substring(c + 1)) : null;
+        bool good = numeric && idx >= 0 && hex != null;
+        if (good)
+        {
+            s.Letters[idx] = hex;
+        }
+        else
+        {
+            problems?.Add("bad letter colour '" + item + "'");
         }
 
-        foreach (string item in val.Split(','))
+        if (RuleLog.IsOn())
         {
-            int c = item.IndexOf(':');
-            int idx;
-            string hex = c > 0 ? Hex(item.Substring(c + 1)) : null;
-            if (c <= 0 || !int.TryParse(item.Substring(0, c), NumberStyles.Integer, CultureInfo.InvariantCulture,
-                    out idx) || idx < 0 || hex == null)
-            {
-                problems?.Add("bad letter colour '" + item + "'");
-                continue;
-            }
-
-            s.Letters[idx] = hex;
+            RuleLog.Every("SignStyle.ReadLetter", Number2, $"SignStyle.ReadLetter: good={good} (item={item})");
         }
     }
 
@@ -373,55 +378,35 @@ public sealed partial class SignStyle
             RuleLog.Every("SignStyle.Hex", Number2, $"SignStyle.Hex(v={v})");
         }
 
-        if (v == null)
+        string t = v?.Trim().TrimStart('#');
+        if (t != null && t.Length == 3)
         {
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("SignStyle.Hex:296", Number2, $"SignStyle.Hex: returns null (line 296) - inputs (v={v})");
-            }
-
-            return null;
+            t = new string(new[] { t[0], t[0], t[1], t[1], t[Number22], t[Number23] });
         }
 
-        v = v.Trim().TrimStart('#');
-        if (v.Length == 3)
+        string hexResult = t != null && t.Length == HexLength && AllHexDigits(t) ? "#" + t.ToUpperInvariant() : null;
+        if (RuleLog.IsOn())
         {
-            v = new string(new[] { v[0], v[0], v[1], v[1], v[Number22], v[Number23] });
+            RuleLog.Every("SignStyle.Hex:335", Number2, $"SignStyle.Hex: returns {hexResult} (v={v})");
         }
 
-        if (v.Length != 6)
-        {
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("SignStyle.Hex:312", Number2, $"SignStyle.Hex: returns null (line 312) - inputs (v={v})");
-            }
+        return hexResult;
+    }
 
-            return null;
+    private static bool AllHexDigits(string t)
+    {
+        bool all = true;
+        foreach (char ch in t)
+        {
+            all = all && Uri.IsHexDigit(ch);
         }
 
-        foreach (char ch in v)
+        if (RuleLog.IsOn())
         {
-            if (!Uri.IsHexDigit(ch))
-            {
-                if (RuleLog.IsOn())
-                {
-                    RuleLog.Every("SignStyle.Hex:324", Number2,
-                        $"SignStyle.Hex: returns null (line 324) - inputs (v={v})");
-                }
-
-                return null;
-            }
+            RuleLog.Every("SignStyle.AllHexDigits", Number2, $"SignStyle.AllHexDigits: returns {all} (t={t})");
         }
 
-        {
-            string hexResult = "#" + v.ToUpperInvariant();
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("SignStyle.Hex:335", Number2, $"SignStyle.Hex: returns {hexResult} (line 335)");
-            }
-
-            return hexResult;
-        }
+        return all;
     }
 
     /// Keeps the numbers in range (a hand-edited or old value must not make the sign unreadable).
