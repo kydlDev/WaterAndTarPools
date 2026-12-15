@@ -31,6 +31,7 @@ internal static partial class PoolJump
     private const float Number0p2 = 0.2f;
 
     private const float PressWindow = 3f; // s in which the presses must come
+    private const float ReachSlack = 0.001f;
     private const float EdgeReach = 2f; // m from the player to the dry edge
     private const float MinDepth = 0.3f; // m of liquid at the player that counts as "in the pool"
     private const float Push = 2.5f; // m/s towards the edge during the lift
@@ -83,7 +84,7 @@ internal static partial class PoolJump
         }
         else
         {
-            result = AddPress(v, pos, depth, dry) ? StartLift(v, pos, dir) : 0;
+            result = AddPress(v, depth, dry) ? StartLift(v, pos, dir) : 0;
         }
 
         if (RuleLog.IsOn())
@@ -96,7 +97,7 @@ internal static partial class PoolJump
     }
 
     /// Counts this press; true when there are enough of them for a lift.
-    private static bool AddPress(LiquidVolume v, Vector3 pos, float depth, int dry)
+    private static bool AddPress(LiquidVolume v, float depth, int dry)
     {
         float now = Time.time;
         Presses.Add(now);
@@ -150,7 +151,7 @@ internal static partial class PoolJump
         {
             float a = i * Mathf.PI * 0.25f;
             var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-            for (float r = Number0p5; r <= EdgeReach + 0.001f; r += Number0p52)
+            for (float r = Number0p5; r <= EdgeReach + ReachSlack; r += Number0p52)
             {
                 LiquidVolume v2;
                 float depth, s;
@@ -254,7 +255,7 @@ internal static partial class PoolJump
 
         if (b == null)
         {
-            var liftEndReason = "no body";
+            const string liftEndReason = "no body";
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"PoolJump.LiftEndReason: returns {liftEndReason}");
