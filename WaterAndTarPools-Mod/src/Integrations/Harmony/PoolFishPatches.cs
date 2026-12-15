@@ -15,7 +15,7 @@ namespace WaterAndTarPools.Drain;
 internal static partial class PoolFish
 {
     [HarmonyPatch(typeof(Fish), "RandomizeWaypoint")]
-    private static class Patch_RandomizeWaypoint
+    internal static class Patch_RandomizeWaypoint
     {
         private const double Number25 = 2d;
 
@@ -69,7 +69,7 @@ internal static partial class PoolFish
     }
 
     [HarmonyPatch(typeof(Fish), nameof(Fish.CustomFixedUpdate))]
-    private static class Patch_FixedUpdate
+    internal static class Patch_FixedUpdate
     {
         private const double Number24 = 2d;
         private const float Number100002 = 10000f;
@@ -223,7 +223,7 @@ internal static partial class PoolFish
     }
 
     [HarmonyPatch(typeof(Fish), nameof(Fish.SetLiquidLevel))]
-    private static class Patch_SetLiquidLevel
+    internal static class Patch_SetLiquidLevel
     {
         private const double Number23Local = 2d;
 
@@ -272,7 +272,7 @@ internal static partial class PoolFish
     }
 
     [HarmonyPatch(typeof(Fish), "SwimDirection")]
-    private static class Patch_SwimDirection
+    internal static class Patch_SwimDirection
     {
         private const double Number22Local = 2d;
 
@@ -306,7 +306,7 @@ internal static partial class PoolFish
     }
 
     [HarmonyPatch(typeof(Fish), "GetWaterLevel")]
-    private static class Patch_GetWaterLevel
+    internal static class Patch_GetWaterLevel
     {
         private const float Number10000Local = 10000f;
         private const double Number2Local = 2d;

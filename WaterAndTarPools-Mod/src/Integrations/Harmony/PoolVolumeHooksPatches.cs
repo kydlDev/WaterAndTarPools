@@ -17,7 +17,7 @@ namespace WaterAndTarPools.Drain;
 internal static partial class PoolVolumeHooks
 {
     [HarmonyPatch(typeof(LiquidVolume), "UpdateHeights")]
-    private static class Patch_UpdateHeights
+    internal static class Patch_UpdateHeights
     {
         // The game rewrites every ground height here (walls drop back to terrain) while the pool's worker thread keeps
         // stepping the simulation. Between that write and our wall pass one step could run over the rim and carry a lot

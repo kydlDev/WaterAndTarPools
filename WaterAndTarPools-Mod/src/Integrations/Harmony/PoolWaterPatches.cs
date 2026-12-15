@@ -14,7 +14,7 @@ namespace WaterAndTarPools.Visuals;
 internal static partial class PoolWater
 {
     [HarmonyPatch(typeof(LiquidVolume), "Update")]
-    private static class Patch_Update
+    internal static class Patch_Update
     {
         internal static void Postfix(LiquidVolume __instance)
         {
@@ -33,7 +33,7 @@ internal static partial class PoolWater
     }
 
     [HarmonyPatch(typeof(LiquidVolume), "OnDestroy")]
-    private static class Patch_OnDestroy
+    internal static class Patch_OnDestroy
     {
         private const double Number2Local = 2d;
 

@@ -208,7 +208,7 @@ internal static class PoolShapes
             case "pillars":
             case "island":
             {
-                float expectedRimValue = float.NaN;
+                const float expectedRimValue = float.NaN;
                 if (RuleLog.IsOn())
                 {
                     ModLog.Verbose($"PoolShapes.ExpectedRim: returns {expectedRimValue} (line 195)");

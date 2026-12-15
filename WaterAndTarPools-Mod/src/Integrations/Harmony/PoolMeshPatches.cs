@@ -16,7 +16,7 @@ namespace WaterAndTarPools.Visuals;
 internal static partial class PoolMesh
 {
     [HarmonyPatch(typeof(LiquidVolume), "PrebuildMesh")]
-    private static class Patch_PrebuildMesh
+    internal static class Patch_PrebuildMesh
     {
         private const int Number255 = 255;
         private const double Number22 = 2d;
@@ -163,7 +163,7 @@ internal static partial class PoolMesh
     }
 
     [HarmonyPatch(typeof(LiquidVolume), "CalcVertex")]
-    private static class Patch_CalcVertex
+    internal static class Patch_CalcVertex
     {
         private const double Number2Local = 2d;
 

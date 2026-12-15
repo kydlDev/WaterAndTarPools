@@ -28,7 +28,7 @@ internal static partial class PoolVolumeHooks
         PoolHooks.VolumeRegister += Register;
         PoolHooks.VolumeUpdate += Update;
         PoolHooks.VolumeDestroyed += Destroyed;
-        int hooks = 3;
+        const int hooks = 3;
         ModLog.Verbose(
             $"PoolVolumeHooks.Install: deposit RPC, per-frame pool work and clean-up hooked into DrainTarPit, " +
             $"returns {hooks}");

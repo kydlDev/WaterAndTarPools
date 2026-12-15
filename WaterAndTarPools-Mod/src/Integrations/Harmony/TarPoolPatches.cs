@@ -12,7 +12,7 @@ namespace WaterAndTarPools.Drain;
 internal static partial class TarPool
 {
     [HarmonyPatch(typeof(ZNetScene), "Awake")]
-    private static class Patch_ZNetSceneAwake
+    internal static class Patch_ZNetSceneAwake
     {
         private const double Number2Local = 2d;
 

@@ -14,7 +14,7 @@ namespace WaterAndTarPools.Drain;
 internal static partial class PoolJump
 {
     [HarmonyPatch(typeof(Player), nameof(Player.SetControls))]
-    private static class Patch_SetControls
+    internal static class Patch_SetControls
     {
         private const double Number22 = 2d;
 
@@ -46,7 +46,7 @@ internal static partial class PoolJump
     }
 
     [HarmonyPatch(typeof(Character), "UpdateMotion")]
-    private static class Patch_UpdateMotion
+    internal static class Patch_UpdateMotion
     {
         private const double Number2Local = 2d;
 

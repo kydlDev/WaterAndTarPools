@@ -259,7 +259,7 @@ internal static class MeshDump
 
         if (MCalcVertex == null)
         {
-            float gameYResult = float.NaN;
+            const float gameYResult = float.NaN;
             if (RuleLog.IsOn())
             {
                 ModLog.Every("MeshDump.GameY:122", Number2, $"MeshDump.GameY: returns {gameYResult} (line 122)");

@@ -60,7 +60,7 @@ internal static class InGameTests
             return "SKIP: ZNetScene / ObjectDB not ready";
         }
 
-        string name = PoolSignPiece.PrefabName;
+        const string name = PoolSignPiece.PrefabName;
         bool inScene = ZNetScene.instance.GetPrefab(name) != null;
         GameObject hammer = ObjectDB.instance.GetItemPrefab("Hammer");
         PieceTable table = hammer != null && hammer.GetComponent<ItemDrop>() != null
