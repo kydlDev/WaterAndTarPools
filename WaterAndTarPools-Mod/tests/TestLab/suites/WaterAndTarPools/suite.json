@@ -185,6 +185,7 @@
     "startup-clean",
     "hub-page",
     "config-text",
-    "feature-toggle"
+    "feature-toggle",
+    "f6-shots"
   ]
 }
