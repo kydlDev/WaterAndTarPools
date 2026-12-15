@@ -47,130 +47,109 @@ internal static class PoolShapes
             ModLog.Every("PoolShapes.Height", Number2, $"PoolShapes.Height(t={t}, dx={dx}, dy={dy})");
         }
 
-        float H = t.Top - t.Floor, outside = t.Floor - 0.5f;
+        float outside = t.Floor - 0.5f;
         int ax = Mathf.Abs(dx), ay = Mathf.Abs(dy), cheb = Mathf.Max(ax, ay);
         bool inTank = cheb <= t.R, inRing = !inTank && cheb <= t.R + t.Ring;
+        float? special = ShapeHeight(t, dx, dy, inTank, inRing);
+        float height = special ?? (inTank ? t.Floor : RingOrOutside(inRing, t.Top, outside));
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolShapes.Height:done", Number2,
+                $"PoolShapes.Height: returns {height} (shape={t.Shape}, special={special}, inTank={inTank})");
+        }
+
+        return height;
+    }
+
+    /// The height a shape sets for this cell, or null when the cell is plain tank / ring / outside ground.
+    private static float? ShapeHeight(PoolTankTests.Tank t, int dx, int dy, bool inTank, bool inRing)
+    {
+        int ax = Mathf.Abs(dx), ay = Mathf.Abs(dy);
+        float? height = null;
         switch (t.Shape)
         {
             case "gap":
-                if (inRing && dx > t.R && ay <= 1)
-                {
-                    float heightResult = t.Floor + 0.4f * H;
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Every("PoolShapes.Height:38", Number2,
-                            $"PoolShapes.Height: returns {heightResult} (line 48)");
-                    }
-
-                    return heightResult;
-                }
-
+                height = inRing && dx > t.R && ay <= 1 ? t.Floor + 0.4f * (t.Top - t.Floor) : (float?)null;
                 break;
             case "mixed":
-                if (inRing)
-                {
-                    // which side: the larger offset decides; a corner belongs to the lower of its two sides
-                    float sx = dx > 0 ? t.Top : t.Floor + 0.85f * H,
-                        sy = dy > 0 ? t.Floor + 0.7f * H : t.Floor + 0.5f * H;
-                    if (ax > t.R && ay > t.R)
-                    {
-                        float heightValue = Mathf.Min(sx, sy);
-                        if (RuleLog.IsOn())
-                        {
-                            ModLog.Every("PoolShapes.Height:45", Number2,
-                                $"PoolShapes.Height: returns {heightValue} (line 67)");
-                        }
-
-                        return heightValue;
-                    }
-
-                    {
-                        float height2 = ax > t.R ? sx : sy;
-                        if (RuleLog.IsOn())
-                        {
-                            ModLog.Every("PoolShapes.Height:77", Number2,
-                                $"PoolShapes.Height: returns {height2} (line 77)");
-                        }
-
-                        return height2;
-                    }
-                }
-
+                height = inRing ? MixedRingHeight(t, dx, dy) : (float?)null;
                 break;
             case "pillars":
-                if (inRing)
-                {
-                    int along = ax >= ay ? dy + 1000 : dx + 1000; // position along the side
-                    {
-                        float height3 = along % 3 == 2 ? t.Floor : t.Top;
-                        if (RuleLog.IsOn())
-                        {
-                            ModLog.Every("PoolShapes.Height:93", Number2,
-                                $"PoolShapes.Height: returns {height3} (line 93)");
-                        }
-
-                        return height3;
-                    } // two cells of pillar, one cell of gap at floor height
-                }
-
+                height = inRing ? PillarHeight(t, dx, dy) : (float?)null;
                 break;
             case "island":
-                if (dx >= Number4 && dx <= Number6 && ay <= 1)
-                {
-                    float height4 = t.Top;
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Every("PoolShapes.Height:107", Number2,
-                            $"PoolShapes.Height: returns {height4} (line 107)");
-                    }
-
-                    return height4;
-                }
-
-                float height5 = t.Floor - 0.02f * dx; // 2 cm per cell downhill to +x
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("PoolShapes.Height:116", Number2, $"PoolShapes.Height: returns {height5} (line 116)");
-                }
-
-                return height5;
-            case "inside":
-                if (inTank && dx >= Number3 && dx <= Number5 && ay <= 1)
-                {
-                    float height6 = t.Top;
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Every("PoolShapes.Height:126", Number2,
-                            $"PoolShapes.Height: returns {height6} (line 126)");
-                    }
-
-                    return height6;
-                }
-
-                if (inTank && dx >= -Number6 && dx <= -Number22 && ay <= 2)
-                {
-                    float height7 = t.Floor + 0.2f;
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Every("PoolShapes.Height:137", Number2,
-                            $"PoolShapes.Height: returns {height7} (line 137)");
-                    }
-
-                    return height7;
-                }
-
+                height = dx >= Number4 && dx <= Number6 && ay <= 1 ? t.Top : t.Floor - 0.02f * dx; // 2 cm per cell down
                 break;
+            case "inside":
+                height = InsideHeight(t, dx, ay, inTank);
+                break;
+            default:
+                break; // closed (and unknown names): plain tank
         }
 
+        if (RuleLog.IsOn())
         {
-            float height8 = inTank ? t.Floor : RingOrOutside(inRing, t.Top, outside);
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolShapes.Height:150", Number2, $"PoolShapes.Height: returns {height8} (line 150)");
-            }
-
-            return height8;
+            ModLog.Every("PoolShapes.ShapeHeight", Number2,
+                $"PoolShapes.ShapeHeight: returns {height} (shape={t.Shape}, dx={dx}, dy={dy}, ax={ax})");
         }
+
+        return height;
+    }
+
+    /// Closed ring whose four sides differ (Top, 0.85 H, 0.7 H, 0.5 H); a corner belongs to the lower of its sides.
+    private static float MixedRingHeight(PoolTankTests.Tank t, int dx, int dy)
+    {
+        float H = t.Top - t.Floor;
+        int ax = Mathf.Abs(dx), ay = Mathf.Abs(dy);
+        float sx = dx > 0 ? t.Top : t.Floor + 0.85f * H, sy = dy > 0 ? t.Floor + 0.7f * H : t.Floor + 0.5f * H;
+        float height = ax > t.R && ay > t.R ? Mathf.Min(sx, sy) : ax > t.R ? sx : sy;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolShapes.MixedRingHeight", Number2,
+                $"PoolShapes.MixedRingHeight: returns {height} (dx={dx}, dy={dy}, sx={sx}, sy={sy})");
+        }
+
+        return height;
+    }
+
+    /// Two cells of pillar, one cell of gap at floor height, along the side.
+    private static float PillarHeight(PoolTankTests.Tank t, int dx, int dy)
+    {
+        int along = Mathf.Abs(dx) >= Mathf.Abs(dy) ? dy + 1000 : dx + 1000; // position along the side
+        float height = along % Number3 == Number22 ? t.Floor : t.Top;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolShapes.PillarHeight", Number2,
+                $"PoolShapes.PillarHeight: returns {height} (dx={dx}, dy={dy}, along={along})");
+        }
+
+        return height;
+    }
+
+    /// A tall 3x3 obstacle at +4 and a submerged 5x5 step (Floor + 0.2) at -4 inside the tank.
+    private static float? InsideHeight(PoolTankTests.Tank t, int dx, int ay, bool inTank)
+    {
+        float? height = null;
+        if (inTank && dx >= Number3 && dx <= Number5 && ay <= 1)
+        {
+            height = t.Top;
+        }
+        else if (inTank && dx >= -Number6 && dx <= -Number22 && ay <= Number22)
+        {
+            height = t.Floor + 0.2f;
+        }
+        else
+        {
+            // plain tank floor
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolShapes.InsideHeight", Number2,
+                $"PoolShapes.InsideHeight: returns {height} (dx={dx}, ay={ay}, inTank={inTank})");
+        }
+
+        return height;
     }
 
     /// The level the liquid should stand at in the tank when it is full (relative to the pool origin), by construction.
