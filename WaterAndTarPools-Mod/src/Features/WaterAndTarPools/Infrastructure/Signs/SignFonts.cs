@@ -155,13 +155,10 @@ internal static class SignFonts
         }
 
         TMP_FontAsset f = null;
-        if (!string.IsNullOrEmpty(style.Font))
+        if (!string.IsNullOrEmpty(style.Font) && (!ByName.TryGetValue(style.Font, out f) || f == null))
         {
-            if (!ByName.TryGetValue(style.Font, out f) || f == null)
-            {
-                Refresh();
-                ByName.TryGetValue(style.Font, out f);
-            }
+            Refresh();
+            ByName.TryGetValue(style.Font, out f);
         }
 
         text.font = f != null ? f : defFont;
