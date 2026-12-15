@@ -23,6 +23,7 @@ namespace WaterAndTarPools.Signs;
 internal static class PoolRegistry
 {
     private const double Number2 = 2d;
+    private const float NeverRequested = -100f;
     private const int Number100000 = 100000;
     private const float Number100 = 100f;
 
@@ -42,7 +43,7 @@ internal static class PoolRegistry
     internal static readonly List<Entry> Received = new();
 
     internal static int Version { get; set; }
-    internal static float RequestedAt { get; set; } = -100f;
+    internal static float RequestedAt { get; set; } = NeverRequested;
 
     private static readonly MethodInfo MListContains = AccessTools.Method(typeof(ZNet), "ListContainsId");
     private static readonly FieldInfo FAdminList = AccessTools.Field(typeof(ZNet), "m_adminList");
@@ -274,6 +275,7 @@ internal static class PoolRegistry
         int index = 0, guard = 0;
         while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(prefab, list, ref index) && guard++ < Number100000)
         {
+            // the call fills the list one slice at a time
         }
 
         {
