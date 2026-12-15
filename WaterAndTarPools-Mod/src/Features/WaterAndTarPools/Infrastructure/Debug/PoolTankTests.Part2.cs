@@ -1,0 +1,195 @@
+// PoolTankTests.Part2.cs - more members of PoolTankTests (class split: no class over 500 lines)
+
+using System.Collections;
+using System.Collections.Generic;
+using BepInEx.Configuration;
+using KydlCore.Common;
+using UnityEngine;
+using WaterAndTarPools.Core;
+using WaterAndTarPools.Drain;
+using static WaterAndTarPools.Debug.PoolObserver;
+using static WaterAndTarPools.Debug.PoolSnapshot;
+using static WaterAndTarPools.Debug.PoolTestOut;
+using static WaterAndTarPools.Debug.PoolTests;
+
+namespace WaterAndTarPools.Debug;
+
+internal static partial class PoolTankTests
+{
+    /// One synthetic tank under test: its shape, the pool, and where it stands.
+    private sealed class TankCtx
+    {
+        internal Tank T;
+        internal LiquidVolume V;
+        internal Vector3 Land;
+        internal int Radius;
+    }
+
+    /// Spawns the pool for a synthetic tank and writes the test header; `V` is null when there is no pool prefab.
+    private static TankCtx SpawnTank(string label, int radius, float wallH, int strokes, bool inject)
+    {
+        Vector3 land;
+        if (!Crosshair(out land))
+        {
+            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * Number12;
+        }
+
+        radius = Mathf.Clamp(radius, Number3, Number30);
+        var tank = new Tank { R = radius, Floor = -1f };
+        tank.Top = tank.Floor + Mathf.Clamp(wallH, 1f, Number10);
+        var c = new TankCtx { T = tank, Land = land, Radius = radius, V = TarPoolDebug.SpawnForTest(land) };
+        if (c.V != null)
+        {
+            LiquidVolume v = c.V;
+            Synth[v] = tank;
+            Out("=== TANK " + label + ": R " + radius + " cells (" + F2((Number2 * radius + 1) * v.m_scale) +
+                " m square), walls " + F2(tank.Top - tank.Floor) + " m high, " + strokes + " strokes of " +
+                F2(DrainTarPit.ModSettings.VolumePerStroke.Value) +
+                " m3, mode " + (inject ? "inject (even spread, no FloodPass)" : "flood (the real FloodPass)") +
+                "; synthetic tank observer=" + TarPoolDiagnostics.DescribeVolume(v));
+            Out(EnvLine(land));
+            Out(ConfigLine());
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.SpawnTank: label={label}, radius={radius}, pool={c.V}");
+        }
+
+        return c;
+    }
+
+    private static void DiscardTank(LiquidVolume v)
+    {
+        TarPoolDebug.DestroyForTest(v);
+        Synth.Remove(v);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.DiscardTank: pool={v}");
+        }
+    }
+
+    /// True when the snapshot shows the tank's floor (centre) and wall (ring) heights within the tolerances
+    /// (`tol` = floor, wall).
+    private static bool HeightsWithin(Snap st, Tank tank, KeyValuePair<float, float> tol)
+    {
+        bool within = st != null && st.Valid && Mathf.Abs(st.CentreH - tank.Floor) < tol.Key &&
+                      Mathf.Abs(st.RingH - tank.Top) < tol.Value;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.HeightsWithin: returns {within} (valid={st != null && st.Valid})");
+        }
+
+        return within;
+    }
+
+    /// Writes the tank heights line; returns the FAILED summary when the synthetic grid was not applied, else null.
+    private static string HeightsFailure(string label, Snap st, TankCtx c)
+    {
+        Tank tank = c.T;
+        bool valid = st != null && st.Valid;
+        Out("tank heights in the pool: centre " + F(valid ? st.CentreH : float.NaN) + " (want " +
+            F(tank.Floor) + "), wall " + F(valid ? st.RingH : float.NaN) + " (want " + F(tank.Top) +
+            "); snapshot " + SnapshotText(st) + "; observer=" + TarPoolDiagnostics.DescribeVolume(c.V));
+        string failure = null;
+        if (!HeightsWithin(st, tank, new KeyValuePair<float, float>(Number0p01, Number0p01)))
+        {
+            failure = label + ": FAILED - synthetic tank grid/heights were not valid and applied; " +
+                      TarPoolDiagnostics.DescribeVolume(c.V);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.HeightsFailure: returns {failure ?? "none"} (valid={valid})");
+        }
+
+        return failure;
+    }
+
+    private static void TankStroke(TankCtx c, Obs r, bool inject)
+    {
+        LiquidVolume v = c.V;
+        Vector3 o = v.transform.position;
+        float vol = DrainTarPit.ModSettings.VolumePerStroke.Value;
+        int cells = (2 * c.Radius + 1) * (2 * c.Radius + 1);
+        float areaIn = cells * v.m_scale * v.m_scale;
+        if (inject)
+        {
+            Inject(v, c.T, vol);
+        }
+        else
+        {
+            TarPitDeposit.DepositLocal(v, new Vector3(o.x, o.y + c.T.Floor, o.z), vol);
+        }
+
+        r.Poured += vol;
+        r.Expected = o.y + c.T.Floor + r.Poured / areaIn;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.TankStroke: poured={r.Poured}, expected={r.Expected}, inject={inject}");
+        }
+    }
+
+    /// The one-line result of a tank run (the FAILED text when a snapshot was invalid).
+    private static string TankSummary(string label, TankCtx c, Obs r, Snap endPour)
+    {
+        Snap fin = r.Last;
+        LiquidVolume v = c.V;
+        string summary;
+        if (!endPour.Valid || fin == null || !fin.Valid)
+        {
+            summary = label + ": FAILED - invalid grid snapshot (after-pour=" +
+                      (endPour.Valid ? "valid" : endPour.InvalidReason) + ", final=" + FinalText(fin) +
+                      "); observer=" + TarPoolDiagnostics.DescribeVolume(v);
+        }
+        else
+        {
+            summary = TankLevels(label, c, r, endPour, fin) + TankBudgetText(v, fin, r);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.TankSummary: returns {summary}");
+        }
+
+        return summary;
+    }
+
+    private static string TankLevels(string label, TankCtx c, Obs r, Snap endPour, Snap fin)
+    {
+        LiquidVolume v = c.V;
+        float floorY = v.transform.position.y + c.T.Floor;
+        float areaIn = (2 * c.Radius + 1) * (2 * c.Radius + 1) * v.m_scale * v.m_scale;
+        float kept = endPour.Total / Mathf.Max(0.01f, r.Poured), levelRise = endPour.Level - floorY;
+        string text = label + ": poured " + F2(r.Poured) + " m3 -> after the last stroke " + F2(endPour.Total) +
+                      " in the pool (" + F2(kept * Number100) + " %), final " + F2(fin.Total) + " (" +
+                      F2(fin.Total / Mathf.Max(Number0p01, r.Poured) * Number1002) + " %); " +
+                      "level rise " + F2(levelRise) + " m (expected " + F2(r.Poured / areaIn) + ", " +
+                      F2(levelRise / Mathf.Max(Epsilon0p001, r.Poured / areaIn) * Number1002) +
+                      " %), final level rise " + F2(fin.Level - floorY) + ", max level rise " +
+                      F2(r.MaxLevel - floorY) + "; ";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.TankLevels: returns {text}");
+        }
+
+        return text;
+    }
+
+    private static string TankBudgetText(LiquidVolume v, Snap fin, Obs r)
+    {
+        TarPitStats.Budget b = PoolDebug.BudgetFor(v);
+        string text = "final: in tank " + F2(fin.TankIn) + ", on wall cells " + F2(fin.Ring) + ", elsewhere " +
+                      F2(fin.Total - fin.TankIn - fin.Ring) + ", grid edge " + F2(fin.Border) + "; reloads " +
+                      r.Reloads + ", saves " + r.Saves + ", drops " + r.Drops +
+                      "; mod budget: stayed " + F2(b.Stayed) + " edge " + F2(b.Edge) + " thin " + F2(b.Thin) +
+                      " lost " + F2(b.Lost) + " shedEdge " + F2(b.ShedEdge) + " evap " + F2(b.Evap) + " wallPushed " +
+                      F2(b.WallPushed) + " wallDestroyed " + F2(b.WallLost) + " wallPasses " + b.WallPasses;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.TankBudgetText: returns {text}");
+        }
+
+        return text;
+    }
+}
