@@ -53,7 +53,7 @@ public sealed partial class SignMenuView
         "\U0001F41F", "\U0001F4A7", "\U0001F30A", "\U0001F525", "⚓", "⭐", "❤", "☠", "\U0001F37A", "\U0001F33F", "❄", "⚔"
     };
 
-    public readonly VisualElement Window;
+    public VisualElement Window { get; }
     private readonly VisualElement _content;
 
     private readonly ISignMenuHost _host;
@@ -286,7 +286,7 @@ public sealed partial class SignMenuView
 
     private void AddBottomSection()
     {
-        _status = UiControls.Note("");
+        _status = UiControls.Note(string.Empty);
         _content.Add(_status);
         VisualElement bottom = UiControls.Line(
             UiControls.Button(_host.T("wtp_ui_save"), () => _host.Save(Name, Style), true),
@@ -335,6 +335,10 @@ public sealed partial class SignMenuView
         {
             key = "wtp_ui_right";
         }
+        else
+        {
+            // centre: the default key
+        }
 
         ModLog.Verbose($"SignMenuView.AlignName: returns key {key} (a={a})");
         return _host.T(key);
@@ -356,44 +360,54 @@ public sealed partial class SignMenuView
         }
 
         _letters.Clear();
-        List<string> letters = SignStyle.SplitLetters(Name);
+        IList<string> letters = SignStyle.SplitLetters(Name);
         _selected.RemoveWhere(i => i >= letters.Count);
         for (int i = 0; i < letters.Count; i++)
         {
-            int idx = i;
-            string hex;
-            if (!Style.Letters.TryGetValue(i, out hex))
+            _letters.Add(MakeChip(letters[i], i));
+        }
+    }
+
+    /// The clickable chip of letter idx: shown in its colour, gold-bordered when selected; a click toggles it.
+    private Label MakeChip(string letter, int idx)
+    {
+        string hex;
+        if (!Style.Letters.TryGetValue(idx, out hex))
+        {
+            hex = Style.Color;
+        }
+
+        Color c;
+        ColorUtility.TryParseHtmlString(hex, out c);
+        var chip = new Label(letter);
+        chip.style.minWidth = Number36;
+        chip.style.height = Number40;
+        chip.style.unityTextAlign = TextAnchor.MiddleCenter;
+        UiKit.ColourChip(chip, c);
+        chip.style.marginRight = Number4;
+        chip.style.marginTop = Number4;
+        chip.style.flexShrink = 0;
+        bool sel = _selected.Contains(idx);
+        chip.style.backgroundColor = UiKit.Track;
+        UiKit.Radius(chip, Number4);
+        UiKit.Borders(chip, sel ? Number22 : 1, sel ? UiKit.Gold : UiKit.Border);
+        chip.RegisterCallback<PointerDownEvent>(e =>
+        {
+            if (!_selected.Remove(idx))
             {
-                hex = Style.Color;
+                _selected.Add(idx);
             }
 
-            Color c;
-            ColorUtility.TryParseHtmlString(hex, out c);
-            var chip = new Label(letters[i]);
-            chip.style.minWidth = Number36;
-            chip.style.height = Number40;
-            chip.style.unityTextAlign = TextAnchor.MiddleCenter;
-            UiKit.ColourChip(chip, c);
-            chip.style.marginRight = Number4;
-            chip.style.marginTop = Number4;
-            chip.style.flexShrink = 0;
-            bool sel = _selected.Contains(i);
-            chip.style.backgroundColor = UiKit.Track;
-            UiKit.Radius(chip, Number4);
-            UiKit.Borders(chip, sel ? Number22 : 1, sel ? UiKit.Gold : UiKit.Border);
-            chip.RegisterCallback<PointerDownEvent>(e =>
-            {
-                if (!_selected.Remove(idx))
-                {
-                    _selected.Add(idx);
-                }
-
-                UiLog.Verbose("SignMenuView: letter " + idx + " " +
-                              (_selected.Contains(idx) ? "selected" : "unselected"));
-                RebuildLetters();
-            });
-            _letters.Add(chip);
+            UiLog.Verbose("SignMenuView: letter " + idx + " " + (_selected.Contains(idx) ? "selected" : "unselected"));
+            RebuildLetters();
+        });
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignMenuView.MakeChip", Number2,
+                $"SignMenuView.MakeChip: letter {letter} at {idx}, hex={hex}");
         }
+
+        return chip;
     }
 
     private void SelectAll()
