@@ -32,7 +32,7 @@ public class HeightFieldTests
             for (int x = 0; x <= W; x++)
             {
                 int dx = x - C, dy = y - C, cheb = Math.Max(Math.Abs(dx), Math.Abs(dy));
-                float v = cheb <= r ? 0f : cheb <= r + 3 ? top : -0.5f;
+                float v = TankGrid.Height(cheb, r, top);
                 float? s = shape != null ? shape(dx, dy) : null;
                 h[y * Stride + x] = s ?? v;
             }
@@ -155,7 +155,7 @@ public class HeightFieldTests
         float[] h = Tank(8, 1f, (dx, dy) =>
         {
             int cheb = Math.Max(Math.Abs(dx), Math.Abs(dy));
-            return cheb >= 12 && cheb <= 14 ? -1f : cheb > 14 ? -0.2f : null;
+            return TankGrid.Moat(cheb);
         });
         float[] d = new float[N];
         float cap = Capacity(h, 8, 1f);
@@ -252,7 +252,7 @@ public class HeightFieldTests
         // a flat floor split by a 3 cm lip: the second half gets a film thinner than MinSpillDepth, it must not be
         // dropped
         float[] h = Tank(12, 1f,
-            (dx, dy) => Math.Max(Math.Abs(dx), Math.Abs(dy)) <= 12 ? dx == 0 ? 0.03f : dx > 0 ? -0.01f : 0f : null);
+            TankGrid.InnerLip);
         float[] d = new float[N];
         float
             leftCap = 12 * 25 *
@@ -295,7 +295,7 @@ public class HeightFieldTests
             }
 
             float sx = dx > 0 ? 1f : 0.85f, sy = dy > 0 ? 0.7f : 0.5f;
-            return ax > 8 && ay > 8 ? Math.Min(sx, sy) : ax > 8 ? sx : sy;
+            return TankGrid.MixedRing(ax, ay, sx, sy);
         });
         float[] d = new float[N];
         HeightField.FillResult r = Pour(d, h, Capacity(h, 8, 1f));
@@ -320,7 +320,7 @@ public class HeightFieldTests
             }
 
             int along = ax >= ay ? dy + 1000 : dx + 1000;
-            return along % 3 == 2 ? 0f : 1f;
+            return TankGrid.PillarGap(along);
         });
         float[] d = new float[N];
         HeightField.FillResult r = Pour(d, h, 100f, true);
@@ -413,23 +413,13 @@ public class HeightFieldTests
             for (int x = 0; x <= W; x++)
             {
                 int s = x - C + (y - C);
-                h[y * Stride + x] = s == 0 ? 1f : s < 0 ? 0f : -0.3f;
+                h[y * Stride + x] = TankGrid.Diagonal(s);
             }
         }
 
         float[] d = new float[N];
         HeightField.FillResult r = Pour(d, h, 20f, at: Cell(-3, -3));
-        double outside = 0;
-        for (int y = 0; y <= W; y++)
-        {
-            for (int x = 0; x <= W; x++)
-            {
-                if (x - C + (y - C) > 0)
-                {
-                    outside += d[y * Stride + x];
-                }
-            }
-        }
+        double outside = TankGrid.OutsideDiagonal(d, W, Stride, C);
 
         Assert.That(outside, Is.EqualTo(0d).Within(1e-6), r.Path);
     }
@@ -447,7 +437,7 @@ public class HeightFieldTests
             }
 
             float[] d = new float[N];
-            bool rim = run % 2 == 1;
+            bool rim = (run & 1) == 1;
             for (int k = 0; k < 5; k++)
             {
                 float before = Total(d), vol = (float)(rnd.NextDouble() * 60 + 1);

@@ -29,7 +29,7 @@ public class HeightFieldPathTests
             for (int x = 0; x <= W; x++)
             {
                 int dx = x - C, dy = y - C, cheb = Math.Max(Math.Abs(dx), Math.Abs(dy));
-                float v = cheb <= r ? 0f : cheb <= r + 3 ? top : -0.5f;
+                float v = TankGrid.Height(cheb, r, top);
                 float? s = shape != null ? shape(dx, dy) : null;
                 h[y * Stride + x] = s ?? v;
             }
@@ -125,7 +125,7 @@ public class HeightFieldPathTests
     public void Path_InnerLip_IsNotTheRim()
     {
         float[] h = Tank(12, 1f,
-            (dx, dy) => Math.Max(Math.Abs(dx), Math.Abs(dy)) <= 12 ? dx == 0 ? 0.03f : dx > 0 ? -0.01f : 0f : null);
+            TankGrid.InnerLip);
         float[] d = new float[N];
         HeightField.FillResult r = Pour(d, h, 12 * 25 * 0.03f * 1.3f, at: Cell(-6, 0));
         using (Assert.EnterMultipleScope())
@@ -286,7 +286,7 @@ public class HeightFieldPathTests
         {
             Assert.That(r.ToEdge, Is.GreaterThan(90f), r.Path);
             Assert.That(r.EdgeCell, Is.GreaterThanOrEqualTo(0), r.Path);
-            Assert.That(sx != 0 ? sx > 0 ? ex == W : ex == 0 : sy > 0 ? ey == W : ey == 0, Is.True,
+            Assert.That(TankGrid.FarEdge(sx, sy, ex, ey, W), Is.True,
                 "edge cell " + ex + "," + ey + " " + r.Path);
             Assert.That(r.Path, Does.Contain(", leaves the grid at cell " + r.EdgeCell));
         }
