@@ -35,15 +35,18 @@ internal static partial class PoolVolumeHooks
         return hooks;
     }
 
-    private static void Register(LiquidVolume vol, ZNetView nv)
+    private static void Register(object sender, VolumeEventArgs e)
     {
+        LiquidVolume vol = e.Volume;
+        ZNetView nv = e.View;
         nv.Register<ZPackage>(RpcDeposit, (sender, pkg) => OnDepositRequest(vol, sender, pkg));
         ModLog.Verbose("PoolVolumeHooks: deposit RPC registered on '" + vol.name + "' @ " +
                        vol.transform.position.ToString("0"));
     }
 
-    private static void Update(LiquidVolume v)
+    private static void Update(object sender, VolumeEventArgs e)
     {
+        LiquidVolume v = e.Volume;
         if (RuleLog.IsOn())
         {
             ModLog.Every("PoolVolumeHooks.Update", Number2, $"PoolVolumeHooks.Update(v={v})");
@@ -79,8 +82,9 @@ internal static partial class PoolVolumeHooks
         }
     }
 
-    private static void Destroyed(LiquidVolume v)
+    private static void Destroyed(object sender, VolumeEventArgs e)
     {
+        LiquidVolume v = e.Volume;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolVolumeHooks.Destroyed(v={v})");
