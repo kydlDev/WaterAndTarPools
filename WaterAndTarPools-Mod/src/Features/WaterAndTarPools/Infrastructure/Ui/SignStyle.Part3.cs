@@ -11,7 +11,7 @@ public sealed partial class SignStyle
     // --- letters
     // ------------------------------------------------------------------------------------------------------
     /// The letters of a name as text elements (an emoji or a letter with an accent mark stays one letter).
-    public static List<string> SplitLetters(string name)
+    public static IList<string> SplitLetters(string name)
     {
         if (RuleLog.IsOn())
         {
@@ -19,34 +19,22 @@ public sealed partial class SignStyle
         }
 
         var list = new List<string>();
-        if (string.IsNullOrEmpty(name))
+        if (!string.IsNullOrEmpty(name))
         {
-            List<string> splitLetters = list;
-            if (RuleLog.IsOn())
+            TextElementEnumerator e = StringInfo.GetTextElementEnumerator(name);
+            while (e.MoveNext())
             {
-                RuleLog.Every("SignStyle.SplitLetters:148", Number2,
-                    $"SignStyle.SplitLetters: returns {splitLetters} (line 385)");
+                list.Add((string)e.Current);
             }
-
-            return splitLetters;
         }
 
-        TextElementEnumerator e = StringInfo.GetTextElementEnumerator(name);
-        while (e.MoveNext())
+        if (RuleLog.IsOn())
         {
-            list.Add((string)e.Current);
+            RuleLog.Every("SignStyle.SplitLetters:151", Number2,
+                $"SignStyle.SplitLetters: returns {list.Count} letter(s) (name={name})");
         }
 
-        {
-            List<string> splitLettersResult = list;
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("SignStyle.SplitLetters:151", Number2,
-                    $"SignStyle.SplitLetters: returns {splitLettersResult} (line 402)");
-            }
-
-            return splitLettersResult;
-        }
+        return list;
     }
 
     /// Colours from `from` to `to` over the letters first..last (inclusive). Returns the number of letters coloured.
