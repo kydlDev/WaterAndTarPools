@@ -363,41 +363,14 @@ internal static partial class PoolFish
 
         surface = -Number10000;
         pool = "";
-        LiquidVolume best = null, jump = null;
-        float bestS = float.MaxValue, jumpS = float.MinValue;
+        var pick = new SurfacePick();
         foreach (LiquidVolume v in TarPits.All)
         {
-            float s = CandidateSurface(v, p);
-            if (float.IsNaN(s))
-            {
-                continue;
-            }
-
-            if (s >= p.y - Number0p4)
-            {
-                if (s < bestS)
-                {
-                    bestS = s;
-                    best = v;
-                }
-            } // the fish is in this water: the lowest such surface wins
-            else if (s >= p.y - AboveSurface && s > jumpS)
-            {
-                jumpS = s;
-                jump = v;
-            } // the fish is a little above this surface (a jump)
-            else
-            {
-                // nothing else to do for this case
-            }
+            Consider(pick, v, CandidateSurface(v, p), p.y);
         }
 
-        if (best == null && jump != null)
-        {
-            best = jump;
-            bestS = jumpS;
-        }
-
+        LiquidVolume best = pick.Best != null ? pick.Best : pick.Jump;
+        float bestS = pick.Best != null ? pick.BestS : pick.JumpS;
         bool found = best != null;
         if (found)
         {
