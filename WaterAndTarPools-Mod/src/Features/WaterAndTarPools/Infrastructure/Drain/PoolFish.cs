@@ -201,42 +201,77 @@ internal static partial class PoolFish
         }
 
         st.WaypointTries++;
+        bool result;
         if (IsJumping(f))
         {
             st.LastTry = "jumping";
-            {
-                bool haveWaypoint = HaveWaypoint(f) && Waypoint(f) == st.OurTarget;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("State.PickTarget:90", Number2, $"State.PickTarget: returns {haveWaypoint} (line 90)");
-                }
-
-                return haveWaypoint;
-            }
+            result = HaveWaypoint(f) && Waypoint(f) == st.OurTarget;
+        }
+        else
+        {
+            result = SearchTarget(f, st, timeNow);
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("State.PickTarget:90", Number2, $"State.PickTarget: returns {result} (jumping={IsJumping(f)})");
+        }
+
+        return result;
+    }
+
+    private static bool SearchTarget(Fish f, State st, float timeNow)
+    {
         Vector3 pos = f.transform.position;
         Vector3 spawn = SpawnPoint(f);
-        for (int i = 0; i < TargetTries; i++)
+        bool found = false;
+        for (int i = 0; i < TargetTries && !found; i++)
         {
-            Vector2 c = Random.insideUnitCircle * f.m_swimRange;
-            float sx = spawn.x + c.x, sz = spawn.z + c.y, surface, mid;
-            float depth = PoolDepth(sx, sz, st.Surface, out surface);
-            if (depth < f.m_minDepth)
-            {
-                st.LastTry = "target (" + sx.ToString("0.0") + ", " + sz.ToString("0.0") + ") " +
-                             (depth < 0f ? "outside the pool's water" : "only " + depth.ToString("0.00") + " m deep");
-                continue;
-            }
+            found = TryCandidate(f, st, new Vector3[] { pos, spawn }, timeNow);
+        }
 
-            float midDepth = PoolDepth((sx + pos.x) * 0.5f, (sz + pos.z) * 0.5f, st.Surface, out mid);
-            if (midDepth < f.m_minDepth)
-            {
-                st.LastTry = "the way to (" + sx.ToString("0.0") + ", " + sz.ToString("0.0") + ") is only " +
-                             midDepth.ToString("0.00") + " m deep halfway";
-                continue;
-            }
+        bool result = false;
+        if (found)
+        {
+            result = HaveWaypoint(f) && Waypoint(f) == st.OurTarget;
+        }
+        else
+        {
+            HaveWaypoint(f) = false; // an old / foreign target would lead out of the water: hold still instead
+        }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("State.SearchTarget", Number2, $"State.SearchTarget: returns {result} (found={found})");
+        }
+
+        return result;
+    }
+
+    /// One random candidate target: set as the fish's waypoint when the water is deep enough there and halfway;
+    /// `ps` = fish position, spawn point.
+    private static bool TryCandidate(Fish f, State st, Vector3[] ps, float timeNow)
+    {
+        Vector3 pos = ps[0], spawn = ps[1];
+        Vector2 c = Random.insideUnitCircle * f.m_swimRange;
+        float sx = spawn.x + c.x, sz = spawn.z + c.y, surface, mid;
+        float depth = PoolDepth(sx, sz, st.Surface, out surface);
+        float midDepth = depth < f.m_minDepth
+            ? 0f
+            : PoolDepth((sx + pos.x) * 0.5f, (sz + pos.z) * 0.5f, st.Surface, out mid);
+        bool ok = false;
+        if (depth < f.m_minDepth)
+        {
+            st.LastTry = "target (" + sx.ToString("0.0") + ", " + sz.ToString("0.0") + ") " +
+                         (depth < 0f ? "outside the pool's water" : "only " + depth.ToString("0.00") + " m deep");
+        }
+        else if (midDepth < f.m_minDepth)
+        {
+            st.LastTry = "the way to (" + sx.ToString("0.0") + ", " + sz.ToString("0.0") + ") is only " +
+                         midDepth.ToString("0.00") + " m deep halfway";
+        }
+        else
+        {
             float deepest = Mathf.Min(f.m_maxDepth, depth - f.m_height);
             var wp = new Vector3(sx, surface - Random.Range(f.m_minDepth, Mathf.Max(f.m_minDepth, deepest)), sz);
             Waypoint(f) = wp;
@@ -246,28 +281,16 @@ internal static partial class PoolFish
             BlockChange(f) = timeNow + Random.Range(f.m_blockChangeDurationMin, f.m_blockChangeDurationMax);
             st.OurTarget = wp;
             st.WaypointOk++;
-            {
-                bool pickTarget = HaveWaypoint(f) && Waypoint(f) == st.OurTarget;
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("State.PickTarget:106", Number2, $"State.PickTarget: returns {pickTarget} (line 106)");
-                }
-
-                return pickTarget;
-            }
+            ok = true;
         }
 
-        HaveWaypoint(f) = false; // an old / foreign target would lead out of the water: hold still instead
+        if (RuleLog.IsOn())
         {
-            bool pickTargetResult = HaveWaypoint(f);
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("State.PickTarget:109", Number2,
-                    $"State.PickTarget: returns {pickTargetResult} (line 109)");
-            }
-
-            return pickTargetResult;
+            ModLog.Every("State.TryCandidate", Number2,
+                $"State.TryCandidate: returns {ok} (depth={depth}, mid={midDepth})");
         }
+
+        return ok;
     }
 
     // T-45 (log 20:15): even with RandomizeWaypoint patched, the fish's own update kept calling the game's original
@@ -283,45 +306,13 @@ internal static partial class PoolFish
         }
 
         ZNetView nv = Nview(f);
-        if (nv == null || !nv.IsValid() || !nv.IsOwner())
+        bool owner = nv != null && nv.IsValid() && nv.IsOwner(); // only the owner moves the fish
+        if (!owner || KeepTarget(f, st) || Time.time < st.NextTry)
         {
             if (RuleLog.IsOn())
             {
                 ModLog.Every("State.DriveTarget:120", Number2,
-                    $"State.DriveTarget: returns (line 120) - inputs (f={f}, st={st})");
-            }
-
-            return;
-        } // only the owner moves the fish
-
-        bool have = HaveWaypoint(f), ours = have && Waypoint(f) == st.OurTarget;
-        if (have && !ours)
-        {
-            st.Foreign++;
-        }
-
-        if (have && ours && SwimTimer(f) > Time.fixedDeltaTime * Number23)
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("State.DriveTarget:123", Number2,
-                    $"State.DriveTarget: returns (line 123) - inputs (f={f}, st={st})");
-            }
-
-            return;
-        }
-
-        if (!ours && have)
-        {
-            HaveWaypoint(f) = false; // never follow a target that was not checked against the pool
-        }
-
-        if (Time.time < st.NextTry)
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("State.DriveTarget:125", Number2,
-                    $"State.DriveTarget: returns (line 125) - inputs (f={f}, st={st})");
+                    $"State.DriveTarget: returns (owner={owner}, nextTry={st.NextTry}) - inputs (f={f}, st={st})");
             }
 
             return;
@@ -331,6 +322,26 @@ internal static partial class PoolFish
         {
             st.NextTry = Time.time + RetryAfter;
         }
+    }
+
+    /// True when the fish still swims to a target this code set (and has time left); a foreign target is counted and
+    /// cleared (never follow a target that was not checked against the pool).
+    private static bool KeepTarget(Fish f, State st)
+    {
+        bool have = HaveWaypoint(f), ours = have && Waypoint(f) == st.OurTarget;
+        if (have && !ours)
+        {
+            st.Foreign++;
+            HaveWaypoint(f) = false;
+        }
+
+        bool keep = ours && SwimTimer(f) > Time.fixedDeltaTime * Number23;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("State.KeepTarget", Number2, $"State.KeepTarget: returns {keep} (have={have}, ours={ours})");
+        }
+
+        return keep;
     }
 
     /// The pool surface over world point p, if p is over a pump water pool with water. Expected outcome: true exactly
