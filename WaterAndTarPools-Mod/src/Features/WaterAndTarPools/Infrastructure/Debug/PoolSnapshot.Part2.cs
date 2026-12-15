@@ -1,6 +1,7 @@
 // PoolSnapshot.Part2.cs - more members of PoolSnapshot (class split: no class over 500 lines)
 
 using System;
+using System.Collections.Generic;
 using KydlCore.Common;
 using WaterAndTarPools.Core;
 
@@ -18,73 +19,69 @@ internal static partial class PoolSnapshot
                 $"Snap.Escapes(seed={seed}, w={w}, stride={stride}, level={level}, diag={diag}, keep={keep})");
         }
 
-        int n = stride * stride;
-        if (_h[seed] >= level)
+        bool escapes = false;
+        if (_h[seed] < level)
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose(
-                    $"Snap.Escapes: returns false (line 173) - inputs (seed={seed}, w={w}, stride={stride}, " +
-                    $"level={level}, diag={diag}, keep={keep})");
-            }
-
-            return false;
+            Array.Clear(_seen, 0, stride * stride);
+            escapes = FloodEscapes(seed, new KeyValuePair<int, int>(w, stride), level, diag, keep);
         }
 
-        Array.Clear(_seen, 0, n);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.Escapes: returns {escapes} (seed={seed}, w={w}, level={level}, keep={keep})");
+        }
+
+        return escapes;
+    }
+
+    /// The flood itself: `grid` = (w, stride). Stops at the first border cell when `keep` is null.
+    private static bool FloodEscapes(int seed, KeyValuePair<int, int> grid, float level, bool diag, int[] keep)
+    {
+        int w = grid.Key, stride = grid.Value;
         int[] q = keep ?? _q;
         int head = 0, tail = 0;
         q[tail++] = seed;
         _seen[seed] = true;
-        int kk = diag ? 8 : 4;
-        bool out_ = false;
-        while (head < tail)
+        int kk = diag ? Number8 : Number4;
+        bool reached = false;
+        while (head < tail && !(reached && keep == null))
         {
             int i = q[head++];
             int x = i % stride, y = i / stride;
-            if (x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1)
+            reached = reached || x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1;
+            tail = SpreadFlood(q, tail, new KeyValuePair<int, int>(i, kk), grid, level);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.FloodEscapes: returns {reached} (seed={seed}, visited={tail})");
+        }
+
+        return reached;
+    }
+
+    /// Queues the unvisited cells next to cell `at.Key` (`at.Value` neighbours) that are lower than level.
+    private static int SpreadFlood(int[] q, int tail, KeyValuePair<int, int> at, KeyValuePair<int, int> grid,
+        float level)
+    {
+        int w = grid.Key, stride = grid.Value;
+        int x = at.Key % stride, y = at.Key / stride;
+        for (int k = 0; k < at.Value; k++)
+        {
+            int nx = x + Ox[k], ny = y + Oy[k];
+            int j = ny * stride + nx;
+            if (nx >= 0 && ny >= 0 && nx <= w && ny <= w && !_seen[j] && _h[j] < level)
             {
-                out_ = true;
-                if (keep == null)
-                {
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Verbose(
-                            $"Snap.Escapes: returns true (line 181) - inputs (seed={seed}, w={w}, stride={stride}, " +
-                            $"level={level}, diag={diag}, keep={keep})");
-                    }
-
-                    return true;
-                }
-            }
-
-            for (int k = 0; k < kk; k++)
-            {
-                int nx = x + Ox[k], ny = y + Oy[k];
-                if (nx < 0 || ny < 0 || nx > w || ny > w)
-                {
-                    continue;
-                }
-
-                int j = ny * stride + nx;
-                if (_seen[j] || _h[j] >= level)
-                {
-                    continue;
-                }
-
                 _seen[j] = true;
                 q[tail++] = j;
             }
         }
 
+        if (RuleLog.IsOn())
         {
-            bool escapes = out_;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"Snap.Escapes: returns {escapes} (line 191)");
-            }
-
-            return escapes;
+            ModLog.Verbose($"Snap.SpreadFlood: returns {tail} (cell={at.Key}, level={level})");
         }
+
+        return tail;
     }
 }
