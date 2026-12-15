@@ -161,15 +161,7 @@ internal static class PoolStyles
         {
             if (File.Exists(file))
             {
-                foreach (string line in File.ReadAllLines(file))
-                {
-                    int eq = line.IndexOf('=');
-                    WaterStyleOption s;
-                    if (eq > 0 && Enum.TryParse(line.Substring(eq + 1).Trim(), true, out s))
-                    {
-                        Mine[line.Substring(0, eq).Trim()] = s;
-                    }
-                }
+                ReadLines(File.ReadAllLines(file));
             }
 
             ModLog.Verbose("PoolStyles: " + Mine.Count + " personal pool style(s) loaded from " + file);
@@ -181,6 +173,25 @@ internal static class PoolStyles
         catch (UnauthorizedAccessException e)
         {
             ModLog.Warn("PoolStyles: no permission to read " + file + ": " + e.Message);
+        }
+    }
+
+    private static void ReadLines(string[] lines)
+    {
+        foreach (string line in lines)
+        {
+            int eq = line.IndexOf('=');
+            WaterStyleOption s;
+            if (eq > 0 && Enum.TryParse(line.Substring(eq + 1).Trim(), true, out s))
+            {
+                Mine[line.Substring(0, eq).Trim()] = s;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolStyles.ReadLines", Number2,
+                $"PoolStyles.ReadLines: lines={lines.Length}, mine={Mine.Count}");
         }
     }
 
