@@ -21,6 +21,7 @@ internal static class PoolProbe
 {
     private const int QuarterTurnDegrees = 90;
     private const double Number2 = 2d;
+    private const int HalfDivisor = 2;
     private const float Number0p01 = 0.01f;
     private const float Epsilon0p0005 = 0.0005f;
     private const int Number8 = 8;
@@ -175,8 +176,8 @@ internal static class PoolProbe
         string rimResult = "none";
         if (c >= 0)
         {
-            rimResult = "(" + F2(o.x + (c % stride - w / 2) * v.m_scale) + ", " + F2(o.y + _h[c]) + ", " +
-                        F2(o.z + (c / stride - w / 2) * v.m_scale) + ")";
+            rimResult = "(" + F2(o.x + (c % stride - w / HalfDivisor) * v.m_scale) + ", " + F2(o.y + _h[c]) + ", " +
+                        F2(o.z + (c / stride - w / HalfDivisor) * v.m_scale) + ")";
         }
 
         if (RuleLog.IsOn())
@@ -290,7 +291,7 @@ internal static class PoolProbe
 
     private static string FieldText(Type t, FieldInfo f, object inst)
     {
-        string val = "-";
+        string val;
         try
         {
             object o = FieldValue(f, inst);
