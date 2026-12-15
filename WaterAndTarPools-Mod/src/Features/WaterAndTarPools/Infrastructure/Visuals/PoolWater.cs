@@ -181,90 +181,83 @@ internal static partial class PoolWater
             ModLog.Verbose($"PoolWater.ClearLook(tar={tar})");
         }
 
-        if (_clear != null)
+        Material result = _clear;
+        if (result == null)
         {
-            Material clearLook = _clear;
-            if (RuleLog.IsOn())
+            var sh = Shader.Find("Standard");
+            Material m = sh != null ? StandardClear(sh) : FromTar(tar);
+            if (m != null)
             {
-                ModLog.Verbose($"PoolWater.ClearLook: returns {clearLook} (line 167)");
+                m.renderQueue = Number3000;
+                m.name = "DTP_WaterClear";
+                m.color = new Color(0.20f, 0.50f, 0.62f, 0.38f);
+                Object.DontDestroyOnLoad(m);
+                _clear = m;
             }
 
-            return clearLook;
+            result = m;
         }
 
-        var tint = new Color(0.20f, 0.50f, 0.62f, 0.38f);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolWater.ClearLook: returns {result} (tar={tar})");
+        }
+
+        return result;
+    }
+
+    private static Material StandardClear(Shader sh)
+    {
+        var m = new Material(sh);
+        m.SetFloat("_Mode", Number3); // Transparent
+        m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+        m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+        m.SetInt("_ZWrite", 0);
+        m.DisableKeyword("_ALPHATEST_ON");
+        m.EnableKeyword("_ALPHABLEND_ON");
+        m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        SetFloatIfPresent(m, "_Glossiness", Number0p98);
+        SetFloatIfPresent(m, "_Metallic", 0f);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolWater.StandardClear: returns {m} (shader {sh.name})");
+        }
+
+        return m;
+    }
+
+    /// The tar material as base (the Standard shader is stripped from player builds); its ripple is flattened.
+    private static Material FromTar(Material tar)
+    {
         Material m = null;
-        var sh = Shader.Find("Standard");
-        if (sh != null)
-        {
-            m = new Material(sh);
-            m.SetFloat("_Mode", Number3); // Transparent
-            m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-            m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-            m.SetInt("_ZWrite", 0);
-            m.DisableKeyword("_ALPHATEST_ON");
-            m.EnableKeyword("_ALPHABLEND_ON");
-            m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-            if (m.HasProperty("_Glossiness"))
-            {
-                m.SetFloat("_Glossiness", Number0p98);
-            }
-
-            if (m.HasProperty("_Metallic"))
-            {
-                m.SetFloat("_Metallic", 0f);
-            }
-        }
-        else if (tar != null)
+        if (tar != null)
         {
             m = new Material(tar);
-            if (m.HasProperty("_BumpScale"))
-            {
-                m.SetFloat("_BumpScale", Number0p15); // calm: the tar's ripple is toned down
-            }
-
-            if (m.HasProperty("_Glossiness"))
-            {
-                m.SetFloat("_Glossiness", Number0p98);
-            }
-
-            if (m.HasProperty("_Smoothness"))
-            {
-                m.SetFloat("_Smoothness", Number0p98);
-            }
-
-            if (m.HasProperty("_Metallic"))
-            {
-                m.SetFloat("_Metallic", 0f);
-            }
-        }
-        else
-        {
-            // nothing else to do for this case
+            SetFloatIfPresent(m, "_BumpScale", Number0p15); // calm: the tar's ripple is toned down
+            SetFloatIfPresent(m, "_Glossiness", Number0p98);
+            SetFloatIfPresent(m, "_Smoothness", Number0p98);
+            SetFloatIfPresent(m, "_Metallic", 0f);
         }
 
-        if (m == null)
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolWater.ClearLook: returns null (line 224) - inputs (tar={tar})");
-            }
-
-            return null;
+            ModLog.Verbose($"PoolWater.FromTar: returns {m} (tar={tar})");
         }
 
-        m.renderQueue = Number3000;
-        m.name = "DTP_WaterClear";
-        m.color = tint;
-        Object.DontDestroyOnLoad(m);
-        {
-            Material clearLookResult = _clear = m;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolWater.ClearLook: returns {clearLookResult} (line 238)");
-            }
+        return m;
+    }
 
-            return clearLookResult;
+    private static void SetFloatIfPresent(Material m, string property, float value)
+    {
+        bool has = m.HasProperty(property);
+        if (has)
+        {
+            m.SetFloat(property, value);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolWater.SetFloatIfPresent: {property}={value} present={has}");
         }
     }
 
