@@ -140,32 +140,23 @@ internal static partial class PoolFish
         {
             float surface;
             string pool;
-            bool inPool = PoolSurface(fish.transform.position, out surface, out pool);
+            bool found = PoolSurface(fish.transform.position, out surface, out pool);
             // T-43: a fish touching a wall / the floor edge is briefly over a dry grid point; it only leaves
             // after LeaveAfter misses in a row
-            if (!inPool && st.InPool && ++st.Misses < LeaveAfter)
-            {
-                inPool = true;
-                surface = st.Surface;
-                pool = st.Pool;
-            }
-            else if (inPool)
+            bool grace = !found && st.InPool && ++st.Misses < LeaveAfter;
+            if (found)
             {
                 st.Misses = 0;
             }
-            else
+
+            if (grace)
             {
-                // nothing else to do for this case
+                surface = st.Surface;
+                pool = st.Pool;
             }
 
-            if (inPool != st.InPool)
-            {
-                string what = inPool
-                    ? " is in pump pool " + pool + ", water level " + surface.ToString("0.00")
-                    : " left pump pool " + st.Pool + ", handed back to the game";
-                ModLog.Verbose("Fish " + fish.name + what + " at " + fish.transform.position.ToString("0.0"));
-            }
-
+            bool inPool = found || grace;
+            Announce(fish, st, inPool, surface, pool);
             if (!inPool && st.InPool && Mathf.Approximately(InWater(fish), st.Surface))
             {
                 InWater(fish) = -Number100002; // our level, not the game's: out of water again
@@ -186,6 +177,24 @@ internal static partial class PoolFish
             }
         }
 
+        /// Logs a fish that entered or left a pump pool.
+        private static void Announce(Fish fish, State st, bool inPool, float surface, string pool)
+        {
+            if (inPool != st.InPool)
+            {
+                string what = inPool
+                    ? " is in pump pool " + pool + ", water level " + surface.ToString("0.00")
+                    : " left pump pool " + st.Pool + ", handed back to the game";
+                ModLog.Verbose("Fish " + fish.name + what + " at " + fish.transform.position.ToString("0.0"));
+            }
+
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("Patch_FixedUpdate.Announce", Number24,
+                    $"Patch_FixedUpdate.Announce: fish={fish.name}, inPool={inPool}, was={st.InPool}");
+            }
+        }
+
         // T-44: the state line is written AFTER the fish's own update (the T-43 line was written before it and always
         // showed gravity on: the game's ZSyncTransform turns gravity back on every frame and the fish turns it off
         // again in its update).
@@ -193,49 +202,42 @@ internal static partial class PoolFish
         {
             try
             {
-                State st;
-                if (__instance == null || !States.TryGetValue(__instance, out st) || !st.InPool)
+                State st = null;
+                bool track = __instance != null && States.TryGetValue(__instance, out st) && st.InPool;
+                if (track)
                 {
-                    if (RuleLog.IsOn())
+                    KeepIn(__instance, st);
+                    if (Time.time >= st.NextReport)
                     {
-                        ModLog.Every("Patch_FixedUpdate.Postfix:76", Number24,
-                            $"Patch_FixedUpdate.Postfix: returns (line 76) - inputs (__instance={__instance})");
+                        ReportNow(__instance, st);
                     }
-
-                    return;
                 }
 
-                KeepIn(__instance, st);
-                if (Time.time < st.NextReport)
+                if (RuleLog.IsOn())
                 {
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Every("Patch_FixedUpdate.Postfix:78", Number24,
-                            $"Patch_FixedUpdate.Postfix: returns (line 78) - inputs (__instance={__instance})");
-                    }
-
-                    return;
+                    ModLog.Every("Patch_FixedUpdate.Postfix:76", Number24,
+                        $"Patch_FixedUpdate.Postfix: track={track} (__instance={__instance})");
                 }
-
-                st.NextReport = Time.time + ReportEvery;
-                if (st.Stops + st.Returns > 0)
-                {
-                    ModLog.Verbose("Fish " + __instance.name + " @" + __instance.GetInstanceID() + " held in " +
-                                   st.Pool + ": stopped at the edge " + st.Stops + " steps, put back into the water " +
-                                   st.Returns + "x");
-                }
-
-                st.Stops = 0;
-                st.Returns = 0;
-                Report(__instance, st);
             }
             catch (Exception e)
             {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Warn("PoolFish report: " + e.Message);
-                }
+                ModLog.Warn("PoolFish report: " + e.GetType().Name + ": " + e.Message);
             }
+        }
+
+        private static void ReportNow(Fish fish, State st)
+        {
+            st.NextReport = Time.time + ReportEvery;
+            if (st.Stops + st.Returns > 0)
+            {
+                ModLog.Verbose("Fish " + fish.name + " @" + fish.GetInstanceID() + " held in " +
+                               st.Pool + ": stopped at the edge " + st.Stops + " steps, put back into the water " +
+                               st.Returns + "x");
+            }
+
+            st.Stops = 0;
+            st.Returns = 0;
+            Report(fish, st);
         }
     }
 
