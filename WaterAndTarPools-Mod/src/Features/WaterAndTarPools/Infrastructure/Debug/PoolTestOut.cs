@@ -154,10 +154,10 @@ internal static class PoolTestOut
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose($"PoolTestOut.RuntimeDllLine: assembly {Assembly.GetExecutingAssembly().GetName().Name}");
+            ModLog.Verbose($"PoolTestOut.RuntimeDllLine: assembly {typeof(PoolTestOut).Assembly.GetName().Name}");
         }
 
-        var assembly = Assembly.GetExecutingAssembly();
+        var assembly = typeof(PoolTestOut).Assembly;
         string path = assembly.Location;
         string version = assembly.GetName().Version != null ? assembly.GetName().Version.ToString() : "unknown";
         try
@@ -244,6 +244,29 @@ internal static class PoolTestOut
         }
     }
 
+    private static bool UsablePool(LiquidVolume v)
+    {
+        bool pump = v != null && v.m_liquidType == LiquidType.Water && TarPits.IsPumpPool(v);
+        bool usable = pump && v.m_width > 0 && v.m_width <= Number512 && ScaleIsValid(v.m_scale);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTestOut.UsablePool: returns {usable} (v={v}, pump={pump})");
+        }
+
+        return usable;
+    }
+
+    private static bool ScaleIsValid(float scale)
+    {
+        bool valid = scale > 0f && !float.IsNaN(scale) && !float.IsInfinity(scale);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTestOut.ScaleIsValid: returns {valid} (scale={scale})");
+        }
+
+        return valid;
+    }
+
     internal static LiquidVolume NearestPool(Vector3 p)
     {
         if (RuleLog.IsOn())
@@ -257,13 +280,7 @@ internal static class PoolTestOut
         float bestDistance = float.MaxValue;
         foreach (LiquidVolume v in TarPits.All)
         {
-            if (v == null || v.m_liquidType != LiquidType.Water || !TarPits.IsPumpPool(v))
-            {
-                continue;
-            }
-
-            if (v.m_width <= 0 || v.m_width > Number512 || v.m_scale <= 0f || float.IsNaN(v.m_scale) ||
-                float.IsInfinity(v.m_scale))
+            if (!UsablePool(v))
             {
                 continue;
             }
