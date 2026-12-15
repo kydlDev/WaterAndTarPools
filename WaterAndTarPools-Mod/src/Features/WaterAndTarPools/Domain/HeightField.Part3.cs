@@ -103,40 +103,55 @@ internal static partial class HeightField
             DescribePass(job.Path, p, pass, run.Outside);
         }
 
-        bool go = p.Spill >= 0;
-        if (go)
-        {
-            bool external = run.Outside || pool.Inside == null || !pool.Inside[p.Spill];
-            if (pass < Number8)
-            {
-                job.Path.Append(external ? ", runs over the RIM" : ", runs over an inner lip");
-            }
-
-            if (external && !run.Outside)
-            {
-                r.RimCrossings++;
-                if (capAtRim)
-                {
-                    r.RimRemoved += run.Left;
-                    run.Left = 0f;
-                    go = false;
-                }
-                else
-                {
-                    run.Outside = true;
-                }
-            }
-
-            if (go)
-            {
-                run.Cur = p.Spill;
-            }
-        }
+        bool go = p.Spill >= 0 && CrossLip(job, run, p, at);
 
         if (RuleLog.IsOn())
         {
             RuleLog.Every("HeightField.SpillStep", Number22,
                 $"HeightField.SpillStep: returns {go} (pass={pass}, left={run.Left}, outside={run.Outside})");
+        }
+
+        return go;
+    }
+
+    /// The flood ran over a lip at `p.Spill`: counts a rim crossing, and returns false when the rest is removed there.
+    private static bool CrossLip(SpillJob job, SpillRun run, Pass p, KeyValuePair<int, bool> at)
+    {
+        int pass = at.Key;
+        bool capAtRim = at.Value;
+        FillResult r = job.R;
+        Basin pool = job.Pool;
+        bool external = run.Outside || pool.Inside == null || !pool.Inside[p.Spill];
+        if (pass < Number8)
+        {
+            job.Path.Append(external ? ", runs over the RIM" : ", runs over an inner lip");
+        }
+
+        bool go = true;
+        if (external && !run.Outside)
+        {
+            r.RimCrossings++;
+            if (capAtRim)
+            {
+                r.RimRemoved += run.Left;
+                run.Left = 0f;
+                go = false;
+            }
+            else
+            {
+                run.Outside = true;
+            }
+        }
+
+        if (go)
+        {
+            run.Cur = p.Spill;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.CrossLip", Number22,
+                $"HeightField.CrossLip: returns {go} (pass={pass}, external={external}, left={run.Left})");
         }
 
         return go;
