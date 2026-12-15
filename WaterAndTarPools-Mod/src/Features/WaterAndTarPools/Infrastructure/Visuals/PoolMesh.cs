@@ -120,8 +120,8 @@ internal static partial class PoolMesh
 
     // min over a (2R+1) x (2R+1) window of the wet surface heights, done as two 1-D passes
     /// Debugger (dtp meshdump): runs the same Build on the calling (main) thread and returns a copy of the y every grid
-    /// point gets (NaN = the game's own vertex). Expected outcome: one value per grid point; null when the pool has no
-    /// usable grid.
+    /// point gets (NaN = the game's own vertex). Expected outcome: one value per grid point; empty when the pool has no
+    /// usable grid (an empty array).
     internal static float[] Explain(LiquidVolume v, List<float> d, List<float> h)
     {
         if (RuleLog.IsOn())
@@ -136,10 +136,10 @@ internal static partial class PoolMesh
             if (RuleLog.IsOn())
             {
                 ModLog.Every("PoolMesh.Explain:74", Number2,
-                    $"PoolMesh.Explain: returns null (line 122) - inputs (v={v}, d={d}, h={h})");
+                    $"PoolMesh.Explain: returns an empty array (line 122) - inputs (v={v}, d={d}, h={h})");
             }
 
-            return null;
+            return new float[0];
         }
 
         float[] copy = new float[n];
@@ -247,19 +247,31 @@ internal static partial class PoolMesh
             {
                 int centre = rows ? x : y;
                 int from = centre - r < 0 ? 0 : centre - r, to = centre + r > w ? w : centre + r;
-                float m = float.PositiveInfinity;
-                for (int k = from; k <= to; k++)
-                {
-                    float s = rows ? src[y * stride + k] : src[k * stride + x];
-                    if (s < m)
-                    {
-                        m = s;
-                    }
-                }
-
-                dst[y * stride + x] = m;
+                dst[y * stride + x] = WindowMin(src, stride, new KeyValuePair<int, int>(from, to),
+                    rows ? y : x, rows);
             }
         }
+    }
+
+    /// The minimum of src over `range` (from, to) along the row (rows) or the column `line`.
+    private static float WindowMin(float[] src, int stride, KeyValuePair<int, int> range, int line, bool rows)
+    {
+        float m = float.PositiveInfinity;
+        for (int k = range.Key; k <= range.Value; k++)
+        {
+            float s = rows ? src[line * stride + k] : src[k * stride + line];
+            if (s < m)
+            {
+                m = s;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.WindowMin", Number2, $"PoolMesh.WindowMin: returns {m} (line={line}, rows={rows})");
+        }
+
+        return m;
     }
 
     private static float LowestGround(int n, List<float> h)
@@ -320,13 +332,10 @@ internal static partial class PoolMesh
             {
                 int i = y * stride + x;
                 bool candidate = d[i] < DrawDepth && b[i] <= 0f && !float.IsNaN(_fix[i]);
-                if (candidate)
+                float low = candidate ? LowestSunkAround(x, y, w, stride, b) : float.PositiveInfinity;
+                if (low < _fix[i])
                 {
-                    float low = LowestSunkAround(x, y, w, stride, b);
-                    if (low < _fix[i])
-                    {
-                        _fix[i] = low;
-                    }
+                    _fix[i] = low;
                 }
             }
         }
@@ -340,13 +349,10 @@ internal static partial class PoolMesh
             for (int dx = -1; dx <= 1; dx++)
             {
                 int xx = x + dx, yy = y + dy;
-                if (HeightField.InGrid(xx, yy, w))
+                int j = yy * stride + xx;
+                if (HeightField.InGrid(xx, yy, w) && b[j] > 0f && _fix[j] < low)
                 {
-                    int j = yy * stride + xx;
-                    if (b[j] > 0f && _fix[j] < low)
-                    {
-                        low = _fix[j];
-                    }
+                    low = _fix[j];
                 }
             }
         }
