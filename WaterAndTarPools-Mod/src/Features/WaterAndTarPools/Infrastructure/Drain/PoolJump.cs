@@ -48,80 +48,91 @@ internal static partial class PoolJump
     {
         bool switchedOff = ModSettings.PoolJumpBoost == null || !ModSettings.PoolJumpBoost.Value ||
                            !ModSettings.PoolsOn;
-        if (switchedOff || p == null || p != Player.m_localPlayer || p.IsDead())
+        int result = 0;
+        if (!switchedOff && p != null && p == Player.m_localPlayer && !p.IsDead())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolJump.Pressed:38", Number2, $"PoolJump.Pressed: returns 0 (line 38) - inputs (p={p})");
-            }
-
-            return 0;
+            result = CountPress(p);
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolJump.Pressed:38", Number2,
+                $"PoolJump.Pressed: returns {result} (p={p}, switchedOff={switchedOff})");
+        }
+
+        return result;
+    }
+
+    private static int CountPress(Player p)
+    {
         Vector3 pos = p.transform.position;
         LiquidVolume v;
         float depth, surface;
-        if (!TarPits.TrySample(pos, out v, out depth, out surface, LiquidType.All) || !TarPits.IsPumpPool(v) ||
-            depth < MinDepth || surface < pos.y + Number0p2)
+        bool inPool = TarPits.TrySample(pos, out v, out depth, out surface, LiquidType.All) &&
+                      TarPits.IsPumpPool(v) && depth >= MinDepth && surface >= pos.y + Number0p2;
+        int result = 0;
+        Vector3 dir = Vector3.zero;
+        int dry = inPool ? DryAround(v, pos, out dir) : 0;
+        if (!inPool)
         {
-            if (Presses.Count > 0)
-            {
-                ModLog.Verbose(
-                    $"PoolJump.Pressed: returns 0 (line 42): jump outside a pump pool, count reset " +
-                    $"(presses={Presses.Count})");
-            }
-
-            Presses.Clear();
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolJump.Pressed:62", Number2, $"PoolJump.Pressed: returns 0 (line 62) - inputs (p={p})");
-            }
-
-            return 0;
+            ResetPresses("jump outside a pump pool");
+        }
+        else if (dry == 0)
+        {
+            ResetPresses("jump in the middle of " + v.name + " (no edge within " + EdgeReach + " m)");
+        }
+        else
+        {
+            result = AddPress(v, pos, depth, dry) ? StartLift(v, pos, dir) : 0;
         }
 
-        Vector3 dir;
-        int dry = DryAround(v, pos, out dir);
-        if (dry == 0)
+        if (RuleLog.IsOn())
         {
-            if (Presses.Count > 0)
-            {
-                ModLog.Verbose("PoolJump: jump in the middle of " + v.name + " (no edge within " + EdgeReach +
-                               " m), count reset");
-            }
-
-            Presses.Clear();
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolJump.Pressed:76", Number2, $"PoolJump.Pressed: returns 0 (line 76) - inputs (p={p})");
-            }
-
-            return 0;
+            ModLog.Every("PoolJump.CountPress", Number2,
+                $"PoolJump.CountPress: returns {result} (inPool={inPool}, dry={dry}, p={p})");
         }
 
+        return result;
+    }
+
+    /// Counts this press; true when there are enough of them for a lift.
+    private static bool AddPress(LiquidVolume v, Vector3 pos, float depth, int dry)
+    {
         float now = Time.time;
         Presses.Add(now);
         Presses.RemoveAll(t => now - t > PressWindow);
         int need = ModSettings.PoolJumpPresses.Value;
         ModLog.Verbose("PoolJump: jump " + Presses.Count + " of " + need + " at the edge of " + v.name + " (" +
                        TarPits.LiquidOf(v) + ", " + depth.ToString("0.0") + " m deep, " + dry + " dry direction(s))");
-        if (Presses.Count < need)
+        bool enough = Presses.Count >= need;
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolJump.Pressed:87", Number2, $"PoolJump.Pressed: returns 0 (line 87) - inputs (p={p})");
-            }
-
-            return 0;
+            ModLog.Every("PoolJump.AddPress", Number2, $"PoolJump.AddPress: returns {enough} (presses={Presses.Count})");
         }
 
+        return enough;
+    }
+
+    private static int StartLift(LiquidVolume v, Vector3 pos, Vector3 dir)
+    {
         Presses.Clear();
         _targetY = pos.y + ModSettings.PoolJumpHeight.Value;
         _edgeDir = dir;
-        _liftEnd = now + MaxLift;
+        _liftEnd = Time.time + MaxLift;
         ModLog.Info("PoolJump: lift out of " + v.name + " from y " + pos.y.ToString("0.0") + " to " +
                     _targetY.ToString("0.0") + ", towards " + dir.ToString("0.0"));
+        ModLog.Verbose($"PoolJump.StartLift: returns 1 (targetY={_targetY}, liftEnd={_liftEnd})");
         return 1;
+    }
+
+    private static void ResetPresses(string why)
+    {
+        if (Presses.Count > 0)
+        {
+            ModLog.Verbose($"PoolJump: {why}, count reset (presses={Presses.Count})");
+        }
+
+        Presses.Clear();
     }
 
     /// How many of 8 directions reach a dry spot (or a spot outside the pool) within EdgeReach; `dir` = their average
