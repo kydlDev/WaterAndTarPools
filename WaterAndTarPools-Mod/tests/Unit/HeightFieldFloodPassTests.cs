@@ -168,4 +168,49 @@ public class HeightFieldFloodPassTests
             Assert.That(left, Is.EqualTo(0f).Within(Tol));
         }
     }
-}
+
+    [Test]
+    public void ClosedPit_FloorAboveZero_CapsAtTheAbsoluteLevel()
+    {
+        // 3 x 3 pit with its floor at height 1; the level cap 1.5 is an absolute level: room for 0.5 x 9 = 4.5, the rest is capped
+        float[] h = ClosedPit(), d = new float[N];
+        for (int y = 2; y <= 4; y++)
+        {
+            for (int x = 2; x <= 4; x++)
+            {
+                h[Cell(x, y)] = 1f;
+            }
+        }
+
+        HeightField.Pass p = Run(h, d, 9f, 4f, 1.5f, out float left);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(p.Level, Is.EqualTo(1.5f).Within(Tol));
+            Assert.That(p.Capped, Is.EqualTo(4.5f).Within(Tol));
+            Assert.That(left, Is.EqualTo(0f).Within(Tol));
+            Assert.That(d[Cell(3, 3)], Is.EqualTo(0.5f).Within(Tol));
+        }
+    }
+
+    [Test]
+    public void LowerNeighbourCell_TakesTheRestAsAPartialCell()
+    {
+        // the start cell (height 0) has one open neighbour, 0.6 lower: 0.3 of liquid is less than the 0.6 it needs to
+        // join the region, so that cell gets all of it and it counts as added
+        float[] h = new float[N], d = new float[N];
+        for (int i = 0; i < N; i++)
+        {
+            h[i] = -5f;
+        }
+
+        h[Cell(3, 3)] = 0f;
+        h[Cell(4, 3)] = -0.6f;
+        HeightField.Pass p = Run(h, d, 0.3f, 4f, float.MaxValue, out float left);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(d[Cell(4, 3)], Is.EqualTo(0.3f).Within(Tol));
+            Assert.That(d[Cell(3, 3)], Is.EqualTo(0f).Within(Tol));
+            Assert.That(p.Added, Is.EqualTo(0.3f).Within(Tol));
+            Assert.That(left, Is.EqualTo(0f).Within(Tol));
+        }
+    }}
