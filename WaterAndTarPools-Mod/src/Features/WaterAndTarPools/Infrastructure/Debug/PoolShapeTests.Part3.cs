@@ -94,6 +94,11 @@ internal static partial class PoolShapeTests
             Sample(c.R);
             yield return new WaitForSeconds(SampleSeconds);
         }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapeTests.ShapePour: poured={c.R.Poured}, strokes={strokes}");
+        }
     }
 
     private static string VerdictWord(List<string> why)
