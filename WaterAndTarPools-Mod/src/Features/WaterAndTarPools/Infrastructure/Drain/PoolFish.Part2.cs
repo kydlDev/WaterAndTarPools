@@ -271,4 +271,44 @@ internal static partial class PoolFish
 
         return result;
     }
+
+    /// The best pool so far: `Best` = the lowest surface the fish is in, `Jump` = the highest one just below it.
+    private sealed class SurfacePick
+    {
+        internal LiquidVolume Best, Jump;
+        internal float BestS = float.MaxValue, JumpS = float.MinValue;
+    }
+
+    private static void Consider(SurfacePick pick, LiquidVolume v, float s, float y)
+    {
+        if (float.IsNaN(s))
+        {
+            // v does not count
+        }
+        else if (s >= y - Number0p4)
+        {
+            // the fish is in this water: the lowest such surface wins
+            if (s < pick.BestS)
+            {
+                pick.BestS = s;
+                pick.Best = v;
+            }
+        }
+        else if (s >= y - AboveSurface && s > pick.JumpS)
+        {
+            // the fish is a little above this surface (a jump)
+            pick.JumpS = s;
+            pick.Jump = v;
+        }
+        else
+        {
+            // nothing else to do for this case
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolFish.Consider", Number2,
+                $"PoolFish.Consider: v={v}, s={s}, y={y}, best={pick.BestS}, jump={pick.JumpS}");
+        }
+    }
 }
