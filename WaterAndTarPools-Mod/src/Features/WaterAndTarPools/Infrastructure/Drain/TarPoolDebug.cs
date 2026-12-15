@@ -42,63 +42,61 @@ internal static class TarPoolDebug
         }
 
         target = null;
-        if (ZNetScene.instance == null)
+        string result = PourRefusal(land, liquid);
+        if (result == null)
         {
-            if (RuleLog.IsOn())
+            target = TarPool.FindVolume(land, liquid);
+            bool made = target == null;
+            if (made)
             {
-                ModLog.Verbose(
-                    $"TarPoolDebug.DebugPour: returns \"no world loaded\" (line 48) - inputs (land={land}, " +
-                    $"volume={volume}, liquid={liquid})");
+                target = TarPool.Spawn(land, liquid);
             }
 
-            return "no world loaded";
-        }
-
-        if (liquid == PumpLiquid.Water)
-        {
-            float depth, surface;
-            if (Liquids.WaterDepthAt(land, out depth, out surface))
+            if (target == null)
             {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose(
-                        $"TarPoolDebug.DebugPour: returns \"that point is in the sea / a lake: water just joins it\" " +
-                        $"(line 355) - inputs (land={land}, volume={volume}, liquid={liquid})");
-                }
-
-                return "that point is in the sea / a lake: water just joins it";
+                result = "no pool prefab (see the log: TarPool ...)";
+            }
+            else
+            {
+                TarPitDeposit.RequestDeposit(target, land, volume);
+                result = (made ? "new pool spawned, " : "existing pool, ") +
+                         volume.ToString("0.0", CultureInfo.InvariantCulture) + " m3 requested; receiver " +
+                         TarPoolDiagnostics.DescribeVolume(target);
             }
         }
 
-        target = TarPool.FindVolume(land, liquid);
-        bool made = target == null;
-        if (made)
-        {
-            target = TarPool.Spawn(land, liquid);
-        }
-
-        if (target == null)
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose(
-                    $"TarPoolDebug.DebugPour: returns \"no pool prefab (see the log: TarPool ...)\" (line 83) - " +
-                    $"inputs (land={land}, volume={volume}, liquid={liquid})");
-            }
-
-            return "no pool prefab (see the log: TarPool ...)";
-        }
-
-        TarPitDeposit.RequestDeposit(target, land, volume);
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose(
-                $"TarPoolDebug.DebugPour: returns the pour report (made={made}, volume={volume}, liquid={liquid})");
+            ModLog.Verbose($"TarPoolDebug.DebugPour: returns {result} (volume={volume}, liquid={liquid})");
         }
 
-        return (made ? "new pool spawned, " : "existing pool, ") +
-               volume.ToString("0.0", CultureInfo.InvariantCulture) + " m3 requested; receiver " +
-               TarPoolDiagnostics.DescribeVolume(target);
+        return result;
+    }
+
+    /// Why nothing can be poured at `land` (no world, or water that just joins the sea / a lake); null when it can.
+    private static string PourRefusal(Vector3 land, PumpLiquid liquid)
+    {
+        string refusal = null;
+        float depth = 0f, surface = 0f;
+        if (ZNetScene.instance == null)
+        {
+            refusal = "no world loaded";
+        }
+        else if (liquid == PumpLiquid.Water && Liquids.WaterDepthAt(land, out depth, out surface))
+        {
+            refusal = "that point is in the sea / a lake: water just joins it";
+        }
+        else
+        {
+            // a pool can take it
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPoolDebug.PourRefusal: returns {refusal ?? "none"} (depth={depth}, surface={surface})");
+        }
+
+        return refusal;
     }
 
     /// Test harness (Debug/PoolTests.cs): a fresh, flagged, empty water pool with its origin at the rim height of
