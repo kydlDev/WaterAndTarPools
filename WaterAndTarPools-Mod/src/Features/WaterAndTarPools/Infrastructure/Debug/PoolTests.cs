@@ -59,8 +59,8 @@ internal static class PoolTests
         "DrainTarPit.PoolTests.txt; use dtp cleanpools for empty stale water pools)";
 
     // --- command entry -----------------------------------------------------------------------------------------------
-    internal static bool _busy;
-    internal static bool Cancel;
+    internal static bool _busy { get; set; }
+    internal static bool Cancel { get; set; }
 
     internal static void Run(string[] args)
     {

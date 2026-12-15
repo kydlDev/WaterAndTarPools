@@ -27,9 +27,10 @@ internal static partial class PoolSnapshot
 
     internal const float MaxLevelProbe = 12.5f; // top of the height range a pool grid can hold (m_maxDepth 12 + margin)
 
-    internal static float[] _d = new float[0], _h = new float[0];
-    internal static bool[] _seen = new bool[0];
-    internal static int[] _q = new int[0];
+    internal static float[] _d { get; set; } = new float[0];
+    internal static float[] _h { get; set; } = new float[0];
+    internal static bool[] _seen { get; set; } = new bool[0];
+    internal static int[] _q { get; set; } = new int[0];
     internal static readonly int[] Ox = { 1, -1, 0, 0, 1, 1, -1, -1 }, Oy = { 0, 0, 1, -1, 1, -1, 1, -1 };
 
     internal static Snap Take(LiquidVolume v, Tank tank)

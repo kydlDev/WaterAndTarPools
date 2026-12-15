@@ -41,8 +41,8 @@ internal static class PoolRegistry
     /// The last list the server sent (the menu shows it). Bumped `Version` when a new one arrived.
     internal static readonly List<Entry> Received = new();
 
-    internal static int Version;
-    internal static float RequestedAt = -100f;
+    internal static int Version { get; set; }
+    internal static float RequestedAt { get; set; } = -100f;
 
     private static readonly MethodInfo MListContains = AccessTools.Method(typeof(ZNet), "ListContainsId");
     private static readonly FieldInfo FAdminList = AccessTools.Field(typeof(ZNet), "m_adminList");

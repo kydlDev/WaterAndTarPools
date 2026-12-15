@@ -36,7 +36,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
 
     /// Bumped when a sign loads, unloads or gets another name: PoolStyles finds the pools' signs again, the pools
     /// redraw.
-    internal static int Generation;
+    internal static int Generation { get; set; }
 
     private readonly List<BoardMat> _board = new();
     private TMP_FontAsset _defFont;

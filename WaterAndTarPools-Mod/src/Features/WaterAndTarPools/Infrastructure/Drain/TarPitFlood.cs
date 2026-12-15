@@ -18,7 +18,7 @@ internal static class TarPitFlood
     private const double Number2 = 2d;
     private const int Number3 = 3;
 
-    internal static string Diag = "";
+    internal static string Diag { get; set; } = "";
 
     /// Called with the pool's lock held. Pours `volume` m3 at world point `at` into the basin around it and returns
     /// where every part of it went (HeightField.FillResult, cell units), or null when the grid is not usable (then

@@ -21,10 +21,11 @@ internal static class TarPitStats
 
     // --- numbers for the live editor (WaterEditor)
     // --------------------------------------------------------------------
-    internal static string
-        LastDiag = "-"; // the path of the last deposit: landing cell and every basin it ran through (owner only)
+    // the path of the last deposit: landing cell and every basin it ran through (owner only)
+    internal static string LastDiag { get; set; } = "-";
 
-    internal static string LastDeposit = "-"; // what the last DepositLocal on this machine did (owner only)
+    // what the last DepositLocal on this machine did (owner only)
+    internal static string LastDeposit { get; set; } = "-";
     internal static readonly Dictionary<LiquidVolume, Budget> Budgets = new();
 
     internal static Budget BudgetOf(LiquidVolume v)
