@@ -27,7 +27,6 @@ internal static class PluginBoot
     private const double Number2 = 2d;
     private const int Number200 = 200;
     private const int Number50 = 50;
-    private const int Number6 = 6;
 
     private static bool _signRegistered;
     private static int _mainThread;
@@ -55,8 +54,8 @@ internal static class PluginBoot
         KyConfigText.Register(plugin.Config);
         OldFiles.Carry();
         Bundle = LoadBundle();
-        HandSplashToDrainTarPit();
-        WireHooks();
+        PluginHooks.HandSplashToDrainTarPit(Bundle);
+        PluginHooks.WireHooks();
         // the pool sign is cloned from the game's sign, so it needs the vanilla prefabs (KydlCore 1.2.0: also runs when
         // the mod is switched on after they appeared)
         KyPrefabs.WhenVanillaAvailable(RegisterSign);
@@ -66,43 +65,6 @@ internal static class PluginBoot
         ModLog.Info("Hooked into DrainTarPit " + DrainTarPit.Plugin.ModVersion +
                     " (deposits, water colour, pool volume hooks, dtp ptest / meshdump / cleanpools)");
         return harmony;
-    }
-
-    private static void HandSplashToDrainTarPit()
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"PluginBoot.HandSplashToDrainTarPit: bundle present={Bundle != null}");
-        }
-
-        AudioClip splash = Bundle != null
-            ? Bundle.LoadAsset<AudioClip>("assets/audio/water_splash.ogg")
-            : null; // T-073: in the bundle, not written to disk
-        if (splash != null)
-        {
-            PoolHooks.Clips["water_splash"] = splash;
-        }
-
-        ModLog.Verbose("Water splash sound " + (splash != null
-            ? "handed to DrainTarPit (" + splash.length.ToString("0.00") + " s)"
-            : "not in the water bundle - water pours silently"));
-    }
-
-    private static void WireHooks()
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"PluginBoot.WireHooks: {Plugin.ModName} {Plugin.ModVersion} hooks into DrainTarPit's pump");
-        }
-
-        PoolHooks.PoolsMod = Plugin.ModName + " " + Plugin.ModVersion;
-        PoolHooks.Deposit = Deposit;
-        PoolHooks.WaterColourFor = WaterTint.ColourFor;
-        PoolVolumeHooks.Install();
-        PoolHooks.Commands["ptest"] = args => PoolTests.Run(args);
-        PoolHooks.Commands["meshdump"] = args =>
-            DtpCommands.Print(MeshDump.Run(args.Length > 0 && int.TryParse(args[0], out int r) ? r : Number6));
-        PoolHooks.Commands["cleanpools"] = CleanPools;
     }
 
     /// Writes the log lines that worker threads queued; runs on the game thread (Plugin.Update).
@@ -119,52 +81,6 @@ internal static class PluginBoot
         if (RuleLog.IsOn())
         {
             ModLog.Every("PluginBoot.DrainDeferred", Number2, $"PluginBoot.DrainDeferred: returns {drained} line(s)");
-        }
-    }
-
-    /// The pour of a stroke reached the nozzle (DrainTarPit, PoolHooks.Deposit): the liquid goes into a real pool where
-    /// the stream lands.
-    private static void Deposit(Vector3 at, Vector3 dir, float volume, PumpLiquid liquid)
-    {
-        if (!ModSettings.PoolsOn)
-        {
-            ModLog.Verbose("Deposit: " + liquid + " not deposited, [General] Enable Mod or [Pools] Enable is off");
-            return;
-        }
-
-        bool wanted = liquid == PumpLiquid.Tar
-            ? ModSettings.DepositTar.Value
-            : liquid == PumpLiquid.Water && ModSettings.DepositWater.Value;
-        if (!wanted)
-        {
-            ModLog.Verbose("Deposit: " + liquid + " not deposited ([General] Deposit" + liquid +
-                           " off), it only pours out visually");
-            return;
-        }
-
-        TarPool.DepositAtNozzle(at, dir, volume, liquid);
-    }
-
-    private static void CleanPools(string[] args)
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"Plugin.CleanPools(args={args})");
-        }
-
-        float max = 1f;
-        bool small = args.Length > 0 && args[0].ToLowerInvariant() == "small";
-        if (small && args.Length > 1 && !float.TryParse(args[1].Replace(',', '.'), NumberStyles.Float,
-                CultureInfo.InvariantCulture, out max))
-        {
-            max = 1f;
-        }
-
-        List<string> report =
-            small ? PoolDebug.RemoveSmallPumpPools(Mathf.Max(0.01f, max)) : PoolDebug.RemoveJunkPools();
-        foreach (string line in report)
-        {
-            DtpCommands.Print(line);
         }
     }
 
