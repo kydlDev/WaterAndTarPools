@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using DrainTarPit.Building;
@@ -348,98 +349,95 @@ internal static partial class TarPool
         Vector3 prevAt)
     {
         bool tooSmall = from == null || volume < Number0p05 || hop > MaxRunoffHops;
-        if (tooSmall || ZNetScene.instance == null || !ModSettings.PoolRunoff.Value)
+        bool handed = false;
+        if (!tooSmall && ZNetScene.instance != null && ModSettings.PoolRunoff.Value)
         {
-            if (RuleLog.IsOn())
+            try
             {
-                ModLog.Every("TarPool.Continue:405", Number2,
-                    $"TarPool.Continue: returns false (line 789) - inputs (from={from}, edge={edge}, " +
-                    $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
+                handed = HandOver(from, edge, volume, hop, new KeyValuePair<Vector3, Vector3>(origin, prevAt));
             }
-
-            return false;
+            catch (Exception e)
+            {
+                ModLog.Warn("TarPool runoff failed: " + e.GetType().Name + ": " + e.Message);
+            }
         }
 
-        try
+        if (RuleLog.IsOn())
         {
-            PumpLiquid liquid = TarPits.LiquidOf(from);
-            Vector3 o = from.transform.position;
-            var dir = new Vector3(edge.x - o.x, 0f, edge.z - o.z);
-            if (dir.sqrMagnitude < Number0p01)
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("TarPool.Continue:411", Number2,
-                        $"TarPool.Continue: returns false (line 806) - inputs (from={from}, edge={edge}, " +
-                        $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
-                }
+            ModLog.Every("TarPool.Continue:405", Number2,
+                $"TarPool.Continue: returns {handed} (from={from}, edge={edge}, volume={volume}, hop={hop})");
+        }
 
-                return false;
-            }
+        return handed;
+    }
 
+    /// The hand-over itself (see Continue); `at` = (origin of the stroke, where it landed in `from`).
+    private static bool HandOver(LiquidVolume from, Vector3 edge, float volume, int hop,
+        KeyValuePair<Vector3, Vector3> at)
+    {
+        PumpLiquid liquid = TarPits.LiquidOf(from);
+        Vector3 o = from.transform.position;
+        var dir = new Vector3(edge.x - o.x, 0f, edge.z - o.z);
+        bool ok = dir.sqrMagnitude >= Number0p01;
+        LiquidVolume target = null;
+        Vector3 into = edge;
+        if (ok)
+        {
             dir.Normalize();
-            Vector3 into = edge + dir * 1.5f; // lands just beyond the edge
+            into = edge + dir * 1.5f; // lands just beyond the edge
             string why;
-            if (!RunoffRules.Allowed(into, origin, prevAt, out why))
+            ok = RunoffRules.Allowed(into, at.Key, at.Value, out why);
+            if (!ok)
             {
                 ModLog.Verbose("TarPool: runoff " + why);
-                return false;
             }
+        }
 
-            LiquidVolume target = FindVolume(into, liquid);
-            if (target == null)
+        if (ok)
+        {
+            target = RunoffTarget(liquid, into, edge, dir);
+            ok = target != null && target != from;
+        }
+
+        if (ok)
+        {
+            ModLog.Verbose("TarPool: " + volume.ToString("0.00", CultureInfo.InvariantCulture) + " m3 continues from " +
+                           TarPoolDiagnostics.DescribeVolume(from) +
+                           " into next pool " + TarPoolDiagnostics.DescribeVolume(target) + " (hop " + hop + ")");
+            TarPitDeposit.RequestDeposit(target, into, volume, hop, at.Key);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("TarPool.HandOver", Number2,
+                $"TarPool.HandOver: returns {ok} (volume={volume}, hop={hop}, into={into})");
+        }
+
+        return ok;
+    }
+
+    /// The pool at `into`; made (and marked as runoff) when there is none yet. Null when no prefab is there.
+    private static LiquidVolume RunoffTarget(PumpLiquid liquid, Vector3 into, Vector3 edge, Vector3 dir)
+    {
+        LiquidVolume target = FindVolume(into, liquid);
+        if (target == null)
+        {
+            GameObject prefab = Get(liquid);
+            LiquidVolume plv = prefab != null ? prefab.GetComponentInChildren<LiquidVolume>(true) : null;
+            if (plv != null)
             {
-                GameObject prefab = Get(liquid);
-                LiquidVolume plv = prefab != null ? prefab.GetComponentInChildren<LiquidVolume>(true) : null;
-                if (plv == null)
-                {
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Every("TarPool.Continue:421", Number2,
-                            $"TarPool.Continue: returns false (line 832) - inputs (from={from}, edge={edge}, " +
-                            $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
-                    }
-
-                    return false;
-                }
-
                 float half = plv.m_width * plv.m_scale * 0.5f;
                 target = Spawn(edge + dir * Mathf.Max(Number3, half - Number4),
                     liquid); // the new grid covers the edge point with 4 m to spare
                 RunoffCleanup.MarkRunoff(target); // removed again if it keeps (almost) nothing
             }
-
-            if (target == null || target == from)
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("TarPool.Continue:426", Number2,
-                        $"TarPool.Continue: returns false (line 850) - inputs (from={from}, edge={edge}, " +
-                        $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
-                }
-
-                return false;
-            }
-
-            ModLog.Verbose("TarPool: " + volume.ToString("0.00", CultureInfo.InvariantCulture) + " m3 continues from " +
-                           TarPoolDiagnostics.DescribeVolume(from) +
-                           " into next pool " + TarPoolDiagnostics.DescribeVolume(target) + " (hop " + hop + ")");
-            TarPitDeposit.RequestDeposit(target, into, volume, hop, origin);
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("TarPool.Continue:430", Number2,
-                        $"TarPool.Continue: returns true (line 865) - inputs (from={from}, edge={edge}, " +
-                        $"volume={volume}, hop={hop}, origin={origin}, prevAt={prevAt})");
-                }
-
-                return true;
-            }
         }
-        catch (Exception e)
+
+        if (RuleLog.IsOn())
         {
-            ModLog.Warn("TarPool runoff failed: " + e.Message);
-            return false;
+            ModLog.Every("TarPool.RunoffTarget", Number2, $"TarPool.RunoffTarget: returns {target} (into={into})");
         }
+
+        return target;
     }
 }
