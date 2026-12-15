@@ -469,7 +469,7 @@ internal static partial class PoolSnapshot
             int nx = x + Ox[k], ny = y + Oy[k];
             bool inside = nx >= 0 && ny >= 0 && nx <= w && ny <= w;
             int j = ny * stride + nx;
-            if (inside && !_seen[j] && _h[j] >= lo && _h[j] <= hi + Number0p03)
+            if (inside && !_seen[j] && InBand(_h[j], lo, hi))
             {
                 found = j;
             }
@@ -481,6 +481,17 @@ internal static partial class PoolSnapshot
         }
 
         return found;
+    }
+
+    private static bool InBand(float height, float lo, float hi)
+    {
+        bool inBand = height >= lo && height <= hi + Number0p03;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("Snap.InBand", Number24, $"Snap.InBand: returns {inBand} (height={height}, lo={lo}, hi={hi})");
+        }
+
+        return inBand;
     }
 
     // --- snapshot of a pool ------------------------------------------------------------------------------------------
