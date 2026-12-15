@@ -188,32 +188,52 @@ internal static partial class PoolJump
     /// Returns 1 while lifting.
     internal static int Lift(Character c)
     {
-        if (_liftEnd < 0f || c == null || c != Player.m_localPlayer)
+        bool active = _liftEnd >= 0f && c != null && c == Player.m_localPlayer;
+        int result = active ? LiftStep(c) : 0;
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolJump.Lift:86", Number2, $"PoolJump.Lift: returns 0 (line 86) - inputs (c={c})");
-            }
-
-            return 0;
+            ModLog.Every("PoolJump.Lift:86", Number2, $"PoolJump.Lift: returns {result} (active={active}, c={c})");
         }
 
+        return result;
+    }
+
+    /// One step of a running lift: ends it (0) or keeps the upward speed up (1).
+    private static int LiftStep(Character c)
+    {
         Rigidbody b = Body(c);
         float now = Time.time, left = _targetY - c.transform.position.y;
-        if (b == null || now > _liftEnd || left < Number0p05)
+        bool over = b == null || now > _liftEnd || left < Number0p05;
+        if (over)
         {
-            ModLog.Verbose("PoolJump: lift ended (" +
-                           LiftEndReason(b, now) + ") at y " +
+            ModLog.Verbose("PoolJump: lift ended (" + LiftEndReason(b, now) + ") at y " +
                            c.transform.position.y.ToString("0.0"));
             _liftEnd = -1f;
-            if (RuleLog.IsOn())
+        }
+        else
+        {
+            float speedUp = Boost(b, left);
+            if (!c.InLiquid()) // out of the liquid: the arc carries the rest
             {
-                ModLog.Every("PoolJump.Lift:169", Number2, $"PoolJump.Lift: returns 0 (line 169) - inputs (c={c})");
+                ModLog.Verbose("PoolJump: out of the liquid at y " + c.transform.position.y.ToString("0.0") +
+                               ", speed up " + speedUp.ToString("0.0") + " m/s, the arc does the rest");
+                _liftEnd = -1f;
             }
-
-            return 0;
         }
 
+        int result = over ? 0 : 1;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolJump.LiftStep", Number2,
+                $"PoolJump.LiftStep: returns {result} (over={over}, left={left})");
+        }
+
+        return result;
+    }
+
+    /// Keeps the upward speed at what reaches the target height, and the push towards the edge; returns the speed up.
+    private static float Boost(Rigidbody b, float left)
+    {
         Vector3 vel = b.linearVelocity;
         float up = Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) *
                               left); // the speed whose arc tops out at the target height
@@ -229,21 +249,12 @@ internal static partial class PoolJump
         }
 
         b.linearVelocity = new Vector3(flat.x, vel.y, flat.z);
-        if (!c.InLiquid()) // out of the liquid: the arc carries the rest
+        if (RuleLog.IsOn())
         {
-            ModLog.Verbose("PoolJump: out of the liquid at y " + c.transform.position.y.ToString("0.0") +
-                           ", speed up " + vel.y.ToString("0.0") + " m/s, the arc does the rest");
-            _liftEnd = -1f;
+            ModLog.Every("PoolJump.Boost", Number2, $"PoolJump.Boost: returns {vel.y} (left={left})");
         }
 
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolJump.Lift:105", Number2, $"PoolJump.Lift: returns 1 (line 105) - inputs (c={c})");
-            }
-
-            return 1;
-        }
+        return vel.y;
     }
 
     private static string LiftEndReason(Rigidbody b, float now)
