@@ -70,77 +70,79 @@ internal static class PoolTests
         }
 
         string sub = args.Length > 0 ? args[0].ToLowerInvariant() : "help";
-        if (sub == "stop")
+        bool handled = Handle(sub, args);
+        if (!handled)
         {
-            Cancel = true;
-            Say("ptest: stopping the running test.");
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolTests.Run: returns (line 57) - inputs (args={args})");
-                }
-
-                return;
-            }
+            Dispatch(sub, args);
         }
 
-        if (sub == "out")
+        if (RuleLog.IsOn())
         {
-            if (args.Length > 1)
-            {
-                DrainTarPit.ModSettings.TestOutDir.Value = CleanPath(string.Join(" ", args, 1, args.Length - 1));
-            }
+            ModLog.Verbose($"PoolTests.Run: sub={sub}, handled={handled}");
+        }
+    }
 
-            Say("ptest: report file = " + Path.Combine(OutDir(), ReportFile));
-            {
-                if (RuleLog.IsOn())
+    /// The commands that need no world (stop, out, help) and the refusals (busy, no world). True = dealt with.
+    private static bool Handle(string sub, string[] args)
+    {
+        string message = null;
+        switch (sub)
+        {
+            case "stop":
+                Cancel = true;
+                message = "ptest: stopping the running test.";
+                break;
+            case "out":
+                if (args.Length > 1)
                 {
-                    ModLog.Verbose($"PoolTests.Run: returns (line 62) - inputs (args={args})");
+                    DrainTarPit.ModSettings.TestOutDir.Value = CleanPath(string.Join(" ", args, 1, args.Length - 1));
                 }
 
-                return;
-            }
+                message = "ptest: report file = " + Path.Combine(OutDir(), ReportFile);
+                break;
+            case "help":
+                message = Help;
+                break;
+            default:
+                message = Refusal();
+                break;
         }
 
-        if (sub == "help")
+        if (message != null)
         {
-            Say(Help);
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolTests.Run: returns (line 64) - inputs (args={args})");
-                }
-
-                return;
-            }
+            Say(message);
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTests.Handle: returns {message != null} (sub={sub})");
+        }
+
+        return message != null;
+    }
+
+    private static string Refusal()
+    {
+        string refusal = null;
         if (_busy)
         {
-            Say("ptest: a test is already running (dtp ptest stop).");
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolTests.Run: returns (line 65) - inputs (args={args})");
-                }
-
-                return;
-            }
+            refusal = "ptest: a test is already running (dtp ptest stop).";
         }
-
-        if (Player.m_localPlayer == null || ZNetScene.instance == null)
+        else if (Player.m_localPlayer == null || ZNetScene.instance == null)
         {
-            Say("ptest: no world loaded.");
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolTests.Run: returns (line 66) - inputs (args={args})");
-                }
-
-                return;
-            }
+            refusal = "ptest: no world loaded.";
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTests.Refusal: returns {refusal ?? "none"} (busy={_busy})");
+        }
+
+        return refusal;
+    }
+
+    private static void Dispatch(string sub, string[] args)
+    {
         switch (sub)
         {
             case "fields":
@@ -156,17 +158,13 @@ internal static class PoolTests
                 Start(Pour((int)Arg(args, 1, Number10), Arg(args, Number22, DefaultPourInterval)));
                 break;
             case "tank":
-                Start(TankTest((int)Arg(args, 1, 10f), Arg(args, Number22, Number6), (int)Arg(args, 3, 8f),
-                    args.Length > Number4 && args[Number42].ToLowerInvariant() == "inject")); break;
+                StartTank(args);
+                break;
             case "matrix":
                 Start(Matrix());
                 break;
             case "shape":
-                Start(PoolShapeTests.ShapeTest(args.Length > 1 ? args[1].ToLowerInvariant() : "closed",
-                    args.Length > Number2 && args[Number22].ToLowerInvariant() == "tar"
-                        ? PumpLiquid.Tar
-                        : PumpLiquid.Water,
-                    args.Length > Number3 && args[3].ToLowerInvariant() == "rim1", (int)Arg(args, 4, Number6)));
+                StartShape(args);
                 break;
             case "walls":
                 Start(PoolShapeTests.WallsTest(args.Length > 1 ? args[1].ToLowerInvariant() : "open"));
@@ -177,6 +175,38 @@ internal static class PoolTests
             default:
                 Say(Help);
                 break;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTests.Dispatch: sub={sub}, args={args.Length}");
+        }
+    }
+
+    private static void StartTank(string[] args)
+    {
+        const int volumeArg = 3, injectArg = 4;
+        const float volumeDefault = 8f;
+        bool inject = args.Length > injectArg && args[injectArg].ToLowerInvariant() == "inject";
+        Start(TankTest((int)Arg(args, 1, Number10), Arg(args, Number22, Number6),
+            (int)Arg(args, volumeArg, volumeDefault), inject));
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTests.StartTank: inject={inject}, args={args.Length}");
+        }
+    }
+
+    private static void StartShape(string[] args)
+    {
+        const int rimArg = 3, stepsArg = 4;
+        string shape = args.Length > 1 ? args[1].ToLowerInvariant() : "closed";
+        bool tar = args.Length > Number2 && args[Number22].ToLowerInvariant() == "tar";
+        bool rim1 = args.Length > rimArg && args[rimArg].ToLowerInvariant() == "rim1";
+        Start(PoolShapeTests.ShapeTest(shape, tar ? PumpLiquid.Tar : PumpLiquid.Water, rim1,
+            (int)Arg(args, stepsArg, Number6)));
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTests.StartShape: shape={shape}, tar={tar}, rim1={rim1}");
         }
     }
 
