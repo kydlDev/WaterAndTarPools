@@ -82,65 +82,13 @@ internal static class RunoffCleanup
     /// LiquidVolume.Update postfix, owner only.
     internal static void Tick(LiquidVolume v)
     {
-        float now = Time.time, next;
-        if (NextCheck.TryGetValue(v, out next) && now < next)
+        float volume;
+        if (!DueForRemoval(v, Time.time, out volume))
         {
             if (RuleLog.IsOn())
             {
                 ModLog.Every("RunoffCleanup.Tick:78", Number2,
-                    $"RunoffCleanup.Tick: returns (line 78) - inputs (v={v})");
-            }
-
-            return;
-        }
-
-        NextCheck[v] = now + CheckEvery;
-        ZNetView nv = Nview(v);
-        bool notMine = nv == null || !nv.IsValid() || !nv.IsOwner();
-        if (notMine || nv.GetZDO() == null || !ZdoKeys.Bool(nv.GetZDO(), ZRunoff, ZRunoffOld))
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("RunoffCleanup.Tick:91", Number2,
-                    $"RunoffCleanup.Tick: returns (line 91) - inputs (v={v})");
-            }
-
-            return;
-        }
-
-        float last;
-        if (!LastTouched.TryGetValue(v, out last))
-        {
-            LastTouched[v] = now;
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("RunoffCleanup.Tick:53", Number2,
-                        $"RunoffCleanup.Tick: returns (line 105) - inputs (v={v})");
-                }
-
-                return;
-            }
-        } // loaded from the save: wait a full grace time
-
-        if (now - last < Grace || !HeightsReady(v) || !TarPoolDiagnostics.GridIsValid(v))
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("RunoffCleanup.Tick:116", Number2,
-                    $"RunoffCleanup.Tick: returns (line 116) - inputs (v={v})");
-            }
-
-            return;
-        }
-
-        float volume = TotalVolume(v);
-        if (float.IsNaN(volume) || volume >= MinKeep)
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("RunoffCleanup.Tick:127", Number2,
-                    $"RunoffCleanup.Tick: returns (line 127) - inputs (v={v})");
+                    $"RunoffCleanup.Tick: returns, not due (v={v}, volume={volume})");
             }
 
             return;
@@ -156,5 +104,69 @@ internal static class RunoffCleanup
                     " m3 (< " + MinKeep + " m3) - the runoff vanished at the ground");
         Forget(v);
         ZNetScene.instance.Destroy(v.gameObject);
+    }
+
+    /// True when this is an owned runoff pool, past its grace time, holding less than MinKeep.
+    private static bool DueForRemoval(LiquidVolume v, float now, out float volume)
+    {
+        volume = float.NaN;
+        bool due = false;
+        float next;
+        bool waiting = NextCheck.TryGetValue(v, out next) && now < next;
+        if (!waiting)
+        {
+            NextCheck[v] = now + CheckEvery;
+            due = IsOwnedRunoff(v) && GraceOver(v, now);
+            if (due)
+            {
+                volume = TotalVolume(v);
+                due = !float.IsNaN(volume) && volume < MinKeep;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("RunoffCleanup.DueForRemoval", Number2,
+                $"RunoffCleanup.DueForRemoval: returns {due} (v={v}, waiting={waiting}, volume={volume})");
+        }
+
+        return due;
+    }
+
+    private static bool IsOwnedRunoff(LiquidVolume v)
+    {
+        ZNetView nv = Nview(v);
+        bool notMine = nv == null || !nv.IsValid() || !nv.IsOwner();
+        bool owned = !notMine && nv.GetZDO() != null && ZdoKeys.Bool(nv.GetZDO(), ZRunoff, ZRunoffOld);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("RunoffCleanup.IsOwnedRunoff", Number2,
+                $"RunoffCleanup.IsOwnedRunoff: returns {owned} (v={v})");
+        }
+
+        return owned;
+    }
+
+    /// Loaded from the save: wait a full grace time (the first call only starts the clock).
+    private static bool GraceOver(LiquidVolume v, float now)
+    {
+        float last;
+        bool over = false;
+        if (!LastTouched.TryGetValue(v, out last))
+        {
+            LastTouched[v] = now;
+        }
+        else
+        {
+            over = now - last >= Grace && HeightsReady(v) && TarPoolDiagnostics.GridIsValid(v);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("RunoffCleanup.GraceOver", Number2,
+                $"RunoffCleanup.GraceOver: returns {over} (v={v}, now={now})");
+        }
+
+        return over;
     }
 }
