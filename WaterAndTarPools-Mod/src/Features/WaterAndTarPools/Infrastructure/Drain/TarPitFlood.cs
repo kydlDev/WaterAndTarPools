@@ -34,17 +34,21 @@ internal static class TarPitFlood
         List<float> h = Heights(v);
         int w = v.m_width, stride = w + 1, n = stride * stride;
         bool incomplete = d == null || h == null || d.Count < n || h.Count < n;
-        if (incomplete || w < Number3)
+        HeightField.FillResult result = incomplete || w < Number3 ? null : FillIn(v, at, volume, d, h);
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("TarPitFlood.FillBasin:28", Number2,
-                    $"TarPitFlood.FillBasin: returns null (line 28) - inputs (v={v}, at={at}, volume={volume})");
-            }
-
-            return null;
+            ModLog.Every("TarPitFlood.FillBasin:46", Number2,
+                $"TarPitFlood.FillBasin: returns {result} (v={v}, at={at}, volume={volume})");
         }
 
+        return result;
+    }
+
+    /// The fill itself: the pool's grids are complete.
+    private static HeightField.FillResult FillIn(LiquidVolume v, Vector3 at, float volume, List<float> d,
+        List<float> h)
+    {
+        int w = v.m_width, stride = w + 1;
         float cell2 = v.m_scale * v.m_scale;
         float maxDepth = FMaxDepth != null ? (float)FMaxDepth.GetValue(v) : 4f;
         // pump pool: a cell at the floor value (-m_maxDepth) is ground DEEPER than the grid's rays reach
@@ -66,16 +70,12 @@ internal static class TarPitFlood
                v.transform.position.y.ToString("0.00") + "; rim switch " +
                (opt.RimDisappear ? "ON (excess disappears at the rim)" : "OFF (fill, then over the rim)") + " | " +
                r.Path;
+        if (RuleLog.IsOn())
         {
-            HeightField.FillResult fillBasin = r;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("TarPitFlood.FillBasin:46", Number2,
-                    $"TarPitFlood.FillBasin: returns {fillBasin} (line 46)");
-            }
-
-            return fillBasin;
+            ModLog.Every("TarPitFlood.FillIn", Number2, $"TarPitFlood.FillIn: returns {r} (cur={cur})");
         }
+
+        return r;
     }
 
     /// World position of a grid cell (ground height).
