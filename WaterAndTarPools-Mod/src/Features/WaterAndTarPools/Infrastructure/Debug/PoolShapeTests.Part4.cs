@@ -42,7 +42,7 @@ internal static partial class PoolShapeTests
 
     private static bool WallsKindKnown(string kind)
     {
-        bool known = kind == "open" || kind == "thick" || kind == "submerged" || kind == "full" || kind == "real";
+        bool known = System.Array.IndexOf(new[] { "open", "thick", "submerged", "full", "real" }, kind) >= 0;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolShapeTests.WallsKindKnown: returns {known} (kind={kind})");
@@ -210,6 +210,35 @@ internal static partial class PoolShapeTests
         return summary;
     }
 
+    /// What the piece itself must do: a full grid reports cells that stay, a submerged piece keeps its water, an open
+    /// or thick piece displaces water.
+    private static List<string> PieceWhy(WallsCtx w, TarPitStats.Budget b, float onBlock)
+    {
+        string kind = w.Kind;
+        var why = new List<string>();
+        if (kind == "full" && b.WallLost <= 0f)
+        {
+            why.Add("no open cell anywhere, yet nothing was reported as staying");
+        }
+
+        if (kind == "submerged" && onBlock <= Number0p01)
+        {
+            why.Add("the water above the submerged piece was pushed away");
+        }
+
+        if ((kind == "open" || kind == "thick") && w.FirstPushed <= Number0p01)
+        {
+            why.Add("the piece displaced nothing");
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapeTests.PieceWhy: returns {why.Count} reason(s) (kind={kind})");
+        }
+
+        return why;
+    }
+
     /// Why a walls run failed (empty = PASS). `a` = (wall pass delta, total after), `m` = (moved later, on the piece).
     private static List<string> WallsWhy(WallsCtx w, TarPitStats.Budget b, KeyValuePair<float, float> a,
         KeyValuePair<float, float> m)
@@ -239,20 +268,7 @@ internal static partial class PoolShapeTests
             why.Add(F2(b.WallRepeat) + " m3 moved again from the same cells");
         }
 
-        if (kind == "full" && b.WallLost <= 0f)
-        {
-            why.Add("no open cell anywhere, yet nothing was reported as staying");
-        }
-
-        if (kind == "submerged" && m.Value <= Number0p01)
-        {
-            why.Add("the water above the submerged piece was pushed away");
-        }
-
-        if ((kind == "open" || kind == "thick") && w.FirstPushed <= Number0p01)
-        {
-            why.Add("the piece displaced nothing");
-        }
+        why.AddRange(PieceWhy(w, b, m.Value));
 
         if (RuleLog.IsOn())
         {
