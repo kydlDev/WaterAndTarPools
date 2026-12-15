@@ -222,12 +222,33 @@ internal static partial class PoolFish
     }
 
     /// Only the owner, only a fish with no water volume that lies out of the water, and not every step.
-    private static bool RescuePossible(Fish f, State st, Rigidbody b)
+    private static bool FishStayInOff()
     {
-        bool switchedOff = ModSettings.PoolFishStayIn == null || !ModSettings.PoolFishStayIn.Value ||
-                           !ModSettings.PoolsOn;
+        bool off = ModSettings.PoolFishStayIn == null || !ModSettings.PoolFishStayIn.Value || !ModSettings.PoolsOn;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("State.FishStayInOff", Number2, $"State.FishStayInOff: returns {off}");
+        }
+
+        return off;
+    }
+
+    private static bool NotOwner(Fish f)
+    {
         ZNetView nv = Nview(f);
         bool notMine = nv == null || !nv.IsValid() || !nv.IsOwner();
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("State.NotOwner", Number2, $"State.NotOwner: returns {notMine} (f={f})");
+        }
+
+        return notMine;
+    }
+
+    private static bool RescuePossible(Fish f, State st, Rigidbody b)
+    {
+        bool switchedOff = FishStayInOff();
+        bool notMine = NotOwner(f);
         bool eligible = !switchedOff && WaterVol(f) == null && f.IsOutOfWater();
         bool can = eligible && !notMine && b != null && Time.time >= st.NextTry;
         if (RuleLog.IsOn())
