@@ -195,128 +195,31 @@ internal static partial class PoolShapeTests
                 yield break;
             }
 
-            Vector3 o = v.transform.position;
-            float c2 = v.m_scale * v.m_scale,
-                vol = DrainTarPit.ModSettings.VolumePerStroke.Value,
-                cap = PoolShapes.Capacity(tank, c2),
-                rimY = PoolShapes.ExpectedRim(tank);
-            Out("=== " + label.ToUpperInvariant() + ": R " + tank.R + ", H " + F2(tank.Top - tank.Floor) + " m, " +
-                strokes + " strokes of " + F2(vol) + " m3, capacity by construction " + F2(cap) +
-                " m3 up to y " + (float.IsNaN(rimY) ? "n/a (no basin)" : F2(o.y + rimY)) + "; PoolRimDisappear=" + rim +
-                " PoolRunoff=False (test); " + TarPoolDiagnostics.DescribeVolume(v));
-            Out(EnvLine(o));
-            Out(ConfigLine());
-            var centre = new Vector3(o.x, o.y + tank.Floor, o.z);
-            var r = new Obs { Label = "S", V = v, Tank = tank, T0 = Time.time };
-            TarPitStats.Budget b0 = Copy(PoolDebug.BudgetFor(v));
-            Sample(r);
+            ShapeCtx c = BeginShape(tank, v, label, new KeyValuePair<bool, int>(rim, strokes));
             float next = Time.time;
             int done = 0;
             while (done < strokes && !Cancel)
             {
                 if (Time.time >= next)
                 {
-                    TarPitDeposit.DepositLocal(v, centre, vol);
-                    r.Poured += vol;
+                    ShapeStroke(c);
                     done++;
                     next = Time.time + DefaultPourInterval;
                 }
 
-                Sample(r);
+                Sample(c.R);
                 yield return new WaitForSeconds(SampleSeconds);
             }
 
-            Snap endPour = Sample(r);
+            Snap endPour = Sample(c.R);
             float tEnd = Time.time;
             while (Time.time < tEnd + ShapeHold && !Cancel)
             {
-                Sample(r);
+                Sample(c.R);
                 yield return new WaitForSeconds(SampleSeconds);
             }
 
-            Snap fin = r.Last;
-            if (fin == null || !fin.Valid || !endPour.Valid)
-            {
-                res.Summary = label + ": FAILED - invalid snapshot; " + TarPoolDiagnostics.DescribeVolume(v);
-                Out("SHAPE RESULT " + res.Summary);
-                yield break;
-            }
-
-            TarPitStats.Budget b = Diff(PoolDebug.BudgetFor(v), b0);
-            float onObstacle, level;
-            TankNumbers(v, tank, out onObstacle, out level);
-            foreach (string l in TarPitLedger.LinesSince(v, r.T0))
-            {
-                Out("LEDGER " + l);
-            }
-
-            TarPitLedger.Book book = TarPitLedger.Of(v);
-            float P = r.Poured, inTank = fin.TankIn, over = Mathf.Max(0f, P - cap);
-            var why = new List<string>();
-            bool basin = !float.IsNaN(rimY);
-            if (book.Unbalanced > 0)
-            {
-                why.Add(book.Unbalanced + " stroke(s) did not balance");
-            }
-
-            if (basin)
-            {
-                float want = Mathf.Min(P, cap);
-                const float tolerance = 0.05f;
-                if (Mathf.Abs(inTank - want) > Mathf.Max(Number0p5, tolerance * cap))
-                {
-                    why.Add("in tank " + F2(inTank) + " m3, want " + F2(want));
-                }
-
-                if (P > cap && Mathf.Abs(level - (o.y + rimY)) > Number0p05)
-                {
-                    why.Add("level " + F2(level) + ", want the rim " + F2(o.y + rimY));
-                }
-
-                if (P > cap && rim && b.RimRemoved < Number0p8 * over)
-                {
-                    why.Add(
-                        "rim switch on: only " + F2(b.RimRemoved) + " m3 removed at the rim, want about " + F2(over));
-                }
-
-                if (P > cap && rim && b.Thin > Number0p1 * over)
-                {
-                    why.Add("rim switch on: " + F2(b.Thin) + " m3 still ran over the rim");
-                }
-
-                if (!rim && b.RimRemoved > Number0p01)
-                {
-                    why.Add("rim switch off: " + F2(b.RimRemoved) + " m3 removed at the rim");
-                }
-            }
-            else
-            {
-                if (inTank > Number0p15 * P)
-                {
-                    why.Add("no basin, yet " + F2(inTank) + " m3 stayed around the landing point");
-                }
-
-                if (b.RimRemoved > Number0p01)
-                {
-                    why.Add("not enclosed, yet " + F2(b.RimRemoved) + " m3 removed at a 'rim'");
-                }
-            }
-
-            if (onObstacle > Number0p01)
-            {
-                why.Add(F2(onObstacle) + " m3 stands on the obstacle (it should flow around it)");
-            }
-
-            res.Summary = label + ": " + (why.Count == 0 ? "PASS" : "FAIL (" + string.Join("; ", why.ToArray()) + ")") +
-                          " - poured " + F2(P) + ", capacity " + F2(cap) + ", in tank " + F2(inTank) +
-                          " (after the pour " + F2(endPour.TankIn) + "), on the ring " + F2(fin.Ring) +
-                          ", elsewhere in the grid " + F2(fin.Total - fin.TankIn - fin.Ring) + ", level " + F2(level) +
-                          (basin ? " (rim " + F2(o.y + rimY) + ")" : "") + ", on the obstacle " + F2(onObstacle) +
-                          "; budget: stayed " + F2(b.Stayed) + " (inner " + F2(b.Inner) + ", outside rim " +
-                          F2(b.OutsideRim) +
-                          "), rimRemoved " + F2(b.RimRemoved) + ", overflow thin " + F2(b.Thin) + ", edge " +
-                          F2(b.Edge) + ", unplaced " + F2(b.Lost) + ", shedEdge " + F2(b.ShedEdge) + ", evap " +
-                          F2(b.Evap) + "; " + TarPitLedger.Summary(v);
+            res.Summary = ShapeSummary(label, c, endPour, rim);
             Out("SHAPE RESULT " + res.Summary);
         }
         finally
