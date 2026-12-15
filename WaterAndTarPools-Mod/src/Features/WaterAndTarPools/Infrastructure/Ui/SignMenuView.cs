@@ -120,7 +120,16 @@ public sealed partial class SignMenuView
         }
 
         _content.Clear();
+        AddNameSection();
+        AddTextSection();
+        AddColourSection();
+        AddLettersSection();
+        AddPrefSection();
+        AddBottomSection();
+    }
 
+    private void AddNameSection()
+    {
         _content.Add(UiControls.Heading(_host.T("wtp_ui_name")));
         _content.Add(UiControls.TextField(Name, _host.MaxLetters * Number22, v =>
         {
@@ -140,7 +149,15 @@ public sealed partial class SignMenuView
 
         _content.Add(UiControls.Row(_host.T("wtp_ui_emoji"), emo));
         _content.Add(UiControls.Note(_host.T("wtp_ui_emoji_note")));
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignMenuView.AddNameSection", Number2,
+                $"SignMenuView.AddNameSection: content has {_content.childCount} element(s)");
+        }
+    }
 
+    private void AddTextSection()
+    {
         _content.Add(UiControls.Heading(_host.T("wtp_ui_text")));
         var fonts = new List<string> { "" };
         fonts.AddRange(_host.Fonts);
@@ -202,10 +219,26 @@ public sealed partial class SignMenuView
                 Style.Spacing = v;
                 Changed("spacing");
             })));
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignMenuView.AddTextSection", Number2,
+                $"SignMenuView.AddTextSection: content has {_content.childCount} element(s)");
+        }
+    }
 
+    private void AddColourSection()
+    {
         _content.Add(UiControls.Heading(_host.T("wtp_ui_colour")));
         _content.Add(UiControls.ColorPicker(Style.Color, BaseColour).Root);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignMenuView.AddColourSection", Number2,
+                $"SignMenuView.AddColourSection: content has {_content.childCount} element(s)");
+        }
+    }
 
+    private void AddLettersSection()
+    {
         _content.Add(UiControls.Heading(_host.T("wtp_ui_letters")));
         _content.Add(UiControls.Note(_host.T("wtp_ui_letters_note")));
         _letters = new VisualElement();
@@ -226,7 +259,15 @@ public sealed partial class SignMenuView
             UiControls.Button(_host.T("wtp_ui_gradient"), Gradient),
             UiControls.Button(_host.T("wtp_ui_clear"), ClearLetters)));
         _content.Add(UiControls.ColorPicker(_letterColour, LetterColour).Root);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignMenuView.AddLettersSection", Number2,
+                $"SignMenuView.AddLettersSection: content has {_content.childCount} element(s)");
+        }
+    }
 
+    private void AddPrefSection()
+    {
         _content.Add(UiControls.Heading(_host.T("wtp_ui_pref")));
         _content.Add(UiControls.Line(
             UiControls.Button(_host.T("wtp_ui_pref_save"), () =>
@@ -236,7 +277,15 @@ public sealed partial class SignMenuView
             }),
             UiControls.Button(_host.T("wtp_ui_pref_use"), UsePreferred),
             UiControls.Button(_host.T("wtp_ui_reset"), ResetStyle)));
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignMenuView.AddPrefSection", Number2,
+                $"SignMenuView.AddPrefSection: content has {_content.childCount} element(s)");
+        }
+    }
 
+    private void AddBottomSection()
+    {
         _status = UiControls.Note("");
         _content.Add(_status);
         VisualElement bottom = UiControls.Line(
@@ -245,6 +294,11 @@ public sealed partial class SignMenuView
         bottom.style.justifyContent = Justify.FlexEnd;
         bottom.style.marginTop = Number12;
         _content.Add(bottom);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignMenuView.AddBottomSection", Number2,
+                $"SignMenuView.AddBottomSection: content has {_content.childCount} element(s)");
+        }
     }
 
     private static VisualElement Grow(VisualElement e)
