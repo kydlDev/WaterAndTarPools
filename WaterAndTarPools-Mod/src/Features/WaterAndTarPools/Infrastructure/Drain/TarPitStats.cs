@@ -92,28 +92,24 @@ internal static class TarPitStats
         }
 
         s = default;
-        if (v == null)
+        List<float> d = v == null ? null : Depths(v);
+        int w = v == null ? 0 : v.m_width, n = (w + 1) * (w + 1);
+        bool ok = d != null && d.Count >= n;
+        if (ok)
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolStats.Stats: returns false (line 92) - inputs (v={v})");
-            }
-
-            return false;
+            FillStats(v, d, n, ref s);
         }
 
-        List<float> d = Depths(v);
-        int w = v.m_width, n = (w + 1) * (w + 1);
-        if (d == null || d.Count < n)
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolStats.Stats: returns false (line 104) - inputs (v={v})");
-            }
-
-            return false;
+            ModLog.Verbose($"PoolStats.Stats: returns {ok} (v={v}, wet={s.Wet}, total={s.Total})");
         }
 
+        return ok;
+    }
+
+    private static void FillStats(LiquidVolume v, List<float> d, int n, ref PoolStats s)
+    {
         float film = ModSettings.PoolFilmDepth.Value, sum = 0f;
         using (Hold(v))
         {
@@ -127,32 +123,21 @@ internal static class TarPitStats
 
                 s.Wet++;
                 sum += di;
-                if (di > s.Max)
-                {
-                    s.Max = di;
-                }
-
-                if (di < film)
-                {
-                    s.Thin++;
-                }
+                s.Max = Math.Max(s.Max, di);
+                s.Thin += di < film ? 1 : 0;
             }
         }
 
-        s.Width = w;
+        s.Width = v.m_width;
         s.Scale = v.m_scale;
         s.Total = sum * v.m_scale * v.m_scale;
         ZNetView nv = Nview(v);
         s.Owner = nv != null && nv.IsValid() && nv.IsOwner();
         s.Pump = IsPumpPool(v);
         s.WallCells = WallCellCount(v);
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolStats.Stats: returns true (line 145) - inputs (v={v})");
-            }
-
-            return true;
+            ModLog.Verbose($"PoolStats.FillStats: wet={s.Wet}, thin={s.Thin}, max={s.Max}, pump={s.Pump}");
         }
     }
 
