@@ -142,18 +142,30 @@ internal static class SignFonts
                 $"SignFonts.Apply(text={text}, style={style}, defFont={defFont}, defMin={defMin}, defMax={defMax})");
         }
 
-        if (text == null)
+        string result = "no text object";
+        if (text != null)
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("SignFonts.Apply:82", Number2,
-                    $"SignFonts.Apply: returns \"no text object\" (line 82) - inputs (text={text}, style={style}, " +
-                    $"defFont={defFont}, defMin={defMin}, defMax={defMax})");
-            }
-
-            return "no text object";
+            TMP_FontAsset f = ResolveFont(style);
+            text.font = f != null ? f : defFont;
+            SetSize(text, style, defMin, defMax);
+            string face = NeutralFace(text);
+            string fontName = f != null ? f.name : "default" + MissingFontNote(style.Font);
+            ModLog.Verbose($"SignFonts.Apply: font {fontName}, size {style.Size}, face {face}");
+            result = "font " + fontName + ", size " + (style.Size <= 0f ? "auto" : style.Size.ToString("0.0")) +
+                     ", " + face;
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignFonts.Apply:82", Number2, $"SignFonts.Apply: returns {result} (text={text})");
+        }
+
+        return result;
+    }
+
+    /// The font asset of the style's font name (the list is refreshed once when it is not known); null = none.
+    private static TMP_FontAsset ResolveFont(SignStyle style)
+    {
         TMP_FontAsset f = null;
         if (!string.IsNullOrEmpty(style.Font) && (!ByName.TryGetValue(style.Font, out f) || f == null))
         {
@@ -161,23 +173,33 @@ internal static class SignFonts
             ByName.TryGetValue(style.Font, out f);
         }
 
-        text.font = f != null ? f : defFont;
-        if (style.Size <= 0f)
+        if (RuleLog.IsOn())
         {
-            text.enableAutoSizing = true;
+            ModLog.Every("SignFonts.ResolveFont", Number2, $"SignFonts.ResolveFont: returns {f} (font={style.Font})");
+        }
+
+        return f;
+    }
+
+    /// Auto size between the sign's own limits, or the style's fixed size.
+    private static void SetSize(TMP_Text text, SignStyle style, float defMin, float defMax)
+    {
+        bool auto = style.Size <= 0f;
+        text.enableAutoSizing = auto;
+        if (auto)
+        {
             text.fontSizeMin = defMin;
             text.fontSizeMax = defMax;
         }
         else
         {
-            text.enableAutoSizing = false;
             text.fontSize = style.Size;
         }
 
-        string face = NeutralFace(text);
-        string fontName = f != null ? f.name : "default" + MissingFontNote(style.Font);
-        ModLog.Verbose($"SignFonts.Apply: font {fontName}, size {style.Size}, face {face}");
-        return "font " + fontName + ", size " + (style.Size <= 0f ? "auto" : style.Size.ToString("0.0")) + ", " + face;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("SignFonts.SetSize", Number2, $"SignFonts.SetSize: auto={auto}, size={style.Size}");
+        }
     }
 
     private static int SpriteCount(TMP_SpriteAsset sa)
