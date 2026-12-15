@@ -73,10 +73,7 @@ internal static class PoolFinder
             dist = bestD;
         }
 
-        ModLog.Verbose("PoolFinder: at " + p.ToString("0.0") + (best != null
-            ? " pool " + best.name + " (" + LiquidName(best) + ") " +
-              (bestD <= 0f ? "under it" : bestD.ToString("0.0") + " m away")
-            : " no pool within " + reach + " m"));
+        ModLog.Verbose("PoolFinder: at " + p.ToString("0.0") + FoundText(best, bestD, reach));
         return best;
     }
 
@@ -192,5 +189,33 @@ internal static class PoolFinder
         }
 
         return v == null ? "" : TarPits.IsTar(v) ? "tar" : "water";
+    }
+
+    private static string FoundText(LiquidVolume best, float bestD, float reach)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolFinder.FoundText(best present={best != null}, bestD={bestD}, reach={reach})");
+        }
+
+        if (best == null)
+        {
+            var foundText = " no pool within " + reach + " m";
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"PoolFinder.FoundText: returns {foundText}");
+            }
+
+            return foundText;
+        }
+
+        string away = bestD <= 0f ? "under it" : bestD.ToString("0.0") + " m away";
+        var foundText2 = " pool " + best.name + " (" + LiquidName(best) + ") " + away;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolFinder.FoundText: returns {foundText2}");
+        }
+
+        return foundText2;
     }
 }

@@ -126,9 +126,7 @@ internal static partial class PoolShapeTests
 
             string[] a = spec.Split(' ');
             var res = new Result();
-            IEnumerator run = a[0] == "walls"
-                ? WallsRun(a[1], res)
-                : ShapeRun(a[1], a[2] == "tar" ? PumpLiquid.Tar : PumpLiquid.Water, a[3] == "rim1", 6, res);
+            IEnumerator run = a[0] == "walls" ? WallsRun(a[1], res) : ShapeRunFor(a, res);
             while (run.MoveNext())
             {
                 yield return run.Current;
@@ -331,5 +329,22 @@ internal static partial class PoolShapeTests
                 Synth.Remove(v);
             }
         }
+    }
+
+    private static IEnumerator ShapeRunFor(string[] a, Result res)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapeTests.ShapeRunFor(parts={a.Length})");
+        }
+
+        PumpLiquid liquid = a[2] == "tar" ? PumpLiquid.Tar : PumpLiquid.Water;
+        var shapeRunFor = ShapeRun(a[1], liquid, a[3] == "rim1", 6, res);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapeTests.ShapeRunFor: returns {shapeRunFor}");
+        }
+
+        return shapeRunFor;
     }
 }

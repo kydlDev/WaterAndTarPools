@@ -231,7 +231,7 @@ internal static class TarPitStats
         }
     }
 
-    internal struct PoolStats
+    internal record struct PoolStats
     {
         internal int Width;
         internal float Scale, Total, Max;

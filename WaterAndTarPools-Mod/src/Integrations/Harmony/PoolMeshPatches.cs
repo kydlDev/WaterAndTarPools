@@ -21,7 +21,7 @@ internal static partial class PoolMesh
         private const int Number255 = 255;
         private const double Number22 = 2d;
 
-        private static void Prefix(LiquidVolume __instance, List<float> ___m_depths, List<float> ___m_heights)
+        internal static void Prefix(LiquidVolume __instance, List<float> ___m_depths, List<float> ___m_heights)
         {
             if (RuleLog.IsOn())
             {
@@ -64,7 +64,7 @@ internal static partial class PoolMesh
         // grid point vertex alpha 0 and a wet one alpha 1, and the tar shader fades the quads between them - one cell
         // of half-transparent tar along every edge. A dry point next to drawn liquid (it is the one hidden in / under
         // the wall by the fix above) now gets alpha 1 too: the liquid is opaque up to the wall.
-        private static void Postfix(LiquidVolume __instance, List<float> ___m_depths, List<Color32> ___m_tempColors)
+        internal static void Postfix(LiquidVolume __instance, List<float> ___m_depths, List<Color32> ___m_tempColors)
         {
             if (RuleLog.IsOn())
             {
@@ -151,7 +151,7 @@ internal static partial class PoolMesh
             } // worker thread: RuleLog queues the line for the game thread (Plugin.LogFromAnyThread)
         }
 
-        private static void Finalizer()
+        internal static void Finalizer()
         {
             if (RuleLog.IsOn())
             {
@@ -165,13 +165,13 @@ internal static partial class PoolMesh
     [HarmonyPatch(typeof(LiquidVolume), "CalcVertex")]
     private static class Patch_CalcVertex
     {
-        private const double Number2 = 2d;
+        private const double Number2Local = 2d;
 
-        private static void Postfix(LiquidVolume __instance, int __0, int __1, bool __2, ref Vector3 __result)
+        internal static void Postfix(LiquidVolume __instance, int __0, int __1, bool __2, ref Vector3 __result)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_CalcVertex.Postfix", Number2,
+                ModLog.Every("Patch_CalcVertex.Postfix", Number2Local,
                     $"Patch_CalcVertex.Postfix(__instance={__instance}, __0={__0}, __1={__1}, __2={__2}, " +
                     $"__result={__result})");
             }
@@ -180,7 +180,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_CalcVertex.Postfix:69", Number2,
+                    ModLog.Every("Patch_CalcVertex.Postfix:69", Number2Local,
                         $"Patch_CalcVertex.Postfix: returns (line 173) - inputs (__instance={__instance}, __0={__0}, " +
                         $"__1={__1}, __2={__2}, __result={__result})");
                 }
@@ -194,7 +194,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_CalcVertex.Postfix:72", Number2,
+                    ModLog.Every("Patch_CalcVertex.Postfix:72", Number2Local,
                         $"Patch_CalcVertex.Postfix: returns (line 187) - inputs (__instance={__instance}, __0={__0}, " +
                         $"__1={__1}, __2={__2}, __result={__result})");
                 }

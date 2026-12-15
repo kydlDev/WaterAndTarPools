@@ -23,7 +23,7 @@ internal static partial class PoolVolumeHooks
         // stepping the simulation. Between that write and our wall pass one step could run over the rim and carry a lot
         // of liquid out through every wall cell (a step moves up to half the height difference). The pool's lock is
         // held from before the game's write until the wall pass is done (Monitor, same thread: prefix and finalizer).
-        private static void Prefix(LiquidVolume __instance, out object __state)
+        internal static void Prefix(LiquidVolume __instance, out object __state)
         {
             __state = null;
             try
@@ -42,7 +42,7 @@ internal static partial class PoolVolumeHooks
             }
         }
 
-        private static void Finalizer(object __state)
+        internal static void Finalizer(object __state)
         {
             if (RuleLog.IsOn())
             {
@@ -56,7 +56,7 @@ internal static partial class PoolVolumeHooks
             }
         }
 
-        private static void Postfix(LiquidVolume __instance)
+        internal static void Postfix(LiquidVolume __instance)
         {
             try
             {

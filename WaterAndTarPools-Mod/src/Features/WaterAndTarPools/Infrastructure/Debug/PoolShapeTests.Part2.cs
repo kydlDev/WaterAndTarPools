@@ -76,7 +76,7 @@ internal static partial class PoolShapeTests
             double wall0 = TarPitLedger.StageDelta(v, "wall");
             var block = new Dictionary<int, float>();
             int half = kind == "open" ? 1 : 4;
-            float top = kind == "submerged" ? tank.Floor + 0.3f : kind == "full" ? tank.Top + 1f : tank.Floor + 1.5f;
+            float top = TopFor(kind, tank.Floor, tank.Top);
             if (kind == "full")
             {
                 for (int i = 0; i < n; i++)
@@ -347,5 +347,32 @@ internal static partial class PoolShapeTests
             WallRepeat = a.WallRepeat - b0.WallRepeat,
             WallPasses = a.WallPasses - b0.WallPasses
         };
+    }
+
+    private static float TopFor(string kind, float floor, float tankTop)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapeTests.TopFor(kind={kind}, floor={floor}, tankTop={tankTop})");
+        }
+
+        if (kind == "submerged")
+        {
+            var topFor = floor + 0.3f;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"PoolShapeTests.TopFor: returns {topFor}");
+            }
+
+            return topFor;
+        }
+
+        var topFor2 = kind == "full" ? tankTop + 1f : floor + 1.5f;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapeTests.TopFor: returns {topFor2}");
+        }
+
+        return topFor2;
     }
 }

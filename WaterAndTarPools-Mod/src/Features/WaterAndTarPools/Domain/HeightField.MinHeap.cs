@@ -12,7 +12,7 @@ internal static partial class HeightField
     private sealed class MinHeap
     {
         private const double Number2 = 2d;
-        private const int Number22 = 2;
+        private const int Number22Local = 2;
 
         private float[] _k;
         private int[] _v;
@@ -39,8 +39,8 @@ internal static partial class HeightField
 
             if (Count == _k.Length)
             {
-                Array.Resize(ref _k, Count * Number22);
-                Array.Resize(ref _v, Count * Number22);
+                Array.Resize(ref _k, Count * Number22Local);
+                Array.Resize(ref _v, Count * Number22Local);
             }
 
             int i = Count++;

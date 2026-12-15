@@ -269,15 +269,12 @@ internal static partial class TarPool
         }
 
         GameObject go = Object.Instantiate(source, _container.transform, false);
-        go.name = legacyName ?? (water ? legacy ? LegacyWaterPrefabName : WaterPrefabName :
-            legacy ? LegacyTarPrefabName : PrefabName);
+        go.name = legacyName ?? PrefabNameFor(water, legacy);
         LiquidVolume lv = go.GetComponentInChildren<LiquidVolume>(true);
         // water pools use finer cells: the surface mesh ends at a grid point, so the gap between the liquid and a wall
         // is up to one cell wide
         float cell = !legacy ? ModSettings.LiquidCellSize.Value : CellScale;
-        int width = legacyWidth > 0 ? legacyWidth :
-            legacy ? water ? 48 : LegacyTarGridWidth :
-            Mathf.Clamp(Mathf.RoundToInt(ModSettings.WaterPoolSize.Value / cell), 16, 128);
+        int width = GridWidthFor(legacyWidth, legacy, water, cell);
         Set(lv, "m_width", width);
         Set(lv, "m_scale", cell);
         Set(lv, "m_maxDepth", MaxDepth);
@@ -446,5 +443,70 @@ internal static partial class TarPool
         }
 
         host.SetActive(false);
+    }
+
+    private static string PrefabNameFor(bool water, bool legacy)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.PrefabNameFor(water={water}, legacy={legacy})");
+        }
+
+        if (water)
+        {
+            var prefabNameFor = legacy ? LegacyWaterPrefabName : WaterPrefabName;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TarPool.PrefabNameFor: returns {prefabNameFor}");
+            }
+
+            return prefabNameFor;
+        }
+
+        var prefabNameFor2 = legacy ? LegacyTarPrefabName : PrefabName;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.PrefabNameFor: returns {prefabNameFor2}");
+        }
+
+        return prefabNameFor2;
+    }
+
+    private static int GridWidthFor(int legacyWidth, bool legacy, bool water, float cell)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.GridWidthFor(legacyWidth={legacyWidth}, legacy={legacy}, water={water}, cell={cell})");
+        }
+
+        if (legacyWidth > 0)
+        {
+            var gridWidthFor = legacyWidth;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TarPool.GridWidthFor: returns {gridWidthFor}");
+            }
+
+            return gridWidthFor;
+        }
+
+        if (legacy)
+        {
+            var gridWidthFor2 = water ? 48 : LegacyTarGridWidth;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TarPool.GridWidthFor: returns {gridWidthFor2}");
+            }
+
+            return gridWidthFor2;
+        }
+
+        var gridWidthFor3 = Mathf.Clamp(Mathf.RoundToInt(ModSettings.WaterPoolSize.Value / cell), 16, 128);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.GridWidthFor: returns {gridWidthFor3}");
+        }
+
+        return gridWidthFor3;
     }
 }

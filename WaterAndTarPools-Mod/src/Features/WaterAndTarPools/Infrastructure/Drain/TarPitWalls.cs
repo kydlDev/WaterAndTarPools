@@ -424,7 +424,7 @@ internal static partial class TarPitWalls
     /// <summary>
     ///     The cell grid of one pool in world space: size, origin, cell size, depth limit and the corner of cell 0.
     /// </summary>
-    private struct WallGrid
+    private record struct WallGrid
     {
         internal int W { get; set; }
         internal int Stride { get; set; }

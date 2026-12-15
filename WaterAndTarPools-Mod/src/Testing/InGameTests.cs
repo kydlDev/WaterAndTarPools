@@ -17,7 +17,7 @@ namespace WaterAndTarPools.Testing;
 /// </summary>
 internal static class InGameTests
 {
-    private static string Startup_ConfigBound()
+    internal static string Startup_ConfigBound()
     {
         if (ModSettings.EnableMod == null || ModSettings.DebugLog == null)
         {
@@ -31,7 +31,7 @@ internal static class InGameTests
         return r;
     }
 
-    private static string Startup_BundleLoaded()
+    internal static string Startup_BundleLoaded()
     {
         AssetBundle b = Plugin.Bundle;
         string r = b != null
@@ -42,7 +42,7 @@ internal static class InGameTests
     }
 
     /// The base mod is loaded (hard dependency) and its version is reported.
-    private static string Startup_DrainTarPitLoaded()
+    internal static string Startup_DrainTarPitLoaded()
     {
         PluginInfo info;
         string r = Chainloader.PluginInfos.TryGetValue(DrainTarPit.Plugin.ModGuid, out info) && info.Instance != null
@@ -53,7 +53,7 @@ internal static class InGameTests
     }
 
     /// The pool sign piece is known to ZNetScene and in the Hammer's build table.
-    private static string World_PoolSignRegistered()
+    internal static string World_PoolSignRegistered()
     {
         if (ZNetScene.instance == null || ObjectDB.instance == null)
         {

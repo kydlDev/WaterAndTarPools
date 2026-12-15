@@ -197,10 +197,7 @@ internal static class PoolMenu
                 KyCell.Rich(SignStyle.Parse(p.Style).RenderForUi(p.Name)),
                 KyCell.Label(Loc.T("wtp_ui_pool_pos", p.Pos.x.ToString("0"), p.Pos.z.ToString("0"),
                     p.Pos.y.ToString("0"))),
-                KyCell.Label(p.PortalDistance < 0f
-                    ? Loc.T("wtp_ui_pool_noportal")
-                    : Loc.T("wtp_ui_pool_portal", p.Portal.Length > 0 ? p.Portal : Loc.T("wtp_ui_pool_portal_unnamed"),
-                        p.PortalDistance.ToString("0")))
+                KyCell.Label(PortalText(p))
             };
             if (p.Liquid == "tar")
             {
@@ -278,5 +275,33 @@ internal static class PoolMenu
     {
         int asked = PoolRegistry.Request();
         ModLog.Verbose("PoolMenu: refresh asked (" + asked + ")");
+    }
+
+    private static string PortalText(PoolRegistry.Entry p)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolMenu.PortalText(portal distance={p.PortalDistance})");
+        }
+
+        if (p.PortalDistance < 0f)
+        {
+            var portalText = Loc.T("wtp_ui_pool_noportal");
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"PoolMenu.PortalText: returns {portalText}");
+            }
+
+            return portalText;
+        }
+
+        string name = p.Portal.Length > 0 ? p.Portal : Loc.T("wtp_ui_pool_portal_unnamed");
+        var portalText2 = Loc.T("wtp_ui_pool_portal", name, p.PortalDistance.ToString("0"));
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolMenu.PortalText: returns {portalText2}");
+        }
+
+        return portalText2;
     }
 }

@@ -163,7 +163,7 @@ internal static class PoolShapes
         }
 
         {
-            float height8 = inTank ? t.Floor : inRing ? t.Top : outside;
+            float height8 = inTank ? t.Floor : RingOrOutside(inRing, t.Top, outside);
             if (RuleLog.IsOn())
             {
                 ModLog.Every("PoolShapes.Height:150", Number2, $"PoolShapes.Height: returns {height8} (line 150)");
@@ -308,5 +308,21 @@ internal static class PoolShapes
 
             return false;
         }
+    }
+
+    private static float RingOrOutside(bool inRing, float top, float outside)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapes.RingOrOutside(inRing={inRing}, top={top}, outside={outside})");
+        }
+
+        var ringOrOutside = inRing ? top : outside;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapes.RingOrOutside: returns {ringOrOutside}");
+        }
+
+        return ringOrOutside;
     }
 }

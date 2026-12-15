@@ -407,6 +407,17 @@ internal static partial class PoolSnapshot
         internal int Wet, Region, Walls, Width, DepthCount = -1, HeightCount = -1;
 
         /// Step 4: the measurement state - VALID-WET, VALID-EMPTY (a real zero), or INVALID (never a volume result).
-        internal string State => !Valid ? "INVALID" : Wet > 0 ? "VALID-WET" : "VALID-EMPTY";
+        internal string State
+        {
+            get
+            {
+                if (!Valid)
+                {
+                    return "INVALID";
+                }
+
+                return Wet > 0 ? "VALID-WET" : "VALID-EMPTY";
+            }
+        }
     }
 }

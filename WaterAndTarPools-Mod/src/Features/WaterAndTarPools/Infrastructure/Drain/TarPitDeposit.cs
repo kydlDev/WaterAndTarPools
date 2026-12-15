@@ -285,10 +285,7 @@ internal static class TarPitDeposit
             r);
         ModLog.Verbose("Pit " + v.name + ": " + kept.ToString("0.00") + " of " + volume.ToString("0.00") +
                        " m3 stayed" +
-                       (runoff > Number0p01
-                           ? ", " + runoff.ToString("0.00") + " m3 reached the edge of the grid" +
-                             (continued ? " (continues into the next pool)" : " (discarded)")
-                           : "") +
+                       RunoffText(runoff, continued) +
                        (rimRemoved > Number0p01 ? ", " + rimRemoved.ToString("0.00") + " m3 removed at the rim" : "") +
                        (overflow > Number0p01
                            ? ", " + overflow.ToString("0.00") + " m3 ran over the rim (not tracked)"
@@ -346,10 +343,38 @@ internal static class TarPitDeposit
         }
     }
 
-    internal struct Dep
+    internal record struct Dep
     {
         internal Vector3 At, Origin;
         internal float Volume;
         internal int Hop;
+    }
+
+    private static string RunoffText(float runoff, bool continued)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitDeposit.RunoffText(runoff={runoff}, continued={continued})");
+        }
+
+        if (runoff <= Number0p01)
+        {
+            var runoffText = "";
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TarPitDeposit.RunoffText: returns {runoffText}");
+            }
+
+            return runoffText;
+        }
+
+        string where = continued ? " (continues into the next pool)" : " (discarded)";
+        var runoffText2 = ", " + runoff.ToString("0.00") + " m3 reached the edge of the grid" + where;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitDeposit.RunoffText: returns {runoffText2}");
+        }
+
+        return runoffText2;
     }
 }

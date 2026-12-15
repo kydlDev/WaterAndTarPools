@@ -102,8 +102,7 @@ internal static class PoolRunTests
         // nearby pool after the pour.
         Out("pools whose grid covers the landing point / target-selection decisions (before): " + PoolsAt(land));
         LiquidVolume expectedTarget = TarPool.FindVolume(land, PumpLiquid.Water);
-        float before = expectedTarget == null ? 0f :
-            TarPoolDiagnostics.GridIsValid(expectedTarget) ? TarPits.TotalVolume(expectedTarget) : float.NaN;
+        float before = VolumeBefore(expectedTarget);
         LiquidVolume v;
         string first = TarPoolDebug.DebugPour(land, vol, PumpLiquid.Water, out v);
         Out("first stroke result: " + first);
@@ -178,7 +177,7 @@ internal static class PoolRunTests
         string endVolume = endPour.Valid ? F2(endPour.Total) : "INVALID(" + endPour.InvalidReason + ")";
         string finalVolume = fin != null && fin.Valid
             ? F2(fin.Total)
-            : "INVALID(" + (fin != null ? fin.InvalidReason : "missing snapshot") + ")";
+            : "INVALID(" + InvalidText(fin) + ")";
         string beforeText = float.IsNaN(before) ? "INVALID" : F2(before);
         string kept = endPour.Valid && !float.IsNaN(before)
             ? F2(endPour.Total - before) + " m3 / " + F2((endPour.Total - before) / Mathf.Max(0.01f, r.Poured) * 100f) +
@@ -279,5 +278,48 @@ internal static class PoolRunTests
 
             return describeTarget;
         }
+    }
+
+    private static float VolumeBefore(LiquidVolume expectedTarget)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.VolumeBefore(target present={expectedTarget != null})");
+        }
+
+        if (expectedTarget == null)
+        {
+            var volumeBefore = 0f;
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"PoolRunTests.VolumeBefore: returns {volumeBefore}");
+            }
+
+            return volumeBefore;
+        }
+
+        var volumeBefore2 = TarPoolDiagnostics.GridIsValid(expectedTarget) ? TarPits.TotalVolume(expectedTarget) : float.NaN;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.VolumeBefore: returns {volumeBefore2}");
+        }
+
+        return volumeBefore2;
+    }
+
+    private static string InvalidText(Snap fin)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.InvalidText(snapshot present={fin != null})");
+        }
+
+        var invalidText = fin != null ? fin.InvalidReason : "missing snapshot";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.InvalidText: returns {invalidText}");
+        }
+
+        return invalidText;
     }
 }

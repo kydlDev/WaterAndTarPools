@@ -229,7 +229,6 @@ internal static partial class HeightField
     /// + OverflowRemoved + Unplaced + Numeric. Cell units (multiply by the cell area for m3).
     internal sealed class FillResult
     {
-        private const double Number2 = 2d;
 
         internal int EdgeCell = -1, Passes, RimCrossings, Start = -1;
         internal float Numeric; // float rounding (signed)
@@ -265,7 +264,7 @@ internal static partial class HeightField
     ///     What one flood pass is for: a spill pass after the first basin, outside the rim (film dropped) and the level
     ///     it must not pass.
     /// </summary>
-    internal readonly struct FloodStep
+    internal readonly record struct FloodStep
     {
         private const double Number2 = 2d;
 
@@ -287,7 +286,7 @@ internal static partial class HeightField
         internal float LevelCap { get; }
     }
 
-    internal struct Pass
+    internal record struct Pass
     {
         internal float Added, Thin, Capped, EdgeLeft, Clipped, Numeric, Level;
         internal int Spill, EdgeCell, Region;

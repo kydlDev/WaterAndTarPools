@@ -190,7 +190,7 @@ internal static partial class PoolJump
         if (b == null || now > _liftEnd || left < Number0p05)
         {
             ModLog.Verbose("PoolJump: lift ended (" +
-                           (b == null ? "no body" : now > _liftEnd ? "time" : "height reached") + ") at y " +
+                           LiftEndReason(b, now) + ") at y " +
                            c.transform.position.y.ToString("0.0"));
             _liftEnd = -1f;
             if (RuleLog.IsOn())
@@ -231,5 +231,32 @@ internal static partial class PoolJump
 
             return 1;
         }
+    }
+
+    private static string LiftEndReason(Rigidbody b, float now)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolJump.LiftEndReason(body present={b != null}, now={now})");
+        }
+
+        if (b == null)
+        {
+            var liftEndReason = "no body";
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"PoolJump.LiftEndReason: returns {liftEndReason}");
+            }
+
+            return liftEndReason;
+        }
+
+        var liftEndReason2 = now > _liftEnd ? "time" : "height reached";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolJump.LiftEndReason: returns {liftEndReason2}");
+        }
+
+        return liftEndReason2;
     }
 }

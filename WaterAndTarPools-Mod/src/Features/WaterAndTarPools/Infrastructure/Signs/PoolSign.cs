@@ -465,7 +465,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
 
     // --- brightness (T-59b, user: "adjust the color of the sign to be a bit more brighter")
     // -----------------------------
-    private struct BoardMat
+    private record struct BoardMat
     {
         public Material Mat;
         public Color Orig;

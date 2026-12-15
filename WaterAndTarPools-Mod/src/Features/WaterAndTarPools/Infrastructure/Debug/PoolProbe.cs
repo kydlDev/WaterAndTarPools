@@ -224,7 +224,7 @@ internal static class PoolProbe
             string val = "-";
             try
             {
-                object o = f.IsStatic ? f.GetValue(null) : inst != null ? f.GetValue(inst) : null;
+                object o = FieldValue(f, inst);
                 if (inst == null && !f.IsStatic)
                 {
                     val = "(no instance)";
@@ -272,5 +272,32 @@ internal static class PoolProbe
         }
 
         Out(t.Name + " methods: " + string.Join(", ", names.ToArray()));
+    }
+
+    private static object FieldValue(FieldInfo f, object inst)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolProbe.FieldValue(f={f.Name}, instance present={inst != null})");
+        }
+
+        if (f.IsStatic)
+        {
+            var fieldValue = f.GetValue(null);
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"PoolProbe.FieldValue: returns {fieldValue}");
+            }
+
+            return fieldValue;
+        }
+
+        var fieldValue2 = inst != null ? f.GetValue(inst) : null;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolProbe.FieldValue: returns {fieldValue2}");
+        }
+
+        return fieldValue2;
     }
 }

@@ -3,6 +3,7 @@
 using System.Collections;
 using System.Reflection;
 using BepInEx.Configuration;
+using HarmonyLib;
 using DrainTarPit;
 using KydlCore.Common;
 using WaterAndTarPools.Core;
@@ -31,42 +32,42 @@ internal static class ModSettings
     private const int Number22 = 2;
 
     // [General]
-    internal static ConfigEntry<bool> EnableMod;
-    internal static ConfigEntry<bool> DepositTar;
+    internal static ConfigEntry<bool> EnableMod { get; private set; }
+    internal static ConfigEntry<bool> DepositTar { get; private set; }
 
-    internal static ConfigEntry<bool> DepositWater;
+    internal static ConfigEntry<bool> DepositWater { get; private set; }
 
     // [DebugLog]
-    internal static ConfigEntry<bool> DebugLog;
+    internal static ConfigEntry<bool> DebugLog { get; private set; }
 
     // [Effects]
-    internal static ConfigEntry<bool> EffectsEnable;
-    internal static ConfigEntry<float> EffectsVolume;
-    internal static ConfigEntry<bool> WaterSplashSound;
+    internal static ConfigEntry<bool> EffectsEnable { get; private set; }
+    internal static ConfigEntry<float> EffectsVolume { get; private set; }
+    internal static ConfigEntry<bool> WaterSplashSound { get; private set; }
 
-    internal static ConfigEntry<bool> WaterSlugFlow;
+    internal static ConfigEntry<bool> WaterSlugFlow { get; private set; }
 
     // [Pools]
-    internal static ConfigEntry<bool> PoolsEnable;
-    internal static ConfigEntry<float> MinWaterDepth;
-    internal static ConfigEntry<bool> PoolWalls;
-    internal static ConfigEntry<bool> PoolOverflow;
-    internal static ConfigEntry<bool> PoolRimDisappear;
-    internal static ConfigEntry<bool> PoolRunoff;
-    internal static ConfigEntry<bool> PoolShedFilm;
-    internal static ConfigEntry<bool> PoolFilmEvaporates;
-    internal static ConfigEntry<bool> PoolFishStayIn;
-    internal static ConfigEntry<bool> PoolJumpBoost;
-    internal static ConfigEntry<int> PoolJumpPresses;
-    internal static ConfigEntry<float> PoolJumpHeight;
-    internal static ConfigEntry<float> LiquidCellSize;
-    internal static ConfigEntry<float> WaterFlow;
+    internal static ConfigEntry<bool> PoolsEnable { get; private set; }
+    internal static ConfigEntry<float> MinWaterDepth { get; private set; }
+    internal static ConfigEntry<bool> PoolWalls { get; private set; }
+    internal static ConfigEntry<bool> PoolOverflow { get; private set; }
+    internal static ConfigEntry<bool> PoolRimDisappear { get; private set; }
+    internal static ConfigEntry<bool> PoolRunoff { get; private set; }
+    internal static ConfigEntry<bool> PoolShedFilm { get; private set; }
+    internal static ConfigEntry<bool> PoolFilmEvaporates { get; private set; }
+    internal static ConfigEntry<bool> PoolFishStayIn { get; private set; }
+    internal static ConfigEntry<bool> PoolJumpBoost { get; private set; }
+    internal static ConfigEntry<int> PoolJumpPresses { get; private set; }
+    internal static ConfigEntry<float> PoolJumpHeight { get; private set; }
+    internal static ConfigEntry<float> LiquidCellSize { get; private set; }
+    internal static ConfigEntry<float> WaterFlow { get; private set; }
 
-    internal static ConfigEntry<float> WaterPoolSize;
+    internal static ConfigEntry<float> WaterPoolSize { get; private set; }
 
     // [Visuals]
-    internal static ConfigEntry<bool> VisualsEnable;
-    internal static ConfigEntry<float> WaterDepthLook;
+    internal static ConfigEntry<bool> VisualsEnable { get; private set; }
+    internal static ConfigEntry<float> WaterDepthLook { get; private set; }
 
     // --- fixed values (Tunables)
     // -------------------------------------------------------------------------------------------------
@@ -106,8 +107,7 @@ internal static class ModSettings
 
         // OrphanedEntries is not a public member of every BepInEx 5 build (ConfigTools.DropRemoved reaches it the same
         // way)
-        PropertyInfo orphans = typeof(ConfigFile).GetProperty("OrphanedEntries",
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        PropertyInfo orphans = AccessTools.Property(typeof(ConfigFile), "OrphanedEntries");
         IDictionary dict = orphans != null ? orphans.GetValue(c, null) as IDictionary : null;
         for (int i = 0; dict != null && i + 1 < sectionAndKey.Length; i += Number22)
         {
@@ -139,6 +139,25 @@ internal static class ModSettings
 
     internal static void Bind(ConfigFile c)
     {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"ModSettings.Bind: binding every section of {c.ConfigFilePath}");
+        }
+
+        BindGeneral(c);
+        BindEffects(c);
+        BindPools(c);
+        BindVisuals(c);
+        HookChanges();
+    }
+
+    private static void BindGeneral(ConfigFile c)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"ModSettings.BindGeneral: binding into {c.ConfigFilePath}");
+        }
+
         EnableMod = c.Bind("General", "Enable Mod", Old(c, "General", "Enable mod", "General", "EnableAll"),
             ConfigOrder.First(
                 "Switches the whole mod on / off while playing. Off: pumped liquid only pours out visually, no water " +
@@ -157,6 +176,15 @@ internal static class ModSettings
             "Writes detailed lines about everything this mod does to the BepInEx log (for bug reports). Leave off " +
             "while playing normally.");
 
+    }
+
+    private static void BindEffects(ConfigFile c)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"ModSettings.BindEffects: binding into {c.ConfigFilePath}");
+        }
+
         EffectsEnable = c.Bind("General", "Enable Effects", Old(c, "Effects", "Enable"),
             "Sounds and moving water effects of this mod (the water splash, the water slug in the hoses). Off = " +
             "water pours silently and no slug is shown.");
@@ -169,6 +197,15 @@ internal static class ModSettings
         WaterSlugFlow = c.Bind("Effects", "WaterSlugFlow", true,
             "Show a slug of water travelling through see-through hoses on every pump stroke (its speed is " +
             "DrainTarPit's LiquidFlowSpeed).");
+
+    }
+
+    private static void BindPools(ConfigFile c)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"ModSettings.BindPools: binding into {c.ConfigFilePath}");
+        }
 
         PoolsEnable = c.Bind("General", "Enable Pools", Old(c, "Pools", "Enable"),
             "The pools: pumped liquid is poured into real pools, the pool sign menu, fish that stay in a water pool, " +
@@ -227,6 +264,15 @@ internal static class ModSettings
                 "four times.",
                 new AcceptableValueRange<float>(1f, 64f)));
 
+    }
+
+    private static void BindVisuals(ConfigFile c)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"ModSettings.BindVisuals: binding into {c.ConfigFilePath}");
+        }
+
         VisualsEnable = c.Bind("General", "Enable Visuals", Old(c, "Visuals", "Enable"),
             "How pool water looks: uses the WaterDepthLook below. Off = pool water uses the built-in default look.");
         WaterDepthLook = c.Bind("Visuals", "WaterDepthLook", Number0p15,
@@ -234,6 +280,15 @@ internal static class ModSettings
                 "Game water style only: how deep the water looks (0 = shallow, calm and clear like the shore, 1 = " +
                 "open sea). Applies live.",
                 new AcceptableValueRange<float>(0f, 1f)));
+    }
+
+    private static void HookChanges()
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"ModSettings.HookChanges: hooking the changes of {EnableMod.Value}");
+        }
+
         Sync();
         EnableMod.SettingChanged += (s, e) =>
         {

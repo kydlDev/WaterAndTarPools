@@ -18,7 +18,7 @@ internal static partial class PoolJump
     {
         private const double Number22 = 2d;
 
-        private static void Prefix(Player __instance, bool jump)
+        internal static void Prefix(Player __instance, bool jump)
         {
             if (!jump)
             {
@@ -48,15 +48,15 @@ internal static partial class PoolJump
     [HarmonyPatch(typeof(Character), "UpdateMotion")]
     private static class Patch_UpdateMotion
     {
-        private const double Number2 = 2d;
+        private const double Number2Local = 2d;
 
-        private static void Postfix(Character __instance)
+        internal static void Postfix(Character __instance)
         {
             if (_liftEnd < 0f)
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_UpdateMotion.Postfix:33", Number2,
+                    ModLog.Every("Patch_UpdateMotion.Postfix:33", Number2Local,
                         $"Patch_UpdateMotion.Postfix: returns (line 33) - inputs (__instance={__instance})");
                 }
 

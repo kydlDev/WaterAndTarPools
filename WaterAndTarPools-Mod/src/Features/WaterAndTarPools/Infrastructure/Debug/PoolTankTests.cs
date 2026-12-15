@@ -299,7 +299,7 @@ internal static class PoolTankTests
         Out("tank heights in the pool: centre " + F(st != null && st.Valid ? st.CentreH : float.NaN) + " (want " +
             F(tank.Floor) + "), wall " + F(st != null && st.Valid ? st.RingH : float.NaN) + " (want " + F(tank.Top) +
             "); snapshot " +
-            (st != null && st.Valid ? "valid" : "INVALID " + (st != null ? st.InvalidReason : "missing")) +
+            SnapshotText(st) +
             "; observer=" + TarPoolDiagnostics.DescribeVolume(v));
         if (st == null || !st.Valid || Mathf.Abs(st.CentreH - tank.Floor) >= Number0p01 ||
             Mathf.Abs(st.RingH - tank.Top) >= Number0p01)
@@ -356,7 +356,7 @@ internal static class PoolTankTests
         {
             res.Summary = label + ": FAILED - invalid grid snapshot (after-pour=" +
                           (endPour.Valid ? "valid" : endPour.InvalidReason) + ", final=" +
-                          (fin != null && fin.Valid ? "valid" : fin != null ? fin.InvalidReason : "missing") +
+                          FinalText(fin) +
                           "); observer=" + TarPoolDiagnostics.DescribeVolume(v);
             Out("TANK RESULT " + res.Summary);
             TarPoolDebug.DestroyForTest(v);
@@ -437,5 +437,59 @@ internal static class PoolTankTests
     internal sealed class Result
     {
         internal string Summary = "(no result)";
+    }
+
+    private static string SnapshotText(Snap st)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.SnapshotText(present={st != null})");
+        }
+
+        if (st != null && st.Valid)
+        {
+            var snapshotText = "valid";
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"PoolTankTests.SnapshotText: returns {snapshotText}");
+            }
+
+            return snapshotText;
+        }
+
+        var snapshotText2 = "INVALID " + (st != null ? st.InvalidReason : "missing");
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.SnapshotText: returns {snapshotText2}");
+        }
+
+        return snapshotText2;
+    }
+
+    private static string FinalText(Snap fin)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.FinalText(present={fin != null})");
+        }
+
+        if (fin != null && fin.Valid)
+        {
+            var finalText = "valid";
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"PoolTankTests.FinalText: returns {finalText}");
+            }
+
+            return finalText;
+        }
+
+        var finalText2 = fin != null ? fin.InvalidReason : "missing";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.FinalText: returns {finalText2}");
+        }
+
+        return finalText2;
     }
 }

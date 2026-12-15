@@ -175,10 +175,7 @@ internal static class TarPitLedger
                " + unplaced " + F(unpl) + " + numeric " + F(num) + " | residual " + F(residual) + " (tolerance " +
                F(Tolerance) + ") | measured pool delta " + F(measured) +
                " vs kept " + F(kept) + " (diff " + F(diff) + ") | " + (ok ? "BALANCED" : "UNBALANCED") +
-               " | pool rim " + (r.Pool != null
-                   ? (float.IsInfinity(r.Pool.Rim) ? "closed" : F(r.Pool.Rim)) +
-                     (r.Pool.Enclosed ? " enclosed" : " not-enclosed")
-                   : "?") +
+               " | pool rim " + PoolRimText(r.Pool) +
                ", passes " + r.Passes + ", rim crossings " + r.RimCrossings);
     }
 
@@ -332,7 +329,6 @@ internal static class TarPitLedger
 
     internal sealed class Book
     {
-        private const double Number2 = 2d;
 
         internal readonly List<KeyValuePair<float, string>> Lines = new();
         internal readonly Dictionary<string, double> StageDelta = new(); // sum of (after - before) per checkpoint stage
@@ -345,7 +341,7 @@ internal static class TarPitLedger
     ///     The amounts of one stroke (m3, except Cell2 = the area of one grid cell): what was poured, what ran on, and
     ///     the pool total measured around it.
     /// </summary>
-    internal readonly struct StrokeAmounts
+    internal readonly record struct StrokeAmounts
     {
         private const double Number2 = 2d;
 
@@ -372,5 +368,33 @@ internal static class TarPitLedger
         internal float NextPool { get; }
         internal float EdgeDiscarded { get; }
         internal float Measured { get; }
+    }
+
+    private static string PoolRimText(HeightField.Basin pool)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitLedger.PoolRimText(pool present={pool != null})");
+        }
+
+        if (pool == null)
+        {
+            var poolRimText = "?";
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"TarPitLedger.PoolRimText: returns {poolRimText}");
+            }
+
+            return poolRimText;
+        }
+
+        string rim = float.IsInfinity(pool.Rim) ? "closed" : F(pool.Rim);
+        var poolRimText2 = rim + (pool.Enclosed ? " enclosed" : " not-enclosed");
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitLedger.PoolRimText: returns {poolRimText2}");
+        }
+
+        return poolRimText2;
     }
 }

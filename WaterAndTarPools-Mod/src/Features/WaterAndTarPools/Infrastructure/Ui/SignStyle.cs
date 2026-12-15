@@ -25,19 +25,24 @@ public sealed partial class SignStyle
     private const int Number22 = 2;
     private const float Number50 = 50f;
 
-    public const int Version = 1;
-    public const float MinSize = 0.5f, MaxSize = 12f;
+    internal const int Version = 1;
+    internal const float MinSize = 0.5f;
+    internal const float MaxSize = 12f;
 
-    public readonly SortedDictionary<int, string>
-        Letters = new(); // letter index -> #RRGGBB (letters not listed use Color)
+    // letter index -> #RRGGBB (letters not listed use Color)
+    public SortedDictionary<int, string> Letters { get; } = new();
 
-    public char Align = 'c'; // l / c / r
-    public bool Bold, Italic, Underline, Strike, Upper;
-    public string Color = "#FFFFFF"; // base colour, #RRGGBB
+    public char Align { get; set; } = 'c'; // l / c / r
+    public bool Bold { get; set; }
+    public bool Italic { get; set; }
+    public bool Underline { get; set; }
+    public bool Strike { get; set; }
+    public bool Upper { get; set; }
+    public string Color { get; set; } = "#FFFFFF"; // base colour, #RRGGBB
 
-    public string Font = ""; // "" = the sign's default font; else the name of a font loaded in the game
-    public float Size; // 0 = auto size (fits the board, like the game's sign); else a fixed size
-    public float Spacing; // letter spacing (em / 100), -20 .. 50
+    public string Font { get; set; } = ""; // "" = the sign's default font; else the name of a font loaded in the game
+    public float Size { get; set; } // 0 = auto size (fits the board, like the game's sign); else a fixed size
+    public float Spacing { get; set; } // letter spacing (em / 100), -20 .. 50
 
     public SignStyle Clone()
     {
@@ -129,9 +134,26 @@ public sealed partial class SignStyle
         sb.Append('|').Append(key).Append('=').Append(Uri.EscapeDataString(value ?? ""));
     }
 
+    /// Reads the text form (see the overload with `problems`).
+    public static SignStyle Parse(string text)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.Parse1", Number2, $"SignStyle.Parse(text={text})");
+        }
+
+        var parse = Parse(text, null);
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Verbose($"SignStyle.Parse: returns {parse}");
+        }
+
+        return parse;
+    }
+
     /// Reads the text form. Unknown keys are skipped, bad values keep the default; `problems` lists what was skipped
     /// (for the debug log).
-    public static SignStyle Parse(string text, List<string> problems = null)
+    internal static SignStyle Parse(string text, List<string> problems)
     {
         if (RuleLog.IsOn())
         {
@@ -141,114 +163,138 @@ public sealed partial class SignStyle
         var s = new SignStyle();
         if (string.IsNullOrEmpty(text))
         {
-            SignStyle parse = s;
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("SignStyle.Parse:132", Number2, $"SignStyle.Parse: returns {parse} (line 132)");
-            }
-
-            return parse;
+            RuleLog.Verbose($"SignStyle.Parse: returns the default style {s.Serialize()} - no text");
+            return s;
         }
 
         string[] parts = text.Split('|');
         if (!parts[0].StartsWith("v"))
         {
             problems?.Add("no version tag");
-            {
-                SignStyle parseResult = s;
-                if (RuleLog.IsOn())
-                {
-                    RuleLog.Every("SignStyle.Parse:146", Number2, $"SignStyle.Parse: returns {parseResult} (line 146)");
-                }
-
-                return parseResult;
-            }
+            RuleLog.Verbose($"SignStyle.Parse: returns the default style {s.Serialize()} - no version tag in {parts[0]}");
+            return s;
         }
 
         for (int i = 1; i < parts.Length; i++)
         {
-            int eq = parts[i].IndexOf('=');
-            if (eq <= 0)
-            {
-                problems?.Add("bad part '" + parts[i] + "'");
-                continue;
-            }
-
-            string key = parts[i].Substring(0, eq), val;
-            try
-            {
-                val = Uri.UnescapeDataString(parts[i].Substring(eq + 1));
-            }
-            catch (UriFormatException ex)
-            {
-                problems?.Add("bad escape in '" + key + "'");
-                if (RuleLog.IsOn())
-                {
-                    RuleLog.Verbose($"SignStyle.Parse: bad escape in '{key}': {ex.Message}, the entry is skipped");
-                }
-
-                continue;
-            }
-
-            switch (key)
-            {
-                case "font":
-                    s.Font = val;
-                    break;
-                case "size":
-                    s.Size = Num(val, 0f, problems, key);
-                    break;
-                case "b":
-                    s.Bold = val == "1";
-                    break;
-                case "i":
-                    s.Italic = val == "1";
-                    break;
-                case "u":
-                    s.Underline = val == "1";
-                    break;
-                case "s":
-                    s.Strike = val == "1";
-                    break;
-                case "up":
-                    s.Upper = val == "1";
-                    break;
-                case "al":
-                    s.Align = val == "l" || val == "r" ? val[0] : 'c';
-                    break;
-                case "col":
-                    string hex = Hex(val);
-                    if (hex != null)
-                    {
-                        s.Color = hex;
-                    }
-                    else
-                    {
-                        problems?.Add("bad colour '" + val + "'");
-                    }
-
-                    break;
-                case "sp":
-                    s.Spacing = Num(val, 0f, problems, key);
-                    break;
-                case "lc":
-                    ReadLetters(s, val, problems);
-                    break;
-                default:
-                    problems?.Add("unknown key '" + key + "'");
-                    break;
-            }
+            ReadPart(s, parts[i], problems);
         }
 
         s.Clamp();
-        {
-            SignStyle parseValue = s;
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("SignStyle.Parse:211", Number2, $"SignStyle.Parse: returns {parseValue} (line 211)");
-            }
+        RuleLog.Verbose($"SignStyle.Parse: returns {s.Serialize()} from {parts.Length - 1} part(s)");
+        return s;
+    }
 
-            return parseValue;
+    private static void ReadPart(SignStyle s, string part, List<string> problems)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.ReadPart", Number2, $"SignStyle.ReadPart(part={part})");
+        }
+
+        int eq = part.IndexOf('=');
+        if (eq <= 0)
+        {
+            problems?.Add("bad part '" + part + "'");
+            RuleLog.Verbose($"SignStyle.ReadPart: part '{part}' has no key, it is skipped");
+            return;
+        }
+
+        string key = part.Substring(0, eq);
+        string val;
+        try
+        {
+            val = Uri.UnescapeDataString(part.Substring(eq + 1));
+        }
+        catch (UriFormatException ex)
+        {
+            problems?.Add("bad escape in '" + key + "'");
+            RuleLog.Verbose($"SignStyle.ReadPart: bad escape in '{key}': {ex.Message}, the entry is skipped");
+            return;
+        }
+
+        ApplyKey(s, key, val, problems);
+    }
+
+    private static void ApplyKey(SignStyle s, string key, string val, List<string> problems)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.ApplyKey", Number2, $"SignStyle.ApplyKey(key={key}, val={val})");
+        }
+
+        switch (key)
+        {
+            case "font":
+                s.Font = val;
+                break;
+            case "size":
+                s.Size = Num(val, 0f, problems, key);
+                break;
+            case "al":
+                s.Align = val == "l" || val == "r" ? val[0] : 'c';
+                break;
+            case "col":
+                ApplyColour(s, val, problems);
+                break;
+            case "sp":
+                s.Spacing = Num(val, 0f, problems, key);
+                break;
+            case "lc":
+                ReadLetters(s, val, problems);
+                break;
+            default:
+                ApplyFlag(s, key, val, problems);
+                break;
+        }
+    }
+
+    private static void ApplyFlag(SignStyle s, string key, string val, List<string> problems)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.ApplyFlag", Number2, $"SignStyle.ApplyFlag(key={key}, val={val})");
+        }
+
+        bool on = val == "1";
+        switch (key)
+        {
+            case "b":
+                s.Bold = on;
+                break;
+            case "i":
+                s.Italic = on;
+                break;
+            case "u":
+                s.Underline = on;
+                break;
+            case "s":
+                s.Strike = on;
+                break;
+            case "up":
+                s.Upper = on;
+                break;
+            default:
+                problems?.Add("unknown key '" + key + "'");
+                break;
+        }
+    }
+
+    private static void ApplyColour(SignStyle s, string val, List<string> problems)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.ApplyColour", Number2, $"SignStyle.ApplyColour(val={val})");
+        }
+
+        string hex = Hex(val);
+        if (hex != null)
+        {
+            s.Color = hex;
+        }
+        else
+        {
+            problems?.Add("bad colour '" + val + "'");
         }
     }
 

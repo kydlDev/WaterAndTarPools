@@ -231,7 +231,7 @@ internal static class MeshDump
                     .Append(',').Append(gameY.ToString("0.000", Inv)).Append(',').Append(drawn.ToString("0.000", Inv))
                     .Append(',').Append(dc.ToString("0", Inv)).AppendLine();
                 written++;
-                map.Append(isWall ? '#' : d[i] >= Number0p12 ? '~' : d[i] >= Epsilon0p001 ? '.' : ' ');
+                map.Append(MapChar(isWall, d[i]));
                 delta.Append(Mathf.Clamp(Mathf.RoundToInt(dc), -Number999, Number9992).ToString(Inv).PadLeft(5));
             }
 
@@ -278,5 +278,43 @@ internal static class MeshDump
 
             return gameYValue;
         }
+    }
+
+    private static char MapChar(bool isWall, float depth)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"MeshDump.MapChar(isWall={isWall}, depth={depth})");
+        }
+
+        if (isWall)
+        {
+            var mapChar = '#';
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"MeshDump.MapChar: returns {mapChar}");
+            }
+
+            return mapChar;
+        }
+
+        if (depth >= Number0p12)
+        {
+            var mapChar2 = '~';
+            if (RuleLog.IsOn())
+            {
+                ModLog.Verbose($"MeshDump.MapChar: returns {mapChar2}");
+            }
+
+            return mapChar2;
+        }
+
+        var mapChar3 = depth >= Epsilon0p001 ? '.' : ' ';
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"MeshDump.MapChar: returns {mapChar3}");
+        }
+
+        return mapChar3;
     }
 }

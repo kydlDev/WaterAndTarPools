@@ -14,7 +14,7 @@ internal static class Patch_PoolSignGhost
 {
     private const double Number22 = 2d;
 
-    private static void Postfix(Player __instance)
+    internal static void Postfix(Player __instance)
     {
         if (RuleLog.IsOn())
         {
@@ -31,7 +31,7 @@ internal static class Patch_PoolSignPlace
 {
     private const double Number2 = 2d;
 
-    private static void Prefix(Player __instance, Piece __0)
+    internal static void Prefix(Player __instance, Piece __0)
     {
         if (RuleLog.IsOn())
         {
