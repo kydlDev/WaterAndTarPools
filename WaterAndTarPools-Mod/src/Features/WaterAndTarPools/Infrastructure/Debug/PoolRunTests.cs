@@ -92,117 +92,228 @@ internal static class PoolRunTests
             yield break;
         }
 
-        Vector3 p = Player.m_localPlayer.transform.position;
-        float vol = DrainTarPit.ModSettings.VolumePerStroke.Value;
-        Out("=== POUR " + strokes + " strokes of " + F2(vol) + " m3 every " + F2(interval) + " s at the crosshair " +
-            land.ToString("0.00") + " (the real deposit path), then " + F2(PoolHoldAfterPour) + " s of watching");
+        PourRun run = StartPour(land, strokes, interval);
+        yield return null;
+        if (run.V == null)
+        {
+            Say("ptest pour: no valid receiving pool after the first stroke; result=" + run.First);
+            yield break;
+        }
+
+        BeginObserving(run);
+        while (run.Done < strokes && !Cancel)
+        {
+            ObservePour(run);
+            if (Time.time >= run.Next && !PourStroke(run))
+            {
+                break;
+            }
+
+            yield return new WaitForSeconds(SampleSeconds);
+        }
+
+        Snap endPour = Sample(run.R);
+        float tPourEnd = Time.time;
+        while (Time.time < tPourEnd + PoolHoldAfterPour && !Cancel)
+        {
+            Sample(run.R);
+            yield return new WaitForSeconds(SampleSeconds);
+        }
+
+        PourReport(run, endPour);
+    }
+
+    /// The state of one pour test.
+    private sealed class PourRun
+    {
+        internal Vector3 Land;
+        internal float Vol, Interval, Before, RequestedTotal, Next, LedgerFrom;
+        internal float LevelStart = float.NaN;
+        internal LiquidVolume V;
+        internal Obs R;
+        internal int Done;
+        internal bool TargetChanged;
+        internal string First;
+    }
+
+    /// Writes the test header and pours the first stroke; `V` = the receiving pool (null when there is none).
+    private static PourRun StartPour(Vector3 land, int strokes, float interval)
+    {
+        var run = new PourRun { Land = land, Interval = interval, Vol = DrainTarPit.ModSettings.VolumePerStroke.Value };
+        Out("=== POUR " + strokes + " strokes of " + F2(run.Vol) + " m3 every " + F2(interval) +
+            " s at the crosshair " + land.ToString("0.00") + " (the real deposit path), then " +
+            F2(PoolHoldAfterPour) + " s of watching");
         Out(EnvLine(land));
         Out(ConfigLine());
         // Record all overlapping pools, then observe the exact instance returned by DebugPour. Do not re-select a
         // nearby pool after the pour.
         Out("pools whose grid covers the landing point / target-selection decisions (before): " + PoolsAt(land));
         LiquidVolume expectedTarget = TarPool.FindVolume(land, PumpLiquid.Water);
-        float before = VolumeBefore(expectedTarget);
+        run.Before = VolumeBefore(expectedTarget);
         LiquidVolume v;
-        string first = TarPoolDebug.DebugPour(land, vol, PumpLiquid.Water, out v);
-        Out("first stroke result: " + first);
+        run.First = TarPoolDebug.DebugPour(land, run.Vol, PumpLiquid.Water, out v);
+        run.V = v;
+        Out("first stroke result: " + run.First);
         Out("first stroke receiver: " + TarPoolDiagnostics.DescribeVolume(v));
-        bool initialTargetMismatch = expectedTarget != null && expectedTarget != v;
-        if (initialTargetMismatch)
+        run.TargetChanged = expectedTarget != null && expectedTarget != v;
+        if (run.TargetChanged)
         {
-            before = float.NaN;
+            run.Before = float.NaN;
             Out("ERROR: pre-selection was " + TarPoolDiagnostics.DescribeVolume(expectedTarget) +
                 "; actual first-stroke receiver was " + TarPoolDiagnostics.DescribeVolume(v) +
                 "; baseline invalidated");
         }
 
-        yield return null;
-        if (v == null)
+        if (RuleLog.IsOn())
         {
-            Say("ptest pour: no valid receiving pool after the first stroke; result=" + first);
-            yield break;
+            ModLog.Verbose($"PoolRunTests.StartPour: receiver={v}, changed={run.TargetChanged}, before={run.Before}");
         }
 
-        var r = new Obs { Label = "P", V = v, T0 = Time.time, Poured = vol, HasLand = true, Land = land };
-        float ledgerFrom = Time.time - 5f;
-        Out("observer pinned to receiver: " + TarPoolDiagnostics.DescribeVolume(v) + "; volume before=" +
-            (float.IsNaN(before) ? "INVALID (grid not ready)" : F2(before)) + " m3");
-        float next = Time.time + interval;
-        int done = 1;
-        float requestedTotal = vol;
-        bool targetChanged = initialTargetMismatch;
-        float levelStart = float.NaN;
-        while (done < strokes && !Cancel)
+        return run;
+    }
+
+    private static void BeginObserving(PourRun run)
+    {
+        run.R = new Obs { Label = "P", V = run.V, T0 = Time.time, Poured = run.Vol, HasLand = true, Land = run.Land };
+        run.LedgerFrom = Time.time - 5f;
+        Out("observer pinned to receiver: " + TarPoolDiagnostics.DescribeVolume(run.V) + "; volume before=" +
+            (float.IsNaN(run.Before) ? "INVALID (grid not ready)" : F2(run.Before)) + " m3");
+        run.Next = Time.time + run.Interval;
+        run.Done = 1;
+        run.RequestedTotal = run.Vol;
+        if (RuleLog.IsOn())
         {
-            Snap s = Sample(r);
-            if (s.Valid && float.IsNaN(levelStart) && s.Wet > 0)
-            {
-                levelStart = s.Level;
-            }
+            ModLog.Verbose($"PoolRunTests.BeginObserving: receiver={run.V}, next={run.Next}");
+        }
+    }
 
-            if (Time.time >= next)
-            {
-                LiquidVolume strokeTarget;
-                string strokeResult = TarPoolDebug.DebugPour(land, vol, PumpLiquid.Water, out strokeTarget);
-                requestedTotal += vol;
-                Out("stroke " + (done + 1) + " result: " + strokeResult + "; receiver=" +
-                    TarPoolDiagnostics.DescribeVolume(strokeTarget));
-                if (strokeTarget != v)
-                {
-                    targetChanged = true;
-                    Out("ERROR: pour receiver changed from observed " + TarPoolDiagnostics.DescribeVolume(v) + " to " +
-                        TarPoolDiagnostics.DescribeVolume(strokeTarget) +
-                        "; stopping additional strokes so volumes cannot be misattributed");
-                    break;
-                }
-
-                r.Poured += vol;
-                done++;
-                next = Time.time + interval;
-            }
-
-            yield return new WaitForSeconds(SampleSeconds);
+    private static void ObservePour(PourRun run)
+    {
+        Snap s = Sample(run.R);
+        if (s.Valid && float.IsNaN(run.LevelStart) && s.Wet > 0)
+        {
+            run.LevelStart = s.Level;
         }
 
-        Snap endPour = Sample(r);
-        float tPourEnd = Time.time;
-        while (Time.time < tPourEnd + PoolHoldAfterPour && !Cancel)
+        if (RuleLog.IsOn())
         {
-            Sample(r);
-            yield return new WaitForSeconds(SampleSeconds);
+            ModLog.Verbose($"PoolRunTests.ObservePour: valid={s.Valid}, wet={s.Wet}, levelStart={run.LevelStart}");
+        }
+    }
+
+    /// One more stroke at the same spot. False = the receiver changed (no more strokes: volumes cannot be attributed).
+    private static bool PourStroke(PourRun run)
+    {
+        LiquidVolume strokeTarget;
+        string strokeResult = TarPoolDebug.DebugPour(run.Land, run.Vol, PumpLiquid.Water, out strokeTarget);
+        run.RequestedTotal += run.Vol;
+        Out("stroke " + (run.Done + 1) + " result: " + strokeResult + "; receiver=" +
+            TarPoolDiagnostics.DescribeVolume(strokeTarget));
+        bool same = strokeTarget == run.V;
+        if (same)
+        {
+            run.R.Poured += run.Vol;
+            run.Done++;
+            run.Next = Time.time + run.Interval;
+        }
+        else
+        {
+            run.TargetChanged = true;
+            Out("ERROR: pour receiver changed from observed " + TarPoolDiagnostics.DescribeVolume(run.V) + " to " +
+                TarPoolDiagnostics.DescribeVolume(strokeTarget) +
+                "; stopping additional strokes so volumes cannot be misattributed");
         }
 
-        Snap fin = r.Last;
-        float area = endPour.Valid ? endPour.Region * v.m_scale * v.m_scale : 0f;
-        string endVolume = endPour.Valid ? F2(endPour.Total) : "INVALID(" + endPour.InvalidReason + ")";
-        string finalVolume = fin != null && fin.Valid
-            ? F2(fin.Total)
-            : "INVALID(" + InvalidText(fin) + ")";
-        string beforeText = float.IsNaN(before) ? "INVALID" : F2(before);
-        string kept = endPour.Valid && !float.IsNaN(before)
-            ? F2(endPour.Total - before) + " m3 / " + F2((endPour.Total - before) / Mathf.Max(0.01f, r.Poured) * 100f) +
-              " %"
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.PourStroke: returns {same} (done={run.Done}, result={strokeResult})");
+        }
+
+        return same;
+    }
+
+    private static string Kept(Snap endPour, PourRun run)
+    {
+        bool known = endPour.Valid && !float.IsNaN(run.Before);
+        float gained = endPour.Total - run.Before;
+        string kept = known
+            ? F2(gained) + " m3 / " + F2(gained / Mathf.Max(0.01f, run.R.Poured) * 100f) + " %"
             : "not calculable";
-        Say("POUR " + (targetChanged ? "INVALID (receiver changed)" : "done") + ": requested overall " +
-            F2(requestedTotal) + " m3; " + F2(r.Poured) + " m3 requested in " + done +
-            " stroke(s) whose receiver matched the observed pool; receiver " + TarPoolDiagnostics.DescribeVolume(v) +
-            "; pool total " + beforeText + " -> " + endVolume + " right after the last observed stroke (retained " +
-            kept + "), " + finalVolume + " after " + F2(PoolHoldAfterPour) + " s more; level " +
-            (float.IsNaN(levelStart) ? "n/a" : F(levelStart)) + " -> " + (endPour.Valid ? F(endPour.Level) : "n/a") +
-            " -> " + (fin != null && fin.Valid ? F(fin.Level) : "n/a") +
-            " (max " + (r.MaxLevel <= float.MinValue ? "n/a" : F(r.MaxLevel)) + "), basin " +
-            (endPour.Valid ? endPour.Region.ToString(Inv) : "n/a") + " cells = " + (endPour.Valid ? F2(area) : "n/a") +
-            " m2, spill level " + (endPour.Valid ? F(endPour.Spill4) : "n/a") +
-            "; " + r.Reloads + " reload(s), " + r.Saves + " save(s), " + r.Drops + " drop(s), " + r.InvalidSnapshots +
-            " invalid snapshot(s)");
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.Kept: returns {kept} (known={known})");
+        }
+
+        return kept;
+    }
+
+    private static string NaOr(bool valid, float value)
+    {
+        string text = valid ? F(value) : "n/a";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.NaOr: returns {text} (valid={valid}, value={value})");
+        }
+
+        return text;
+    }
+
+    /// "level a -> b -> c (max m)": the water level at the pour's start, end and the final sample.
+    private static string LevelsText(PourRun run, Snap endPour, Snap fin)
+    {
+        bool finOk = fin != null && fin.Valid;
+        string text = NaOr(!float.IsNaN(run.LevelStart), run.LevelStart) + " -> " + NaOr(endPour.Valid, endPour.Level) +
+                      " -> " + NaOr(finOk, finOk ? fin.Level : 0f) + " (max " +
+                      NaOr(run.R.MaxLevel > float.MinValue, run.R.MaxLevel) + ")";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.LevelsText: returns {text}");
+        }
+
+        return text;
+    }
+
+    private static string BasinText(PourRun run, Snap endPour)
+    {
+        float area = endPour.Valid ? endPour.Region * run.V.m_scale * run.V.m_scale : 0f;
+        string text = (endPour.Valid ? endPour.Region.ToString(Inv) : "n/a") + " cells = " +
+                      (endPour.Valid ? F2(area) : "n/a") + " m2, spill level " + NaOr(endPour.Valid, endPour.Spill4);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.BasinText: returns {text}");
+        }
+
+        return text;
+    }
+
+    private static void PourReport(PourRun run, Snap endPour)
+    {
+        Snap fin = run.R.Last;
+        string endVolume = endPour.Valid ? F2(endPour.Total) : "INVALID(" + endPour.InvalidReason + ")";
+        string finalVolume = fin != null && fin.Valid ? F2(fin.Total) : "INVALID(" + InvalidText(fin) + ")";
+        string beforeText = float.IsNaN(run.Before) ? "INVALID" : F2(run.Before);
+        Say("POUR " + (run.TargetChanged ? "INVALID (receiver changed)" : "done") + ": requested overall " +
+            F2(run.RequestedTotal) + " m3; " + F2(run.R.Poured) + " m3 requested in " + run.Done +
+            " stroke(s) whose receiver matched the observed pool; receiver " +
+            TarPoolDiagnostics.DescribeVolume(run.V) + "; pool total " + beforeText + " -> " + endVolume +
+            " right after the last observed stroke (retained " + Kept(endPour, run) + "), " + finalVolume + " after " +
+            F2(PoolHoldAfterPour) + " s more; level " + LevelsText(run, endPour, fin) + ", basin " +
+            BasinText(run, endPour) + "; " + run.R.Reloads + " reload(s), " + run.R.Saves + " save(s), " +
+            run.R.Drops + " drop(s), " + run.R.InvalidSnapshots + " invalid snapshot(s)");
         Out("pools whose grid covers the landing point / target-selection decisions (after " + F2(PoolHoldAfterPour) +
-            " s): " + PoolsAt(land));
-        if (v == null)
+            " s): " + PoolsAt(run.Land));
+        if (run.V == null)
         {
             Out("mod budget unavailable: observed pool was destroyed during the test");
-            yield break;
         }
+        else
+        {
+            PourBudget(run.V, run.LedgerFrom);
+        }
+    }
 
+    private static void PourBudget(LiquidVolume v, float ledgerFrom)
+    {
         TarPitStats.Budget bud = TarPitStats.BudgetOf(v);
         Out("mod budget of the measured pool: poured " + F2(bud.Poured) + " stayed " + F2(bud.Stayed) + " edge " +
             F2(bud.Edge) + " thin " + F2(bud.Thin) + " lost " + F2(bud.Lost) + " shedEdge " + F2(bud.ShedEdge) +
@@ -218,6 +329,12 @@ internal static class PoolRunTests
         }
 
         Out("LEDGER SUMMARY " + TarPitLedger.Summary(v));
+    
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.PourBudget: pool={v}, ledgerFrom={ledgerFrom}");
+        }
     }
 
     /// Reports each loaded water-volume candidate, whether its grid actually covers the landing point, whether it
@@ -298,7 +415,9 @@ internal static class PoolRunTests
             return volumeBefore;
         }
 
-        var volumeBefore2 = TarPoolDiagnostics.GridIsValid(expectedTarget) ? TarPits.TotalVolume(expectedTarget) : float.NaN;
+        var volumeBefore2 = TarPoolDiagnostics.GridIsValid(expectedTarget)
+            ? TarPits.TotalVolume(expectedTarget)
+            : float.NaN;
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolRunTests.VolumeBefore: returns {volumeBefore2}");
