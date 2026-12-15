@@ -17,7 +17,7 @@ namespace WaterAndTarPools.Drain;
 ///     Depositing pumped liquid into a volume: the RPC to the owner and DepositLocal, which raises the liquid in the
 ///     basin around the landing point (queued until the ground heights are known).
 /// </summary>
-internal static class TarPitDeposit
+internal static partial class TarPitDeposit
 {
     private const float Number1p01 = 1.01f;
 
@@ -193,7 +193,7 @@ internal static class TarPitDeposit
     private static string InputRefusal(float volume, int hop, Vector3 at)
     {
         string reason = null;
-        if (float.IsNaN(volume) || float.IsInfinity(volume) || volume <= 0f)
+        if (!IsUsableVolume(volume))
         {
             reason = "bad volume " + volume;
         }
@@ -201,7 +201,7 @@ internal static class TarPitDeposit
         {
             reason = "hop out of range";
         }
-        else if (float.IsNaN(at.x) || float.IsNaN(at.y) || float.IsNaN(at.z))
+        else if (HasNaN(at))
         {
             reason = "landing point is NaN";
         }
@@ -435,24 +435,12 @@ internal static class TarPitDeposit
         }
 
         List<Dep> q;
-        if (PendingDeposits.Count == 0 || !PendingDeposits.TryGetValue(v, out q) || !HeightsReady(v))
+        if (!CanFlush(v, out q))
         {
             if (RuleLog.IsOn())
             {
                 ModLog.Every("Dep.FlushDeposits:148", Number2,
                     $"Dep.FlushDeposits: returns (line 148) - inputs (v={v})");
-            }
-
-            return;
-        }
-
-        ZNetView nv = Nview(v);
-        if (nv == null || !nv.IsValid() || !nv.IsOwner())
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("Dep.FlushDeposits:150", Number2,
-                    $"Dep.FlushDeposits: returns (line 150) - inputs (v={v})");
             }
 
             return;
