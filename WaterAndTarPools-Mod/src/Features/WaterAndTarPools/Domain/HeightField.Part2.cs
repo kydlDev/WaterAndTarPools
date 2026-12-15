@@ -36,169 +36,34 @@ internal static partial class HeightField
         }
 
         float buried = o.Buried, maxDepth = o.MaxDepth;
-        bool overflow = o.Overflow, isSpill = step.IsSpill, dropThin = step.DropThin;
+        bool isSpill = step.IsSpill, dropThin = step.DropThin;
         float levelCap = step.LevelCap;
         var p = new Pass { Spill = -1, EdgeCell = -1 };
         int stride = w + 1, n = stride * stride;
         int cur = Descend(d, h, w, start, buried);
-        bool[] inRegion = new bool[n];
-        bool[] inFrontier = new bool[n];
-        var region = new List<int> { cur };
-        inRegion[cur] = true;
-        var frontier = new List<int>();
-        int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
-        Action<int> addNeighbours = c =>
+        var st = new FloodState(d, h, w, buried, new bool[n], new bool[n]) { Rem = remaining };
+        st.Region.Add(cur);
+        st.InRegion[cur] = true;
+        AddNeighbours(st, cur);
+        st.Level = h[cur] + d[cur];
+        while (st.Rem > Epsilon7 && (st.Frontier.Count > 0 || st.EdgeF >= 0))
         {
-            int cx = c % stride, cy = c / stride;
-            for (int k = 0; k < 4; k++)
+            if (!FloodStepOnce(st, ref p, levelCap, o.Overflow))
             {
-                // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
-                // visits the same cells in another order
-                int x = cx + ox[k], y = cy + oy[k];
-                if (x < 0 || y < 0 || x > w || y > w)
-                {
-                    continue;
-                }
-
-                int i = y * stride + x;
-                if (inRegion[i] || inFrontier[i] || h[i] <= buried)
-                {
-                    continue;
-                }
-
-                inFrontier[i] = true;
-                frontier.Add(i);
-            }
-        };
-        addNeighbours(cur);
-        float level = h[cur] + d[cur], rem = remaining;
-        bool edge = false, capped = false;
-        int edgeF = -1;
-        float edgeFs = float.MaxValue;
-        int partial = -1;
-        float partialAmt = 0f;
-        while (rem > Epsilon7 && (frontier.Count > 0 || edgeF >= 0))
-        {
-            float cap = edgeF >= 0 ? edgeFs + MinSpillDepth : float.MaxValue;
-            int fk = -1;
-            float fs = float.MaxValue;
-            for (int k = 0; k < frontier.Count; k++)
-            {
-                int f0 = frontier[k];
-                float s = h[f0] + d[f0];
-                if (s < fs)
-                {
-                    fs = s;
-                    fk = k;
-                }
-            }
-
-            float target = Math.Min(Math.Min(fs, cap), levelCap);
-            float need = region.Count * Math.Max(0f, target - level);
-            if (rem < need)
-            {
-                level += rem / region.Count;
-                rem = 0f;
                 break;
             }
-
-            rem -= need;
-            level = Math.Max(level, target);
-            if (levelCap <= fs && levelCap <= cap)
-            {
-                capped = true;
-                break;
-            }
-
-            if (cap <= fs)
-            {
-                edge = true;
-                break;
-            }
-
-            int f = frontier[fk];
-            frontier[fk] = frontier[frontier.Count - 1];
-            frontier.RemoveAt(frontier.Count - 1);
-            int fx = f % stride, fy = f / stride;
-            if (IsBorder(fx, fy, w))
-            {
-                if (fs < edgeFs)
-                {
-                    edgeFs = fs;
-                    edgeF = f;
-                }
-
-                continue;
-            }
-
-            float join = Math.Max(0f, level - fs);
-            if (overflow && join > SpillJoin)
-            {
-                p.Spill = f;
-                break;
-            }
-
-            if (join > rem)
-            {
-                partial = f;
-                partialAmt = rem;
-                rem = 0f;
-                break;
-            }
-
-            rem -= join;
-            region.Add(f);
-            inRegion[f] = true;
-            addNeighbours(f);
         }
 
-        if (edge)
-        {
-            if (edgeF >= 0 && rem > Epsilon7)
-            {
-                p.EdgeCell = edgeF;
-                p.EdgeLeft = rem;
-            }
-
-            rem = 0f;
-        }
-        else if (capped)
-        {
-            p.Capped = rem;
-            rem = 0f;
-        }
-        else if (rem > Epsilon7 && p.Spill < 0)
-        {
-            // closed basin (nothing left on the frontier, no way out): the level just rises - unless it is capped at
-            // the rim
-            float up = rem / region.Count;
-            if (level + up > levelCap)
-            {
-                float fit = Math.Max(0f, levelCap - level) * region.Count;
-                p.Capped = rem - fit;
-                level = levelCap;
-            }
-            else
-            {
-                level += up;
-            }
-
-            rem = 0f;
-        }
-        else
-        {
-            // nothing else to do for this case
-        }
-
-        p.Level = level;
-        p.Region = region.Count;
+        SettleEnd(st, ref p, levelCap);
+        p.Level = st.Level;
+        p.Region = st.Region.Count;
         // A thin film outside the rim is not tracked (W-3) - but only a film that comes to REST here. Liquid that is
         // still on its way (it reached the grid border or spills on over a further lip) is a stream, however thin it
         // lies where it starts: it goes on to the edge (next pool / runoff) or the next basin. Before 2026-10-20 the
         // whole rest of a stroke was dropped here as soon as the first cell outside the rim was thin (in game: 100 of
         // 100 m3 'ran over the rim (thin, not tracked)' at a full pool on a slope).
-        bool thinSpill = isSpill && dropThin && !edge;
-        if (thinSpill && p.Spill < 0 && level - h[cur] < MinSpillDepth)
+        bool thinSpill = isSpill && dropThin && !st.Edge;
+        if (thinSpill && p.Spill < 0 && st.Level - h[cur] < MinSpillDepth)
         {
             // Nothing else of this pass counts, so nothing is counted twice.
             p.Thin = remaining;
@@ -207,52 +72,270 @@ internal static partial class HeightField
             p.Capped = 0f;
             p.Spill = -1;
             remaining = 0f;
-            {
-                Pass floodPass = p;
-                if (RuleLog.IsOn())
-                {
-                    RuleLog.Every("Pass.FloodPass:548", Number22, $"Pass.FloodPass: returns {floodPass} (line 548)");
-                }
+        }
+        else
+        {
+            WriteDepths(st, ref p, remaining, maxDepth);
+            remaining = st.Rem;
+        }
 
-                return floodPass;
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("Pass.FloodPass:done", Number22, $"Pass.FloodPass: returns {p} (remaining={remaining})");
+        }
+
+        return p;
+    }
+
+    /// The working state of one flood pass: the region of cells under the level and the frontier around it.
+    private sealed class FloodState
+    {
+        internal readonly IList<float> D, H;
+        internal readonly int W, Stride;
+        internal readonly float Buried;
+        internal readonly bool[] InRegion, InFrontier;
+        internal readonly List<int> Region = new(), Frontier = new();
+        internal float Level, Rem, EdgeFs = float.MaxValue, PartialAmt;
+        internal int EdgeF = -1, Partial = -1;
+        internal bool Edge, Capped;
+
+        internal FloodState(IList<float> d, IList<float> h, int w, float buried, bool[] inRegion, bool[] inFrontier)
+        {
+            D = d;
+            H = h;
+            W = w;
+            Stride = w + 1;
+            Buried = buried;
+            InRegion = inRegion;
+            InFrontier = inFrontier;
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("FloodState.FloodState", Number22, $"FloodState.FloodState(w={w}, buried={buried})");
+            }
+        }
+    }
+
+    private static readonly int[] FloodOx = { 1, -1, 0, 0 }, FloodOy = { 0, 0, 1, -1 };
+
+    private static void AddNeighbours(FloodState st, int c)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.AddNeighbours", Number22, $"HeightField.AddNeighbours(c={c})");
+        }
+
+        int cx = c % st.Stride, cy = c / st.Stride;
+        for (int k = 0; k < 4; k++)
+        {
+            // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
+            // visits the same cells in another order
+            int x = cx + FloodOx[k], y = cy + FloodOy[k];
+            int i = y * st.Stride + x;
+            if (InGrid(x, y, st.W) && !st.InRegion[i] && !st.InFrontier[i] && st.H[i] > st.Buried)
+            {
+                st.InFrontier[i] = true;
+                st.Frontier.Add(i);
+            }
+        }
+    }
+
+    /// Index (in the frontier list) of the cell with the lowest surface, and that surface.
+    private static int LowestFrontier(FloodState st, out float surface)
+    {
+        int fk = -1;
+        float fs = float.MaxValue;
+        for (int k = 0; k < st.Frontier.Count; k++)
+        {
+            int f0 = st.Frontier[k];
+            float s = st.H[f0] + st.D[f0];
+            if (s < fs)
+            {
+                fs = s;
+                fk = k;
             }
         }
 
-        float consumed = remaining - rem, added = 0f, clipped = 0f;
-        foreach (int i in region)
+        surface = fs;
+        if (RuleLog.IsOn())
         {
-            float want = level - h[i], nd = Math.Min(want, maxDepth * 2f);
-            if (want > nd && want > d[i])
-            {
-                clipped += want - Math.Max(nd, d[i]);
-            }
+            RuleLog.Every("HeightField.LowestFrontier", Number22,
+                $"HeightField.LowestFrontier: returns {fk} (surface={fs}, frontier={st.Frontier.Count})");
+        }
 
-            if (nd > d[i])
+        return fk;
+    }
+
+    /// One step of the priority flood: raises the level to the lowest frontier cell and takes that cell in. false =
+    /// this pass is over (liquid used up, level cap or grid edge reached, spill over a lip, partial cell).
+    private static bool FloodStepOnce(FloodState st, ref Pass p, float levelCap, bool overflow)
+    {
+        float cap = st.EdgeF >= 0 ? st.EdgeFs + MinSpillDepth : float.MaxValue;
+        int fk = LowestFrontier(st, out float fs);
+        float target = Math.Min(Math.Min(fs, cap), levelCap);
+        float need = st.Region.Count * Math.Max(0f, target - st.Level);
+        bool go = false;
+        if (st.Rem < need)
+        {
+            st.Level += st.Rem / st.Region.Count;
+            st.Rem = 0f;
+        }
+        else
+        {
+            st.Rem -= need;
+            st.Level = Math.Max(st.Level, target);
+            if (levelCap <= fs && levelCap <= cap)
             {
-                added += nd - d[i];
-                d[i] = nd;
+                st.Capped = true;
+            }
+            else if (cap <= fs)
+            {
+                st.Edge = true;
+            }
+            else
+            {
+                go = TakeFrontierCell(st, ref p, fk, fs, overflow);
             }
         }
 
-        if (partial >= 0 && partialAmt > 0f)
+        if (RuleLog.IsOn())
         {
-            d[partial] += partialAmt;
-            added += partialAmt;
+            RuleLog.Every("HeightField.FloodStepOnce", Number22,
+                $"HeightField.FloodStepOnce: returns {go} (level={st.Level}, rem={st.Rem}, need={need}, cap={cap})");
+        }
+
+        return go;
+    }
+
+    /// Takes the lowest frontier cell into the region (or notes it as the border / a lip / the partial cell).
+    private static bool TakeFrontierCell(FloodState st, ref Pass p, int fk, float fs, bool overflow)
+    {
+        int f = st.Frontier[fk];
+        st.Frontier[fk] = st.Frontier[st.Frontier.Count - 1];
+        st.Frontier.RemoveAt(st.Frontier.Count - 1);
+        bool go = true;
+        if (IsBorder(f % st.Stride, f / st.Stride, st.W))
+        {
+            if (fs < st.EdgeFs)
+            {
+                st.EdgeFs = fs;
+                st.EdgeF = f;
+            }
+        }
+        else
+        {
+            float join = Math.Max(0f, st.Level - fs);
+            if (overflow && join > SpillJoin)
+            {
+                p.Spill = f;
+                go = false;
+            }
+            else if (join > st.Rem)
+            {
+                st.Partial = f;
+                st.PartialAmt = st.Rem;
+                st.Rem = 0f;
+                go = false;
+            }
+            else
+            {
+                st.Rem -= join;
+                st.Region.Add(f);
+                st.InRegion[f] = true;
+                AddNeighbours(st, f);
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.TakeFrontierCell", Number22,
+                $"HeightField.TakeFrontierCell: returns {go} (cell={f}, surface={fs}, spill={p.Spill})");
+        }
+
+        return go;
+    }
+
+    /// What is left when the loop ends: the grid edge, the level cap, or a closed basin whose level just rises.
+    private static void SettleEnd(FloodState st, ref Pass p, float levelCap)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.SettleEnd", Number22,
+                $"HeightField.SettleEnd(edge={st.Edge}, capped={st.Capped}, rem={st.Rem}, levelCap={levelCap})");
+        }
+
+        if (st.Edge)
+        {
+            if (st.EdgeF >= 0 && st.Rem > Epsilon7)
+            {
+                p.EdgeCell = st.EdgeF;
+                p.EdgeLeft = st.Rem;
+            }
+
+            st.Rem = 0f;
+        }
+        else if (st.Capped)
+        {
+            p.Capped = st.Rem;
+            st.Rem = 0f;
+        }
+        else if (st.Rem > Epsilon7 && p.Spill < 0)
+        {
+            // closed basin (nothing left on the frontier, no way out): the level just rises - unless it is capped at
+            // the rim
+            float up = st.Rem / st.Region.Count;
+            if (st.Level + up > levelCap)
+            {
+                float fit = Math.Max(0f, levelCap - st.Level) * st.Region.Count;
+                p.Capped = st.Rem - fit;
+                st.Level = levelCap;
+            }
+            else
+            {
+                st.Level += up;
+            }
+
+            st.Rem = 0f;
+        }
+        else
+        {
+            // nothing else to do for this case
+        }
+    }
+
+    /// Writes the new depths of the region (clipped at twice the maximum depth) and the partial cell.
+    private static void WriteDepths(FloodState st, ref Pass p, float remaining, float maxDepth)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.WriteDepths", Number22,
+                $"HeightField.WriteDepths(region={st.Region.Count}, level={st.Level}, remaining={remaining})");
+        }
+
+        float consumed = remaining - st.Rem, added = 0f, clipped = 0f;
+        foreach (int i in st.Region)
+        {
+            float want = st.Level - st.H[i], nd = Math.Min(want, maxDepth * 2f);
+            if (want > nd && want > st.D[i])
+            {
+                clipped += want - Math.Max(nd, st.D[i]);
+            }
+
+            if (nd > st.D[i])
+            {
+                added += nd - st.D[i];
+                st.D[i] = nd;
+            }
+        }
+
+        if (st.Partial >= 0 && st.PartialAmt > 0f)
+        {
+            st.D[st.Partial] += st.PartialAmt;
+            added += st.PartialAmt;
         }
 
         p.Added = added;
         p.Clipped = clipped;
         p.Numeric = consumed - p.EdgeLeft - p.Capped - added - clipped;
-        remaining = rem;
-        {
-            Pass floodPassResult = p;
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("Pass.FloodPass:585", Number22, $"Pass.FloodPass: returns {floodPassResult} (line 585)");
-            }
-
-            return floodPassResult;
-        }
     }
 
     /// Raises the cells under built pieces (and trees / rocks / bushes: every object is just height, W-4) into the
