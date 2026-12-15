@@ -59,22 +59,35 @@ internal static class PoolRunTests
             yield break;
         }
 
+        Say(WatchText(r, first, v));
+    }
+
+    private static string WatchText(Obs r, Snap first, LiquidVolume v)
+    {
         Snap last = r.Last;
+        string text;
         if (first == null || last == null || !last.Valid)
         {
-            Say("WATCH INVALID: no valid baseline or the final snapshot has an invalid grid; first=" +
-                (first != null ? "valid" : "no valid sample") + ", last=" +
-                (last != null ? last.InvalidReason : "missing") + "; invalid samples=" + r.InvalidSnapshots + ". See " +
-                Path.Combine(OutDir(), ReportFile));
+            text = "WATCH INVALID: no valid baseline or the final snapshot has an invalid grid; first=" +
+                   (first != null ? "valid" : "no valid sample") + ", last=" +
+                   (last != null ? last.InvalidReason : "missing") + "; invalid samples=" + r.InvalidSnapshots +
+                   ". See " + Path.Combine(OutDir(), ReportFile);
         }
         else
         {
-            Say("WATCH done: pool " + TarPoolDiagnostics.DescribeVolume(v) + "; total " + F2(first.Total) + " -> " +
+            text = "WATCH done: pool " + TarPoolDiagnostics.DescribeVolume(v) + "; total " + F2(first.Total) + " -> " +
                 F2(last.Total) + " m3, level " + F(first.Level) + " -> " + F(last.Level) + ", " + r.Reloads +
                 " reload(s) of the game revision, " +
                 r.Saves + " save(s), " + r.Drops + " drop(s) without a pour, " + r.InvalidSnapshots +
-                " invalid snapshot(s). Details: " + Path.Combine(OutDir(), ReportFile));
+                " invalid snapshot(s). Details: " + Path.Combine(OutDir(), ReportFile);
         }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolRunTests.WatchText: returns {text}");
+        }
+
+        return text;
     }
 
     // --- pour into a real pool --------------------------------------------------------------------------------------
@@ -175,7 +188,8 @@ internal static class PoolRunTests
     private static void BeginObserving(PourRun run)
     {
         run.R = new Obs { Label = "P", V = run.V, T0 = Time.time, Poured = run.Vol, HasLand = true, Land = run.Land };
-        run.LedgerFrom = Time.time - 5f;
+        const float lookBack = 5f; // the ledger lines of the last 5 s belong to this pour
+        run.LedgerFrom = Time.time - lookBack;
         Out("observer pinned to receiver: " + TarPoolDiagnostics.DescribeVolume(run.V) + "; volume before=" +
             (float.IsNaN(run.Before) ? "INVALID (grid not ready)" : F2(run.Before)) + " m3");
         run.Next = Time.time + run.Interval;
