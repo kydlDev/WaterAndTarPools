@@ -217,6 +217,10 @@ internal static class TarPitDeposit
         {
             reason = "sender farther than " + reach.ToString("0") + " m";
         }
+        else
+        {
+            // nothing else to do for this case
+        }
 
         if (RuleLog.IsOn())
         {
@@ -445,7 +449,7 @@ internal static class TarPitDeposit
 
         if (runoff <= Number0p01)
         {
-            var runoffText = "";
+            const string runoffText = "";
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"TarPitDeposit.RunoffText: returns {runoffText}");
