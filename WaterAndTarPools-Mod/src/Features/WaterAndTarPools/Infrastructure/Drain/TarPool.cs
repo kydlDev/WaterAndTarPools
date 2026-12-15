@@ -405,44 +405,57 @@ internal static partial class TarPool
     /// (TarPitFlow.SetBaseViscosity). Nothing happens before the first pool prefab was built.
     internal static void ApplyWaterFlow()
     {
-        if (_tarBaseVisc <= 0f || FViscosity == null)
+        bool ready = _tarBaseVisc > 0f && FViscosity != null;
+        if (ready)
         {
-            if (RuleLog.IsOn())
+            float value = _tarBaseVisc * ModSettings.WaterFlow.Value;
+            try
             {
-                ModLog.Verbose(
-                    $"TarPool.ApplyWaterFlow: returns (line 373) - when _tarBaseVisc <= 0f || FViscosity == null: " +
-                    $"_tarBaseVisc={_tarBaseVisc}, FViscosity={FViscosity}");
+                SetPrefabViscosity(value);
+                SetPoolViscosity(value);
             }
-
-            return;
+            catch (Exception e)
+            {
+                ModLog.Warn("TarPool.ApplyWaterFlow: " + e.GetType().Name + ": " + e.Message);
+            }
         }
 
-        float value = _tarBaseVisc * ModSettings.WaterFlow.Value;
-        try
+        if (RuleLog.IsOn())
         {
-            foreach (GameObject p in new[] { _waterPrefab, _legacyWaterPrefab })
-            {
-                LiquidVolume plv = p != null ? p.GetComponentInChildren<LiquidVolume>(true) : null;
-                if (plv != null)
-                {
-                    FViscosity.SetValue(plv, value);
-                }
-            }
+            ModLog.Verbose($"TarPool.ApplyWaterFlow: ready={ready}, _tarBaseVisc={_tarBaseVisc}");
+        }
+    }
 
-            foreach (LiquidVolume v in TarPits.All)
+    private static void SetPrefabViscosity(float value)
+    {
+        foreach (GameObject p in new[] { _waterPrefab, _legacyWaterPrefab })
+        {
+            LiquidVolume plv = p != null ? p.GetComponentInChildren<LiquidVolume>(true) : null;
+            if (plv != null)
             {
-                if (v != null && v.m_liquidType == LiquidType.Water)
-                {
-                    TarPitFlow.SetBaseViscosity(v, value);
-                }
+                FViscosity.SetValue(plv, value);
             }
         }
-        catch (Exception e)
+
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
+            ModLog.Verbose($"TarPool.SetPrefabViscosity: value={value}");
+        }
+    }
+
+    private static void SetPoolViscosity(float value)
+    {
+        foreach (LiquidVolume v in TarPits.All)
+        {
+            if (v != null && v.m_liquidType == LiquidType.Water)
             {
-                ModLog.Warn("TarPool.ApplyWaterFlow: " + e.Message);
+                TarPitFlow.SetBaseViscosity(v, value);
             }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.SetPoolViscosity: value={value}");
         }
     }
 
