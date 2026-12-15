@@ -208,109 +208,138 @@ internal static class WaterLook
         {
             foreach (string raw in lines)
             {
-                string line = raw.Trim();
-                if (line.Length == 0 || line[0] == '#')
-                {
-                    continue;
-                }
-
-                string[] p = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                if (p.Length < 2)
-                {
-                    continue;
-                }
-
-                try
-                {
-                    switch (p[0])
-                    {
-                        case "float":
-                            if (p.Length >= 3 && m.HasProperty(p[1]))
-                            {
-                                m.SetFloat(p[1], Parse(p[Number22]));
-                                applied++;
-                            }
-
-                            break;
-                        case "color":
-                            if (p.Length >= 6 && m.HasProperty(p[1]))
-                            {
-                                m.SetColor(p[1],
-                                    new Color(Parse(p[Number22]), Parse(p[Number32]), Parse(p[4]), Parse(p[5])));
-                                applied++;
-                            }
-
-                            break;
-                        case "vector":
-                            if (p.Length >= 6 && m.HasProperty(p[1]))
-                            {
-                                m.SetVector(p[1],
-                                    new Vector4(Parse(p[Number22]), Parse(p[3]), Parse(p[4]), Parse(p[Number52])));
-                                applied++;
-                            }
-
-                            break;
-                        case "tiling":
-                            if (p.Length >= 6 && m.HasProperty(p[1]))
-                            {
-                                m.SetTextureScale(p[1], new Vector2(Parse(p[Number23]), Parse(p[Number3])));
-                                m.SetTextureOffset(p[1], new Vector2(Parse(p[Number4]), Parse(p[Number5])));
-                                applied++;
-                            }
-
-                            break;
-                        case "keyword":
-                            m.EnableKeyword(p[1]);
-                            applied++;
-                            break;
-                        case "queue":
-                            m.renderQueue = (int)Parse(p[1]);
-                            applied++;
-                            break;
-                        case "depth":
-                            if (!allowDepth)
-                            {
-                                ModLog.Verbose("WaterLook: depth " + p[1] +
-                                               " of the built-in look skipped ([Drain] WaterDepthLook keeps " +
-                                               (ModSettings.WaterDepthLook != null
-                                                   ? ModSettings.WaterDepthLook.Value.ToString("0.00")
-                                                   : "?") + ")");
-                                break;
-                            }
-
-                            if (ModSettings.WaterDepthLook != null)
-                            {
-                                ModSettings.WaterDepthLook.Value = Mathf.Clamp01(Parse(p[1]));
-                                applied++;
-                            }
-
-                            break;
-                    }
-                }
-                catch (FormatException e)
-                {
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Warn("WaterLook: line skipped, a number could not be read '" + line + "': " + e.Message);
-                    }
-                }
-                catch (Exception e)
-                {
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Warn("WaterLook: line skipped '" + line + "': " + e.Message);
-                    }
-                }
+                applied += ApplyLine(m, raw.Trim(), allowDepth);
             }
 
             ModLog.Info("WaterLook: " + applied + " values from " + source + " applied to the pool water.");
         }
         catch (Exception e)
         {
-            ModLog.Warn("WaterLook: could not apply the look from " + source + ": " + e.Message);
+            ModLog.Warn("WaterLook: could not apply the look from " + source + ": " + e.GetType().Name + ": " +
+                        e.Message);
         }
 
         return applied;
+    }
+
+    /// One line of the look file ("float _Name 0.5", "color ..."): returns 1 when a value was applied, else 0.
+    private static int ApplyLine(Material m, string line, bool allowDepth)
+    {
+        int applied = 0;
+        string[] p = line.Length == 0 || line[0] == '#'
+            ? new string[0]
+            : line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (p.Length >= 2)
+        {
+            try
+            {
+                applied = ApplyParts(m, p, allowDepth) ? 1 : 0;
+            }
+            catch (FormatException e)
+            {
+                ModLog.Warn("WaterLook: line skipped, a number could not be read '" + line + "': " + e.Message);
+            }
+            catch (Exception e)
+            {
+                ModLog.Warn("WaterLook: line skipped '" + line + "': " + e.GetType().Name + ": " + e.Message);
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WaterLook.ApplyLine", Number2, $"WaterLook.ApplyLine: returns {applied} (line '{line}')");
+        }
+
+        return applied;
+    }
+
+    private static bool ApplyParts(Material m, string[] p, bool allowDepth)
+    {
+        bool done;
+        switch (p[0])
+        {
+            case "float":
+                done = p.Length >= 3 && m.HasProperty(p[1]);
+                if (done)
+                {
+                    m.SetFloat(p[1], Parse(p[Number22]));
+                }
+
+                break;
+            case "color":
+                done = p.Length >= 6 && m.HasProperty(p[1]);
+                if (done)
+                {
+                    m.SetColor(p[1], new Color(Parse(p[Number22]), Parse(p[Number32]), Parse(p[4]), Parse(p[5])));
+                }
+
+                break;
+            case "vector":
+                done = p.Length >= 6 && m.HasProperty(p[1]);
+                if (done)
+                {
+                    m.SetVector(p[1], new Vector4(Parse(p[Number22]), Parse(p[3]), Parse(p[4]), Parse(p[Number52])));
+                }
+
+                break;
+            case "tiling":
+                done = p.Length >= 6 && m.HasProperty(p[1]);
+                if (done)
+                {
+                    m.SetTextureScale(p[1], new Vector2(Parse(p[Number23]), Parse(p[Number3])));
+                    m.SetTextureOffset(p[1], new Vector2(Parse(p[Number4]), Parse(p[Number5])));
+                }
+
+                break;
+            case "keyword":
+                m.EnableKeyword(p[1]);
+                done = true;
+                break;
+            case "queue":
+                m.renderQueue = (int)Parse(p[1]);
+                done = true;
+                break;
+            case "depth":
+                done = ApplyDepth(p[1], allowDepth);
+                break;
+            default:
+                done = false;
+                break;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WaterLook.ApplyParts", Number2, $"WaterLook.ApplyParts: returns {done} (key={p[0]})");
+        }
+
+        return done;
+    }
+
+    private static bool ApplyDepth(string text, bool allowDepth)
+    {
+        bool done = false;
+        if (!allowDepth)
+        {
+            string kept = ModSettings.WaterDepthLook != null ? ModSettings.WaterDepthLook.Value.ToString("0.00") : "?";
+            ModLog.Verbose("WaterLook: depth " + text + " of the built-in look skipped ([Drain] WaterDepthLook keeps " +
+                           kept + ")");
+        }
+        else if (ModSettings.WaterDepthLook != null)
+        {
+            ModSettings.WaterDepthLook.Value = Mathf.Clamp01(Parse(text));
+            done = true;
+        }
+        else
+        {
+            ModLog.Verbose("WaterLook: depth " + text + " ignored, [Drain] WaterDepthLook is not bound");
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WaterLook.ApplyDepth", Number2, $"WaterLook.ApplyDepth: returns {done} (depth={text})");
+        }
+
+        return done;
     }
 
     private static float Parse(string s)
