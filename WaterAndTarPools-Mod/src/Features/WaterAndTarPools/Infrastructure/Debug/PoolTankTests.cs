@@ -128,7 +128,7 @@ internal static class PoolTankTests
         Variant[] variants = new[]
         {
             new Variant { Name = "A-default-flood" },
-            new Variant { Name = "B-default-inject", Inject = true },
+            new Variant { Name = "B-default-inject", InjectOn = true },
             new Variant { Name = "C-noshed-flood", Shed = false },
             new Variant { Name = "D-noshed-noboost-flood", Shed = false, Boost = 1f },
             new Variant
@@ -137,7 +137,7 @@ internal static class PoolTankTests
                 Shed = false,
                 Boost = 1f,
                 Flow = 1f,
-                Inject = true
+                InjectOn = true
             },
             new Variant { Name = "F-noshed-nooverflow-norunoff-flood", Shed = false, Overflow = false, Runoff = false }
         };
@@ -186,7 +186,7 @@ internal static class PoolTankTests
                 }
 
                 var res = new Result();
-                IEnumerator run = TankRun(vr.Name, 10, 6f, 8, vr.Inject, res);
+                IEnumerator run = TankRun(vr.Name, 10, 6f, 8, vr.InjectOn, res);
                 while (run.MoveNext())
                 {
                     yield return run.Current;
@@ -429,7 +429,7 @@ internal static class PoolTankTests
     internal sealed class Variant
     {
         internal float? Boost, Flow;
-        internal bool Inject;
+        internal bool InjectOn;
         internal string Name;
         internal bool? Shed, Overflow, Runoff;
     }
@@ -448,7 +448,7 @@ internal static class PoolTankTests
 
         if (st != null && st.Valid)
         {
-            var snapshotText = "valid";
+            const string snapshotText = "valid";
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"PoolTankTests.SnapshotText: returns {snapshotText}");
@@ -475,7 +475,7 @@ internal static class PoolTankTests
 
         if (fin != null && fin.Valid)
         {
-            var finalText = "valid";
+            const string finalText = "valid";
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"PoolTankTests.FinalText: returns {finalText}");
