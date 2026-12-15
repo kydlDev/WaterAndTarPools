@@ -93,7 +93,8 @@ internal static partial class PoolMesh
                 for (int dx = -1; dx <= 1 && !near; dx++)
                 {
                     int xx = x + dx, yy = y + dy;
-                    near = xx >= 0 && yy >= 0 && xx <= w && yy <= w && d[yy * stride + xx] >= DrawDepth;
+                    bool inside = xx >= 0 && yy >= 0 && xx <= w && yy <= w;
+                    near = inside && d[yy * stride + xx] >= DrawDepth;
                 }
             }
 
