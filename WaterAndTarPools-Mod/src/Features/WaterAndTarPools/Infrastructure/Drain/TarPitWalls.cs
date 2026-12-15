@@ -443,8 +443,9 @@ internal static partial class TarPitWalls
         grid.Origin = o;
         grid.Scale = sc;
         grid.MaxDepth = maxDepth;
-        grid.X0 = o.x + w * sc * -0.5f;
-        grid.Z0 = o.z + w * sc * -0.5f;
+        const float toCorner = -0.5f; // half the grid width, towards the corner
+        grid.X0 = o.x + w * sc * toCorner;
+        grid.Z0 = o.z + w * sc * toCorner;
         if (RuleLog.IsOn())
         {
             ModLog.Every("WallMemo.GridOf", Number22, $"WallMemo.GridOf: returns w={w}, scale={sc} (pool {v.name})");
