@@ -69,7 +69,7 @@ internal static class PoolShapes
         switch (t.Shape)
         {
             case "gap":
-                height = inRing && dx > t.R && ay <= 1 ? t.Floor + 0.4f * (t.Top - t.Floor) : (float?)null;
+                height = GapHeight(t, dx, ay, inRing);
                 break;
             case "mixed":
                 height = inRing ? MixedRingHeight(t, dx, dy) : (float?)null;
@@ -78,7 +78,7 @@ internal static class PoolShapes
                 height = inRing ? PillarHeight(t, dx, dy) : (float?)null;
                 break;
             case "island":
-                height = dx >= Number4 && dx <= Number6 && ay <= 1 ? t.Top : t.Floor - 0.02f * dx; // 2 cm per cell down
+                height = IslandHeight(t, dx, ay);
                 break;
             case "inside":
                 height = InsideHeight(t, dx, ay, inTank);
@@ -96,13 +96,43 @@ internal static class PoolShapes
         return height;
     }
 
+    private static float? GapHeight(PoolTankTests.Tank t, int dx, int ay, bool inRing)
+    {
+        const float gapFraction = 0.4f;
+        float? gap = inRing && dx > t.R && ay <= 1 ? t.Floor + gapFraction * (t.Top - t.Floor) : (float?)null;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolShapes.GapHeight", Number2, $"PoolShapes.GapHeight: returns {gap} (dx={dx}, ay={ay})");
+        }
+
+        return gap;
+    }
+
+    private static float IslandHeight(PoolTankTests.Tank t, int dx, int ay)
+    {
+        const float perCell = 0.02f; // 2 cm per cell down
+        float island = dx >= Number4 && dx <= Number6 && ay <= 1 ? t.Top : t.Floor - perCell * dx;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolShapes.IslandHeight", Number2,
+                $"PoolShapes.IslandHeight: returns {island} (dx={dx}, ay={ay})");
+        }
+
+        return island;
+    }
+
     /// Closed ring whose four sides differ (Top, 0.85 H, 0.7 H, 0.5 H); a corner belongs to the lower of its sides.
     private static float MixedRingHeight(PoolTankTests.Tank t, int dx, int dy)
     {
         float H = t.Top - t.Floor;
         int ax = Mathf.Abs(dx), ay = Mathf.Abs(dy);
         float sx = dx > 0 ? t.Top : t.Floor + 0.85f * H, sy = dy > 0 ? t.Floor + 0.7f * H : t.Floor + 0.5f * H;
-        float height = ax > t.R && ay > t.R ? Mathf.Min(sx, sy) : ax > t.R ? sx : sy;
+        float height = sy;
+        if (ax > t.R)
+        {
+            height = ay > t.R ? Mathf.Min(sx, sy) : sx;
+        }
+
         if (RuleLog.IsOn())
         {
             ModLog.Every("PoolShapes.MixedRingHeight", Number2,
@@ -136,7 +166,8 @@ internal static class PoolShapes
         }
         else if (inTank && dx >= -Number6 && dx <= -Number22 && ay <= Number22)
         {
-            height = t.Floor + 0.2f;
+            const float stepUp = 0.2f;
+            height = t.Floor + stepUp;
         }
         else
         {
