@@ -1,6 +1,7 @@
 // PoolShapeTests.Part3.cs - more members of PoolShapeTests (class split: no class over 500 lines)
 
 using System.Collections.Generic;
+using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
