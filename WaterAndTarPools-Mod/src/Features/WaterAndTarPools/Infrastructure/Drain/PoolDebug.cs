@@ -39,12 +39,8 @@ internal static partial class PoolDebug
     internal static List<string> RemoveJunkPools()
     {
         var report = new List<string>();
-        int deadRefs = 0,
-            waterCandidates = 0,
-            requested = 0,
-            retainedPump = 0,
-            retainedPopulated = 0,
-            retainedUnsafe = 0;
+        int deadRefs = 0;
+        var tally = new CleanTally();
 
         // An OnDestroy hook normally removes these; prune any destroyed Unity objects that remain in the registry.
         for (int i = All.Count - 1; i >= 0; i--)
@@ -82,104 +78,14 @@ internal static partial class PoolDebug
                 continue;
             }
 
-            waterCandidates++;
-            string id = "poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" +
-                        v.transform.position.ToString("0.0");
-            try
-            {
-                if (IsPumpPool(v))
-                {
-                    retainedPump++;
-                    report.Add("dtp cleanpools: KEEP " + id +
-                               " reason=valid pump-pool flag; cleanup never removes pump pools");
-                    continue;
-                }
-
-                ZNetView nv = Nview(v);
-                if (nv == null || !nv.IsValid() || nv.GetZDO() == null)
-                {
-                    retainedUnsafe++;
-                    report.Add("dtp cleanpools: KEEP " + id +
-                               " reason=missing/invalid ZNetView or ZDO; cannot destroy safely");
-                    continue;
-                }
-
-                if (!TarPoolDiagnostics.GridIsValid(v))
-                {
-                    retainedUnsafe++;
-                    report.Add("dtp cleanpools: KEEP " + id +
-                               " reason=grid is invalid/uninitialized; emptiness cannot be verified");
-                    continue;
-                }
-
-                float volume = 0f;
-                bool volumeValid = true;
-                using (Hold(v))
-                {
-                    List<float> d = Depths(v);
-                    long expected = (v.m_width + 1L) * (v.m_width + 1L);
-                    if (d == null || expected <= 0 || expected > int.MaxValue || d.Count < expected)
-                    {
-                        volumeValid = false;
-                    }
-                    else
-                    {
-                        double sum = 0d;
-                        for (int i = 0; i < expected; i++)
-                        {
-                            sum += d[i];
-                        }
-
-                        double total = sum * v.m_scale * v.m_scale;
-                        if (double.IsNaN(total) || double.IsInfinity(total) || total < -Epsilon0p001 ||
-                            total > float.MaxValue)
-                        {
-                            volumeValid = false;
-                        }
-                        else
-                        {
-                            volume = (float)total;
-                        }
-                    }
-                }
-
-                if (!volumeValid)
-                {
-                    retainedUnsafe++;
-                    report.Add("dtp cleanpools: KEEP " + id + " reason=volume could not be safely measured");
-                    continue;
-                }
-
-                if (volume > Number0p05)
-                {
-                    retainedPopulated++;
-                    report.Add("dtp cleanpools: KEEP " + id + " reason=contains " +
-                               volume.ToString("0.000", CultureInfo.InvariantCulture) + " m3 (threshold 0.050 m3)");
-                    continue;
-                }
-
-                nv.ClaimOwnership();
-                ZNetScene.instance.Destroy(v.gameObject);
-                requested++;
-                report.Add("dtp cleanpools: REMOVE_REQUESTED " + id +
-                           " reason=unflagged water pool, valid grid, measured " +
-                           volume.ToString("0.000", CultureInfo.InvariantCulture) + " m3");
-            }
-            catch (Exception e)
-            {
-                retainedUnsafe++;
-                report.Add("dtp cleanpools: KEEP " + id + " reason=exception before safe removal: " + e.GetType().Name +
-                           ": " + e.Message);
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Warn("RemoveJunkPools: " + e);
-                }
-            }
+            tally.WaterCandidates++;
+            CleanOne(v, report, tally);
         }
 
-        report.Add("dtp cleanpools summary: waterCandidates=" + waterCandidates + " removeRequests=" + requested +
-                   " retainedPumpPools=" + retainedPump +
-                   " retainedPopulated=" + retainedPopulated + " retainedUnsafe=" + retainedUnsafe +
+        report.Add("dtp cleanpools summary: waterCandidates=" + tally.WaterCandidates +
+                   " removeRequests=" + tally.Requested +
+                   " retainedPumpPools=" + tally.RetainedPump +
+                   " retainedPopulated=" + tally.RetainedPopulated + " retainedUnsafe=" + tally.RetainedUnsafe +
                    " prunedDeadRegistryRefs=" + deadRefs +
                    ". REMOVE_REQUESTED means destruction was submitted to ZNetScene; confirm disappearance with dtp " +
                    "pits.");
@@ -192,6 +98,151 @@ internal static partial class PoolDebug
 
             return removeJunkPoolsResult;
         }
+    }
+
+    private sealed class CleanTally
+    {
+        internal int WaterCandidates, Requested, RetainedPump, RetainedPopulated, RetainedUnsafe;
+
+        internal CleanTally()
+        {
+            if (RuleLog.IsOn())
+            {
+                RuleLog.Every("CleanTally.CleanTally", Number31, $"CleanTally.CleanTally: waterCandidates={WaterCandidates}, requested={Requested}");
+            }
+        }
+    }
+
+    /// One water pool of `dtp cleanpools`: decides KEEP or REMOVE_REQUESTED and writes the report line.
+    private static void CleanOne(LiquidVolume v, List<string> report, CleanTally tally)
+    {
+        string id = "poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" +
+                    v.transform.position.ToString("0.0");
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolDebug.CleanOne: pool {id}");
+        }
+
+        try
+        {
+            string keep = KeepReason(v, tally, out float volume);
+            if (keep != null)
+            {
+                report.Add("dtp cleanpools: KEEP " + id + " reason=" + keep);
+                ModLog.Verbose($"PoolDebug.CleanOne: returns after KEEP reason={keep} (pool {id})");
+                return;
+            }
+
+            ZNetView nv = Nview(v);
+            nv.ClaimOwnership();
+            ZNetScene.instance.Destroy(v.gameObject);
+            tally.Requested++;
+            report.Add("dtp cleanpools: REMOVE_REQUESTED " + id +
+                       " reason=unflagged water pool, valid grid, measured " +
+                       volume.ToString("0.000", CultureInfo.InvariantCulture) + " m3");
+        }
+        catch (Exception e)
+        {
+            tally.RetainedUnsafe++;
+            report.Add("dtp cleanpools: KEEP " + id + " reason=exception before safe removal: " + e.GetType().Name +
+                       ": " + e.Message);
+            if (RuleLog.IsOn())
+            {
+                ModLog.Warn("RemoveJunkPools: " + e);
+            }
+        }
+    }
+
+    /// Why a pool must be kept (null = safe to remove); counts the reason in the tally.
+    private static string KeepReason(LiquidVolume v, CleanTally tally, out float volume)
+    {
+        volume = 0f;
+        string reason = null;
+        ZNetView nv = Nview(v);
+        if (IsPumpPool(v))
+        {
+            tally.RetainedPump++;
+            reason = "valid pump-pool flag; cleanup never removes pump pools";
+        }
+        else if (nv == null || !nv.IsValid() || nv.GetZDO() == null)
+        {
+            tally.RetainedUnsafe++;
+            reason = "missing/invalid ZNetView or ZDO; cannot destroy safely";
+        }
+        else if (!TarPoolDiagnostics.GridIsValid(v))
+        {
+            tally.RetainedUnsafe++;
+            reason = "grid is invalid/uninitialized; emptiness cannot be verified";
+        }
+        else
+        {
+            reason = VolumeReason(v, tally, out volume);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolDebug.KeepReason: returns {reason ?? "none"} (volume={volume})");
+        }
+
+        return reason;
+    }
+
+    private static string VolumeReason(LiquidVolume v, CleanTally tally, out float volume)
+    {
+        float? measured = MeasureVolume(v);
+        volume = measured ?? 0f;
+        string reason = null;
+        if (measured == null)
+        {
+            tally.RetainedUnsafe++;
+            reason = "volume could not be safely measured";
+        }
+        else if (volume > Number0p05)
+        {
+            tally.RetainedPopulated++;
+            reason = "contains " + volume.ToString("0.000", CultureInfo.InvariantCulture) +
+                     " m3 (threshold 0.050 m3)";
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolDebug.VolumeReason: returns {reason ?? "none"} (measured={measured})");
+        }
+
+        return reason;
+    }
+
+    /// The liquid volume in m3, or null when the grid cannot be read safely.
+    private static float? MeasureVolume(LiquidVolume v)
+    {
+        float? result = null;
+        using (Hold(v))
+        {
+            List<float> d = Depths(v);
+            long expected = (v.m_width + 1L) * (v.m_width + 1L);
+            if (d != null && expected > 0 && expected <= int.MaxValue && d.Count >= expected)
+            {
+                double sum = 0d;
+                for (int i = 0; i < expected; i++)
+                {
+                    sum += d[i];
+                }
+
+                double total = sum * v.m_scale * v.m_scale;
+                bool usable = !double.IsNaN(total) && !double.IsInfinity(total) && total >= -Epsilon0p001;
+                if (usable && total <= float.MaxValue)
+                {
+                    result = (float)total;
+                }
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolDebug.MeasureVolume: returns {result} (pool {v.GetInstanceID()})");
+        }
+
+        return result;
     }
 
     /// Console `dtp cleanpools small [m3]` (user, 2026-10-20): removes PUMP pools (water or tar) that hold less than
