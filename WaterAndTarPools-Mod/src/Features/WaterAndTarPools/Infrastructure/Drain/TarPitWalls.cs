@@ -88,46 +88,51 @@ internal static partial class TarPitWalls
     internal static void FixMissedHeights(LiquidVolume v)
     {
         bool noReflection = FHits == null || FMaxDepth == null;
-        if (!IsLiquid(v) || ZoneSystem.instance == null || noReflection || !IsPumpPool(v))
+        bool usable = IsLiquid(v) && ZoneSystem.instance != null && !noReflection && IsPumpPool(v);
+        if (usable)
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("TarPitWalls.FixMissedHeights:43", Number22,
-                    $"TarPitWalls.FixMissedHeights: returns (line 87) - inputs (v={v})");
-            }
-
-            return;
+            FixMissedIn(v);
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("TarPitWalls.FixMissedHeights:43", Number22,
+                $"TarPitWalls.FixMissedHeights: usable={usable} (v={v})");
+        }
+    }
+
+    private static void FixMissedIn(LiquidVolume v)
+    {
         var hits = FHits.GetValue(v) as RaycastHit[];
         List<float> h = Heights(v);
         List<float> d = Depths(v);
         int w = v.m_width, stride = w + 1, n = stride * stride;
-        bool absent = hits == null || h == null || d == null;
-        if (absent || hits.Length < n || h.Count < n || d.Count < n)
+        bool present = hits != null && h != null && d != null;
+        if (present && hits.Length >= n && h.Count >= n && d.Count >= n)
+        {
+            float maxDepth = (float)FMaxDepth.GetValue(v);
+            // Bug #6: the terrain is sampled FIRST (GetGroundHeight is a ray per missed cell) and the lock is taken
+            // only for the write, so this method no longer makes the pool's worker thread wait for the samples. Note:
+            // with [Drain] PoolWalls on, Patch_UpdateHeights already holds the pool's lock from before the game's
+            // height write until the wall pass is done (on purpose, see there), so then the samples still run inside
+            // that outer lock; this change only shortens our own hold.
+            SampleMissed(v, hits, maxDepth);
+            int floored;
+            int moved = ApplyMissed(v, h, maxDepth, out floored);
+            if (moved > 0)
+            {
+                string floorNote = floored > 0
+                    ? " (" + floored + " below the grid's reach, set to the floor -" + maxDepth.ToString("0.0") + " m)"
+                    : "";
+                ModLog.Verbose("Pit " + v.name + ": " + moved + " of " + Missed.Count +
+                               " missed-ray ground heights corrected" + floorNote);
+            }
+        }
+        else
         {
             ModLog.Verbose("Pit " + v.name + ": missed heights not checked, grid data not ready (hits " +
                            (hits == null ? "none" : hits.Length.ToString()) + ", heights " +
                            (h == null ? "none" : h.Count.ToString()) + ", need " + n + ")");
-            return;
-        }
-
-        float maxDepth = (float)FMaxDepth.GetValue(v);
-        // Bug #6: the terrain is sampled FIRST (GetGroundHeight is a ray per missed cell) and the lock is taken only
-        // for the write, so this method no longer makes the pool's worker thread wait for the samples. Note: with
-        // [Drain] PoolWalls on, Patch_UpdateHeights already holds the pool's lock from before the game's height write
-        // until the wall pass is done (on purpose, see there), so then the samples still run inside that outer lock;
-        // this change only shortens our own hold.
-        SampleMissed(v, hits, maxDepth);
-        int floored;
-        int moved = ApplyMissed(v, h, maxDepth, out floored);
-        if (moved > 0)
-        {
-            string floorNote = floored > 0
-                ? " (" + floored + " below the grid's reach, set to the floor -" + maxDepth.ToString("0.0") + " m)"
-                : "";
-            ModLog.Verbose("Pit " + v.name + ": " + moved + " of " + Missed.Count +
-                           " missed-ray ground heights corrected" + floorNote);
         }
     }
 
@@ -236,28 +241,30 @@ internal static partial class TarPitWalls
             string s = z != null ? z.GetString(ZWalls) : "";
             if (!string.IsNullOrEmpty(s))
             {
-                var pkg = new ZPackage(s);
-                int width = pkg.ReadInt(), cnt = pkg.ReadInt();
-                if (width == v.m_width)
-                {
-                    for (int k = 0; k < cnt; k++)
-                    {
-                        int i = pkg.ReadInt();
-                        float y = pkg.ReadSingle();
-                        m.Cells[i] = y;
-                    }
-                }
-
+                ReadCells(new ZPackage(s), v.m_width, m);
                 ModLog.Verbose("Pit " + v.name + ": " + m.Cells.Count + " remembered wall cells restored");
             }
         }
         catch (Exception e)
         {
             m.Cells.Clear();
-            if (RuleLog.IsOn())
-            {
-                ModLog.Warn("Wall memory not readable: " + e.GetType().Name + ": " + e.Message);
-            }
+            ModLog.Warn("Wall memory not readable: " + e.GetType().Name + ": " + e.Message);
+        }
+    }
+
+    /// Reads the saved cells into the memo; a memo saved for another grid width is ignored.
+    private static void ReadCells(ZPackage pkg, int expectedWidth, WallMemo m)
+    {
+        int width = pkg.ReadInt(), cnt = pkg.ReadInt();
+        for (int k = 0; width == expectedWidth && k < cnt; k++)
+        {
+            int i = pkg.ReadInt();
+            m.Cells[i] = pkg.ReadSingle();
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WallMemo.ReadCells", Number22, $"WallMemo.ReadCells: width={width}, cnt={cnt}");
         }
     }
 
@@ -270,55 +277,52 @@ internal static partial class TarPitWalls
             ModLog.Every("WallMemo.UpdateMemo", Number22, $"WallMemo.UpdateMemo(v={v}, memo={memo}, now={now})");
         }
 
-        bool same = memo.Cells.Count == now.Count;
-        if (same)
+        bool same = SameCells(memo.Cells, now);
+        memo.Cells = now;
+        ZNetView nv = same ? null : Nview(v);
+        bool writable = nv != null && nv.IsValid() && nv.IsOwner() && nv.GetZDO() != null;
+        if (writable)
         {
+            var pkg = new ZPackage();
+            pkg.Write(v.m_width);
+            pkg.Write(now.Count);
             foreach (KeyValuePair<int, float> kv in now)
             {
-                float old;
-                if (!memo.Cells.TryGetValue(kv.Key, out old) || Mathf.Abs(old - kv.Value) > Number0p01)
-                {
-                    same = false;
-                    break;
-                }
+                pkg.Write(kv.Key);
+                pkg.Write(kv.Value);
             }
+
+            nv.GetZDO().Set(ZWalls, pkg.GetBase64());
+            SyncRevision(v);
         }
 
-        memo.Cells = now;
-        if (same)
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("WallMemo.UpdateMemo:148", Number22,
-                    $"WallMemo.UpdateMemo: returns (line 255) - inputs (v={v}, memo={memo}, now={now})");
-            }
-
-            return;
+            ModLog.Every("WallMemo.UpdateMemo:148", Number22,
+                $"WallMemo.UpdateMemo: same={same}, written={writable} (v={v}, cells={now.Count})");
         }
+    }
 
-        ZNetView nv = Nview(v);
-        if (nv == null || !nv.IsValid() || !nv.IsOwner() || nv.GetZDO() == null)
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("WallMemo.UpdateMemo:150", Number22,
-                    $"WallMemo.UpdateMemo: returns (line 267) - inputs (v={v}, memo={memo}, now={now})");
-            }
-
-            return;
-        }
-
-        var pkg = new ZPackage();
-        pkg.Write(v.m_width);
-        pkg.Write(now.Count);
+    /// True when both sets hold the same cells with (nearly) the same heights.
+    private static bool SameCells(Dictionary<int, float> old, Dictionary<int, float> now)
+    {
+        bool same = old.Count == now.Count;
         foreach (KeyValuePair<int, float> kv in now)
         {
-            pkg.Write(kv.Key);
-            pkg.Write(kv.Value);
+            float was;
+            same = same && old.TryGetValue(kv.Key, out was) && Mathf.Abs(was - kv.Value) <= Number0p01;
+            if (!same)
+            {
+                break;
+            }
         }
 
-        nv.GetZDO().Set(ZWalls, pkg.GetBase64());
-        SyncRevision(v);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WallMemo.SameCells", Number22, $"WallMemo.SameCells: returns {same} (cells={now.Count})");
+        }
+
+        return same;
     }
 
     private static bool IsWallCollider(Collider c)
@@ -359,44 +363,58 @@ internal static partial class TarPitWalls
 
     internal static void ApplyWalls(LiquidVolume v)
     {
-        if (!ModSettings.PoolWalls.Value || !IsLiquid(v) || !IsPumpPool(v) || FMaxDepth == null)
+        bool applicable = ModSettings.PoolWalls.Value && IsLiquid(v) && IsPumpPool(v) && FMaxDepth != null;
+        if (applicable)
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("WallMemo.ApplyWalls:171", Number22,
-                    $"WallMemo.ApplyWalls: returns (line 329) - inputs (v={v})");
-            }
-
-            return;
+            ApplyWallsTo(v);
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WallMemo.ApplyWalls:171", Number22,
+                $"WallMemo.ApplyWalls: applicable={applicable} (v={v})");
+        }
+    }
+
+    private static void ApplyWallsTo(LiquidVolume v)
+    {
         List<float> h = Heights(v);
         List<float> d = Depths(v);
         int w = v.m_width, stride = w + 1, n = stride * stride;
-        if (h == null || d == null || h.Count < n || d.Count < n)
+        bool ready = h != null && d != null && h.Count >= n && d.Count >= n;
+        if (ready)
         {
-            if (RuleLog.IsOn())
+            float maxDepth = (float)FMaxDepth.GetValue(v);
+            int cnt = CountWallColliders(v, maxDepth);
+            var live = new Dictionary<int, float>(); // cell -> wall height (above the pool origin) found by the casts
+            if (cnt > 0)
             {
-                ModLog.Every("WallMemo.ApplyWalls:174", Number22,
-                    $"WallMemo.ApplyWalls: returns (line 343) - inputs (v={v})");
+                FindWalls(h, GridOf(v, maxDepth), cnt, live);
             }
 
-            return;
+            ApplyWallHeights(v, h, d, w, stride, n, live);
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WallMemo.ApplyWallsTo", Number22, $"WallMemo.ApplyWallsTo: ready={ready} (v={v})");
+        }
+    }
+
+    /// Fills WallCols with the colliders around the pool and returns how many there are.
+    private static int CountWallColliders(LiquidVolume v, float maxDepth)
+    {
         if (_wallMask == -1)
         {
             _wallMask = LayerMask.GetMask("piece", "static_solid", "Default", "Default_small");
         }
 
-        float maxDepth = (float)FMaxDepth.GetValue(v), sc = v.m_scale;
         Vector3 o = v.transform.position;
-        float x0 = o.x + w * sc * -0.5f, z0 = o.z + w * sc * -0.5f, span = w * sc;
+        float span = v.m_width * v.m_scale;
         var centre = new Vector3(o.x, o.y + (WallReach - maxDepth) * 0.5f, o.z);
         var ext = new Vector3(span * 0.5f, (WallReach + maxDepth) * 0.5f, span * 0.5f);
         int cnt = Physics.OverlapBoxNonAlloc(centre, ext, WallCols, Quaternion.identity, _wallMask,
             QueryTriggerInteraction.Ignore);
-        var live = new Dictionary<int, float>(); // cell -> wall height (above the pool origin) found by the casts
         if (cnt >= WallCols.Length && Time.time >= _nextWallWarn)
         {
             _nextWallWarn = Time.time + Number60;
@@ -404,21 +422,35 @@ internal static partial class TarPitWalls
                         " colliders around the pool - some walls may not be seen");
         }
 
-        if (cnt > 0)
+        if (RuleLog.IsOn())
         {
-            var grid = new WallGrid();
-            grid.W = w;
-            grid.Stride = stride;
-            grid.N = n;
-            grid.Origin = o;
-            grid.Scale = sc;
-            grid.MaxDepth = maxDepth;
-            grid.X0 = x0;
-            grid.Z0 = z0;
-            FindWalls(h, grid, cnt, live);
+            ModLog.Every("WallMemo.CountWallColliders", Number22,
+                $"WallMemo.CountWallColliders: returns {cnt} (pool {v.name})");
         }
 
-        ApplyWallHeights(v, h, d, w, stride, n, live);
+        return cnt;
+    }
+
+    private static WallGrid GridOf(LiquidVolume v, float maxDepth)
+    {
+        int w = v.m_width;
+        Vector3 o = v.transform.position;
+        float sc = v.m_scale;
+        var grid = new WallGrid();
+        grid.W = w;
+        grid.Stride = w + 1;
+        grid.N = grid.Stride * grid.Stride;
+        grid.Origin = o;
+        grid.Scale = sc;
+        grid.MaxDepth = maxDepth;
+        grid.X0 = o.x + w * sc * -0.5f;
+        grid.Z0 = o.z + w * sc * -0.5f;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WallMemo.GridOf", Number22, $"WallMemo.GridOf: returns w={w}, scale={sc} (pool {v.name})");
+        }
+
+        return grid;
     }
 
     private sealed class HitHeight : IComparer<RaycastHit>
