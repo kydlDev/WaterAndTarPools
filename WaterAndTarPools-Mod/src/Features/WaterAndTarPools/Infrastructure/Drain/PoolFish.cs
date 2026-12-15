@@ -362,38 +362,10 @@ internal static partial class PoolFish
         float bestS = float.MaxValue, jumpS = float.MinValue;
         foreach (LiquidVolume v in TarPits.All)
         {
-            if (v == null || v.m_liquidType != LiquidType.Water || !TarPits.IsPumpPool(v))
+            float s = CandidateSurface(v, p);
+            if (float.IsNaN(s))
             {
                 continue;
-            }
-
-            Vector2 g = TarPits.ToGrid(v, p);
-            if (!TarPits.InGrid(v, g))
-            {
-                continue;
-            }
-
-            float depth;
-            using (TarPits.Hold(v))
-            {
-                List<float> d = TarPits.Depths(v);
-                if (d == null || d.Count < (v.m_width + 1) * (v.m_width + 1))
-                {
-                    continue;
-                }
-
-                depth = TarPits.DepthAt(v, d, g.x, g.y);
-            }
-
-            if (depth < MinWater)
-            {
-                continue;
-            }
-
-            float s = v.GetSurface(p);
-            if (s < -Number9999 || s > p.y + Number50)
-            {
-                continue; // no surface here, or far above (a pool on a higher floor)
             }
 
             if (s >= p.y - Number0p4)
@@ -421,29 +393,66 @@ internal static partial class PoolFish
             bestS = jumpS;
         }
 
-        if (best == null)
+        bool found = best != null;
+        if (found)
         {
-            bool poolSurface = best != null;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("State.PoolSurface:164", Number2, $"State.PoolSurface: returns {poolSurface} (line 164)");
-            }
-
-            return poolSurface;
+            surface = bestS;
+            pool = best.name;
         }
 
-        surface = bestS;
-        pool = best.name;
+        if (RuleLog.IsOn())
         {
-            bool poolSurfaceResult = best != null;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("State.PoolSurface:166", Number2,
-                    $"State.PoolSurface: returns {poolSurfaceResult} (line 166)");
-            }
-
-            return poolSurfaceResult;
+            ModLog.Every("State.PoolSurface:166", Number2,
+                $"State.PoolSurface: returns {found} (surface={surface}, pool={pool})");
         }
+
+        return found;
+    }
+
+    /// The surface of pump pool v over p, or NaN when v does not count (not a pump pool, p outside its grid, too dry,
+    /// no surface here or far above, a pool on a higher floor).
+    private static float CandidateSurface(LiquidVolume v, Vector3 p)
+    {
+        float result = float.NaN;
+        if (v != null && v.m_liquidType == LiquidType.Water && TarPits.IsPumpPool(v))
+        {
+            Vector2 g = TarPits.ToGrid(v, p);
+            float depth = TarPits.InGrid(v, g) ? GridDepth(v, g) : -1f;
+            float s = depth < MinWater ? float.NaN : v.GetSurface(p);
+            if (!float.IsNaN(s) && s >= -Number9999 && s <= p.y + Number50)
+            {
+                result = s;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("State.CandidateSurface", Number2,
+                $"State.CandidateSurface: returns {result} (p={p})");
+        }
+
+        return result;
+    }
+
+    /// The water depth of v at grid point g; -1 when the depth list is not ready.
+    private static float GridDepth(LiquidVolume v, Vector2 g)
+    {
+        float depth = -1f;
+        using (TarPits.Hold(v))
+        {
+            List<float> d = TarPits.Depths(v);
+            if (d != null && d.Count >= (v.m_width + 1) * (v.m_width + 1))
+            {
+                depth = TarPits.DepthAt(v, d, g.x, g.y);
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("State.GridDepth", Number2, $"State.GridDepth: returns {depth} (g={g})");
+        }
+
+        return depth;
     }
 
     private sealed class State
