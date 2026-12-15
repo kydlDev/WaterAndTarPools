@@ -55,8 +55,7 @@ public sealed partial class SignStyle
             RuleLog.Every("SignStyle.IsEmoji", Number2, $"SignStyle.IsEmoji(letter={letter})");
         }
 
-        int cp = string.IsNullOrEmpty(letter) ? 0 :
-            char.IsSurrogatePair(letter, 0) ? char.ConvertToUtf32(letter, 0) : letter[0];
+        int cp = CodePointOf(letter);
         return cp > 0 && (cp >= 0x1F000 || letter.IndexOf('\uFE0F') >= 0 ||
                           (cp >= 0x2190 && CharUnicodeInfo.GetUnicodeCategory(letter, 0) ==
                               UnicodeCategory.OtherSymbol));
@@ -83,7 +82,7 @@ public sealed partial class SignStyle
         }
 
         var sb = new StringBuilder();
-        sb.Append("<align=").Append(Align == 'l' ? "left" : Align == 'r' ? "right" : "center").Append('>');
+        sb.Append("<align=").Append(AlignWord()).Append('>');
         if (Spacing != 0f)
         {
             sb.Append("<cspace=").Append((Spacing / Number100).ToString("0.###", CultureInfo.InvariantCulture))
@@ -183,7 +182,7 @@ public sealed partial class SignStyle
         List<string> letters = SplitLetters(Upper ? (name ?? "").ToUpperInvariant() : name);
         for (int i = 0; i < letters.Count; i++)
         {
-            string letter = letters[i] == "<" ? "‹" : letters[i] == ">" ? "›" : letters[i], hex;
+            string letter = SafeLetter(letters[i]), hex;
             if (Letters.TryGetValue(i, out hex) && hex != Color)
             {
                 sb.Append("<color=").Append(hex).Append('>').Append(letter).Append("</color>");
@@ -225,6 +224,63 @@ public sealed partial class SignStyle
 
             return toString;
         }
+    }
+
+    private static int CodePointOf(string letter)
+    {
+        int cp = 0;
+        if (!string.IsNullOrEmpty(letter))
+        {
+            cp = char.IsSurrogatePair(letter, 0) ? char.ConvertToUtf32(letter, 0) : letter[0];
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.CodePointOf", Number2, $"SignStyle.CodePointOf: returns {cp} (letter={letter})");
+        }
+
+        return cp;
+    }
+
+    private string AlignWord()
+    {
+        string word = "center";
+        if (Align == 'l')
+        {
+            word = "left";
+        }
+        else if (Align == 'r')
+        {
+            word = "right";
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.AlignWord", Number2, $"SignStyle.AlignWord: returns {word} (align={Align})");
+        }
+
+        return word;
+    }
+
+    /// The angle brackets of a letter swapped for look-alikes that cannot be read as rich-text tags.
+    private static string SafeLetter(string letter)
+    {
+        string result = letter;
+        if (letter == "<")
+        {
+            result = "\u2039";
+        }
+        else if (letter == ">")
+        {
+            result = "\u203a";
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("SignStyle.SafeLetter", Number2, $"SignStyle.SafeLetter: returns {result} (letter={letter})");
+        }
+
+        return result;
     }
 
     private static string Safe(string letter)

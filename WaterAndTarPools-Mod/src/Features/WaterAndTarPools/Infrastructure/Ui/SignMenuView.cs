@@ -272,7 +272,18 @@ public sealed partial class SignMenuView
             ModLog.Verbose($"SignMenuView.AlignName(a={a})");
         }
 
-        return _host.T(a == "l" ? "wtp_ui_left" : a == "r" ? "wtp_ui_right" : "wtp_ui_center");
+        string key = "wtp_ui_center";
+        if (a == "l")
+        {
+            key = "wtp_ui_left";
+        }
+        else if (a == "r")
+        {
+            key = "wtp_ui_right";
+        }
+
+        ModLog.Verbose($"SignMenuView.AlignName: returns key {key} (a={a})");
+        return _host.T(key);
     }
 
     // --- letters

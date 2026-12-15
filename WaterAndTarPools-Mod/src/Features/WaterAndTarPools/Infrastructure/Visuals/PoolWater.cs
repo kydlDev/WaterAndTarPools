@@ -365,6 +365,30 @@ internal static partial class PoolWater
         m.SetFloat("_UseGlobalWind", 0f); // a pool has no open-sea swell
     }
 
+    private static string WhyUnusable(Material src, string asset)
+    {
+        string why;
+        if (src == null)
+        {
+            why = "'" + asset + "' not in the bundle";
+        }
+        else if (src.shader == null)
+        {
+            why = "shader missing";
+        }
+        else
+        {
+            why = "shader " + src.shader.name + " not supported on this graphics card";
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolWater.WhyUnusable: returns {why} (asset={asset})");
+        }
+
+        return why;
+    }
+
     private static Material StyleMaterial(WaterStyleOption style)
     {
         Material m;
@@ -398,12 +422,7 @@ internal static partial class PoolWater
             if (src == null || src.shader == null || !src.shader.isSupported)
             {
                 StyleMissing.Add(style);
-                ModLog.Warn("PoolWater: water style " + style + " is not usable (" +
-                            (src == null
-                                ? "'" + asset + "' not in the bundle"
-                                : "shader " + (src.shader == null
-                                    ? "missing"
-                                    : src.shader.name + " not supported on this graphics card")) +
+                ModLog.Warn("PoolWater: water style " + style + " is not usable (" + WhyUnusable(src, asset) +
                             ") - the Game water is used");
                 return null;
             }

@@ -188,7 +188,14 @@ internal static class PoolFinder
             ModLog.Every("PoolFinder.LiquidName", Number2, $"PoolFinder.LiquidName(v={v})");
         }
 
-        return v == null ? "" : TarPits.IsTar(v) ? "tar" : "water";
+        string name = "";
+        if (v != null)
+        {
+            name = TarPits.IsTar(v) ? "tar" : "water";
+        }
+
+        ModLog.Verbose($"PoolFinder.LiquidName: returns {name} (v={v})");
+        return name;
     }
 
     private static string FoundText(LiquidVolume best, float bestD, float reach)

@@ -194,6 +194,17 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
         return _pool;
     }
 
+    private static string DistanceNote(float dist)
+    {
+        string note = dist > 0f ? ", " + dist.ToString("0.0") + " m away" : ", under the sign";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolSign.DistanceNote", Number2, $"PoolSign.DistanceNote: returns {note} (dist={dist})");
+        }
+
+        return note;
+    }
+
     internal string PoolLabel()
     {
         if (RuleLog.IsOn())
@@ -206,7 +217,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
             string poolLabel = v == null
                 ? "none within " + PoolReach + " m"
                 : v.name + " (" + PoolFinder.LiquidName(v) + ") at " + v.transform.position.ToString("0.0") +
-                  (_poolDist > 0f ? ", " + _poolDist.ToString("0.0") + " m away" : ", under the sign");
+                  DistanceNote(_poolDist);
             if (RuleLog.IsOn())
             {
                 ModLog.Every("BoardMat.PoolLabel:633", Number2, $"BoardMat.PoolLabel: returns {poolLabel} (line 633)");

@@ -190,9 +190,8 @@ internal static partial class PoolMesh
 
         for (int i = 0; i < n; i++)
         {
-            a[i] = d[i] >= DrawDepth
-                ? h[i] + (d[i] > Number0p1 ? d[i] : Number0p12)
-                : inf; // the same surface height CalcVertex gives a wet point
+            float lift = d[i] > Number0p1 ? d[i] : Number0p12;
+            a[i] = d[i] >= DrawDepth ? h[i] + lift : inf; // the same surface height CalcVertex gives a wet point
         }
 
         for (int y = 0; y < stride; y++)

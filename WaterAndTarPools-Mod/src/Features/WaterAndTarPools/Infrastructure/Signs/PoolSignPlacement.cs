@@ -81,17 +81,11 @@ internal static class PoolSignPlacement
             _taken = v != null ? PoolSign.SignOn(v) : null;
             if (before >= 0f != _lastDist >= 0f || before2 != _taken)
             {
-                ModLog.Verbose("PoolSignPlacement: ghost at " + at.ToString("0.0") + (_lastDist < 0f
-                    ? " - no pool within " + PoolFinder.Reach + " m, refused"
-                    : " - pool " + (_lastDist <= 0f ? "under it" : _lastDist.ToString("0.0") + " m away") +
-                      (_taken != null
-                          ? ", it has a sign already ('" + _taken.SignName + "' at " +
-                            _taken.transform.position.ToString("0.0") + "), refused"
-                          : ", can be built")));
+                ModLog.Verbose("PoolSignPlacement: ghost at " + at.ToString("0.0") + GhostVerdict());
             }
         }
 
-        int reason = _lastDist < 0f ? 1 : _taken != null ? 2 : 0;
+        int reason = RefusalReason();
         if (reason == 0)
         {
             _blocked = 0;
@@ -121,6 +115,55 @@ internal static class PoolSignPlacement
 
             return check;
         }
+    }
+
+    /// 1 = no pool within reach, 2 = the pool has a sign already, 0 = it can be built.
+    private static int RefusalReason()
+    {
+        int reason = 0;
+        if (_lastDist < 0f)
+        {
+            reason = 1;
+        }
+        else if (_taken != null)
+        {
+            reason = 2;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolSignPlacement.RefusalReason: returns {reason} (dist={_lastDist}, taken={_taken})");
+        }
+
+        return reason;
+    }
+
+    private static string GhostVerdict()
+    {
+        string verdict;
+        if (_lastDist < 0f)
+        {
+            verdict = " - no pool within " + PoolFinder.Reach + " m, refused";
+        }
+        else
+        {
+            string where = _lastDist <= 0f ? "under it" : _lastDist.ToString("0.0") + " m away";
+            string fate = ", can be built";
+            if (_taken != null)
+            {
+                fate = ", it has a sign already ('" + _taken.SignName + "' at " +
+                       _taken.transform.position.ToString("0.0") + "), refused";
+            }
+
+            verdict = " - pool " + where + fate;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolSignPlacement.GhostVerdict: returns {verdict}");
+        }
+
+        return verdict;
     }
 
     /// Before the game tries to place a piece: says why a pool sign is refused (the game itself only says "invalid

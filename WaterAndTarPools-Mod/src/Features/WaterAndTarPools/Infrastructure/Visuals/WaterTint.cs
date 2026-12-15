@@ -84,12 +84,28 @@ internal static class WaterTint
         LiquidVolume to = from == null && dest.HasValue ? WaterPoolAt(dest.Value) : null;
         LiquidVolume pool = from ?? to;
         WaterStyleOption style = pool != null ? PoolStyles.For(pool) : PoolWater.StyleInUse;
-        ModLog.Verbose("WaterTint: pump water style " + style + " (" + (from != null
-            ? "from the pool the strainer is in, " + from.name
-            : to != null
-                ? "from the pool under the nozzle, " + to.name
-                : "no pump water pool at either end: default") + ")");
+        ModLog.Verbose("WaterTint: pump water style " + style + " (" + StyleSource(from, to) + ")");
         return style;
+    }
+
+    private static string StyleSource(LiquidVolume from, LiquidVolume to)
+    {
+        string source = "no pump water pool at either end: default";
+        if (from != null)
+        {
+            source = "from the pool the strainer is in, " + from.name;
+        }
+        else if (to != null)
+        {
+            source = "from the pool under the nozzle, " + to.name;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"WaterTint.StyleSource: returns {source}");
+        }
+
+        return source;
     }
 
     /// T-069: DrainTarPit's PoolHooks.WaterColourFor: the colour of the water one pump moves, as this player sees the

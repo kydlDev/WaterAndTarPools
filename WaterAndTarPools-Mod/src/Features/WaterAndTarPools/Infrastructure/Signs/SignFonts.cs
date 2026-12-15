@@ -125,8 +125,7 @@ internal static class SignFonts
         TMP_SpriteAsset sa = TMP_Settings.defaultSpriteAsset;
         ModLog.Verbose("SignFonts: default sprite asset " +
                        (sa != null
-                           ? "'" + sa.name + "' with " +
-                             (sa.spriteCharacterTable != null ? sa.spriteCharacterTable.Count : 0) + " sprite(s)"
+                           ? "'" + sa.name + "' with " + SpriteCount(sa) + " sprite(s)"
                            : "none") +
                        ", emoji fallback sprite assets " + (TMP_Settings.emojiFallbackTextAssets != null
                            ? TMP_Settings.emojiFallbackTextAssets.Count
@@ -179,10 +178,31 @@ internal static class SignFonts
         }
 
         string face = NeutralFace(text);
-        return "font " + (f != null
-                   ? f.name
-                   : "default" + (string.IsNullOrEmpty(style.Font) ? "" : " ('" + style.Font + "' not loaded)")) +
-               ", size " + (style.Size <= 0f ? "auto" : style.Size.ToString("0.0")) + ", " + face;
+        string fontName = f != null ? f.name : "default" + MissingFontNote(style.Font);
+        ModLog.Verbose($"SignFonts.Apply: font {fontName}, size {style.Size}, face {face}");
+        return "font " + fontName + ", size " + (style.Size <= 0f ? "auto" : style.Size.ToString("0.0")) + ", " + face;
+    }
+
+    private static int SpriteCount(TMP_SpriteAsset sa)
+    {
+        int count = sa.spriteCharacterTable != null ? sa.spriteCharacterTable.Count : 0;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"SignFonts.SpriteCount: returns {count} (asset={sa.name})");
+        }
+
+        return count;
+    }
+
+    private static string MissingFontNote(string font)
+    {
+        string note = string.IsNullOrEmpty(font) ? "" : " ('" + font + "' not loaded)";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"SignFonts.MissingFontNote: returns '{note}' (font={font})");
+        }
+
+        return note;
     }
 
     /// T-56R2 (user: "colors are darker than it should be"): the game's sign text material has a dark ink face colour,
