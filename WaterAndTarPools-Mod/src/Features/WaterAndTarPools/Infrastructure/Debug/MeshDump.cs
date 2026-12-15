@@ -45,41 +45,61 @@ internal static class MeshDump
     internal static string Run(int radius)
     {
         radius = Mathf.Clamp(radius, 1, Number24);
+        RaycastHit hit;
+        string refusal = CrosshairHit(out hit);
+        string result = refusal;
+        if (refusal == null)
+        {
+            LiquidVolume pool = NearestPumpPool(hit.point);
+            result = pool == null
+                ? "meshdump: no pump pool covers " + hit.point.ToString("0.00")
+                : DumpSafely(pool, hit.point, radius);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"MeshDump.Run: returns {result} (radius={radius})");
+        }
+
+        return result;
+    }
+
+    /// Null when the crosshair hits something; else the refusal text.
+    private static string CrosshairHit(out RaycastHit hit)
+    {
+        string refusal = null;
+        hit = default;
         Camera cam = Camera.main;
         if (cam == null)
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"MeshDump.Run: returns \"meshdump: no camera\" (line 38) - inputs (radius={radius})");
-            }
-
-            return "meshdump: no camera";
+            refusal = "meshdump: no camera";
         }
-
-        RaycastHit hit;
-        if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, Number80, ~0,
-                QueryTriggerInteraction.Ignore))
+        else if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, Number80, ~0,
+                     QueryTriggerInteraction.Ignore))
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose(
-                    $"MeshDump.Run: returns \"meshdump: the crosshair points at nothing within 80 m\" (line 41) - " +
-                    $"inputs (radius={radius})");
-            }
-
-            return "meshdump: the crosshair points at nothing within 80 m";
+            refusal = "meshdump: the crosshair points at nothing within 80 m";
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"MeshDump.CrosshairHit: returns {refusal ?? "hit"} (camera present={cam != null})");
+        }
+
+        return refusal;
+    }
+
+    private static LiquidVolume NearestPumpPool(Vector3 point)
+    {
         LiquidVolume pool = null;
         float best = float.MaxValue;
         foreach (LiquidVolume v in TarPits.All)
         {
-            if (v == null || !TarPits.IsPumpPool(v) || !TarPits.InGrid(v, TarPits.ToGrid(v, hit.point)))
+            if (v == null || !TarPits.IsPumpPool(v) || !TarPits.InGrid(v, TarPits.ToGrid(v, point)))
             {
                 continue;
             }
 
-            float dd = (v.transform.position - hit.point).sqrMagnitude;
+            float dd = (v.transform.position - point).sqrMagnitude;
             if (dd < best)
             {
                 best = dd;
@@ -87,69 +107,76 @@ internal static class MeshDump
             }
         }
 
-        if (pool == null)
+        if (RuleLog.IsOn())
         {
-            string runResult = "meshdump: no pump pool covers " + hit.point.ToString("0.00");
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"MeshDump.Run: returns {runResult} (line 49)");
-            }
-
-            return runResult;
+            ModLog.Verbose($"MeshDump.NearestPumpPool: returns {pool} (point={point}, distance2={best})");
         }
 
+        return pool;
+    }
+
+    private static string DumpSafely(LiquidVolume pool, Vector3 at, int radius)
+    {
+        string result;
         try
         {
-            {
-                string runValue = Dump(pool, hit.point, radius);
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"MeshDump.Run: returns {runValue} (line 50)");
-                }
-
-                return runValue;
-            }
+            result = Dump(pool, at, radius);
         }
         catch (IOException e)
         {
-            {
-                string run2 = "meshdump: could not write " + FileName + " (" + e.Message +
-                              ") - is the file open in another program?";
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"MeshDump.Run: returns {run2} (line 51)");
-                }
-
-                return run2;
-            }
+            result = "meshdump: could not write " + FileName + " (" + e.Message +
+                     ") - is the file open in another program?";
+            ModLog.Warn("meshdump: " + e.GetType().Name + ": " + e.Message);
         }
         catch (ArgumentOutOfRangeException e)
         {
-            {
-                string run3 = "meshdump: grid changed while reading (" + e.Message + ") - run it again";
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"MeshDump.Run: returns {run3} (line 52)");
-                }
-
-                return run3;
-            }
+            result = "meshdump: grid changed while reading (" + e.Message + ") - run it again";
+            ModLog.Warn("meshdump: " + e.GetType().Name + ": " + e.Message);
         }
         catch (Exception e)
         {
             ModLog.Warn("meshdump failed: " + e);
-            return "meshdump failed: " + e.GetType().Name + ": " + e.Message;
+            result = "meshdump failed: " + e.GetType().Name + ": " + e.Message;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"MeshDump.DumpSafely: returns {result} (pool {pool.name}, radius={radius})");
+        }
+
+        return result;
+    }
+
+    /// Everything the rows of one dump need.
+    private sealed class DumpCtx
+    {
+        internal LiquidVolume V;
+        internal int W, Stride;
+        internal float Scale, Half, Level;
+        internal Vector3 Origin;
+        internal float[] H, D, Fix;
+        internal Dictionary<int, float> Walls;
+        internal readonly StringBuilder Csv = new(), Map = new(), Delta = new();
+
+        internal DumpCtx()
+        {
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("DumpCtx.DumpCtx", Number2, $"DumpCtx.DumpCtx: level={Level}");
+            }
         }
     }
 
     private static string Dump(LiquidVolume v, Vector3 at, int radius)
     {
-        int w = v.m_width, stride = w + 1, n = stride * stride;
-        float s = v.m_scale, half = w * s * 0.5f;
-        Vector3 o = v.transform.position;
+        var c = new DumpCtx
+        {
+            V = v, W = v.m_width, Stride = v.m_width + 1, Scale = v.m_scale, Half = v.m_width * v.m_scale * 0.5f,
+            Origin = v.transform.position
+        };
+        int n = c.Stride * c.Stride;
         Vector2 g = TarPits.ToGrid(v, at);
         int cx = Mathf.RoundToInt(g.x), cy = Mathf.RoundToInt(g.y);
-        float[] h, d, fix;
         using (TarPits.Hold(v))
         {
             List<float> hl = TarPits.Heights(v);
@@ -166,86 +193,122 @@ internal static class MeshDump
                 return "meshdump: the pool's grid is not ready";
             }
 
-            h = hl.GetRange(0, n).ToArray();
-            d = dl.GetRange(0, n).ToArray();
-            fix = PoolMesh.Explain(v, dl, hl);
+            c.H = hl.GetRange(0, n).ToArray();
+            c.D = dl.GetRange(0, n).ToArray();
+            c.Fix = PoolMesh.Explain(v, dl, hl);
         }
 
         TarPitWalls.WallMemo memo;
-        Dictionary<int, float> walls = TarPitWalls.Memos.TryGetValue(v, out memo)
-            ? memo.Cells
-            : new Dictionary<int, float>();
+        c.Walls = TarPitWalls.Memos.TryGetValue(v, out memo) ? memo.Cells : new Dictionary<int, float>();
+        c.Level = LocalLevel(c, cx, cy, radius);
+        c.Csv.AppendLine(CsvHeader(c, cx, cy));
+        c.Csv.AppendLine("gx,gy,worldX,worldZ,groundRel,depth,wallTopRel,gameY,drawnY,drawnMinusLevelCm");
+        int expected = 0, written = 0;
+        for (int y = cy + radius; y >= cy - radius; y--)
+        {
+            c.Map.Append("  ");
+            c.Delta.Append("  ");
+            for (int x = cx - radius; x <= cx + radius; x++)
+            {
+                bool inGrid = x >= 0 && y >= 0 && x <= c.W && y <= c.W;
+                expected += inGrid ? 1 : 0;
+                written += WriteCell(c, x, y, inGrid);
+            }
 
+            c.Map.AppendLine();
+            c.Delta.AppendLine();
+        }
+
+        string path = Path.Combine(PoolTestOut.OutDir(), FileName);
+        File.AppendAllText(path, c.Csv + "\n");
+        ModLog.Info("meshdump " + v.name + " around (" + cx + "," + cy +
+                    "), north = top, '#' wall, '~' deep, '.' thin, ' ' dry:\n" + c.Map);
+        ModLog.Info("meshdump drawn y minus level (cm):\n" + c.Delta);
+        string summary = "meshdump: " + written + " of " + expected + " points written (expected " + expected +
+                         ") to " + path + (written == expected ? "" : " - ROWS MISSING");
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"MeshDump.Dump: returns {summary} (pool {v.name})");
+        }
+
+        return summary;
+    }
+
+    /// The deepest local liquid surface in the window, or -infinity.
+    private static float LocalLevel(DumpCtx c, int cx, int cy, int radius)
+    {
         float level = float.NegativeInfinity;
         for (int y = cy - radius; y <= cy + radius; y++)
         {
             for (int x = cx - radius; x <= cx + radius; x++)
             {
-                if (x < 0 || y < 0 || x > w || y > w)
+                bool inGrid = x >= 0 && y >= 0 && x <= c.W && y <= c.W;
+                int i = y * c.Stride + x;
+                if (inGrid && c.D[i] >= Number0p1 && c.H[i] + c.D[i] > level)
                 {
-                    continue;
-                }
-
-                int i = y * stride + x;
-                if (d[i] >= Number0p1 && h[i] + d[i] > level)
-                {
-                    level = h[i] + d[i];
+                    level = c.H[i] + c.D[i];
                 }
             }
         }
 
-        var csv = new StringBuilder();
-        csv.AppendLine("# DrainTarPit meshdump " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", Inv) + " pool " +
-                       v.name + " id " + v.GetInstanceID() +
-                       " origin " + o.ToString("0.00") + " grid " + w + "x" + w + " @ " + s.ToString("0.###", Inv) +
-                       " m, centre point (" + cx + "," + cy + "), level (deepest local surface, relative to origin) " +
-                       (float.IsNegativeInfinity(level) ? "none" : level.ToString("0.000", Inv)));
-        csv.AppendLine("gx,gy,worldX,worldZ,groundRel,depth,wallTopRel,gameY,drawnY,drawnMinusLevelCm");
-        var map = new StringBuilder();
-        var delta = new StringBuilder();
-        int expected = 0, written = 0;
-        for (int y = cy + radius; y >= cy - radius; y--)
+        if (RuleLog.IsOn())
         {
-            map.Append("  ");
-            delta.Append("  ");
-            for (int x = cx - radius; x <= cx + radius; x++)
-            {
-                if (x < 0 || y < 0 || x > w || y > w)
-                {
-                    map.Append('?');
-                    delta.Append("  ?? ");
-                    continue;
-                }
-
-                expected++;
-                int i = y * stride + x;
-                float wallTop;
-                bool isWall = walls.TryGetValue(i, out wallTop);
-                float gameY = GameY(v, x, y);
-                float drawn = fix != null && i < fix.Length && !float.IsNaN(fix[i]) ? fix[i] : gameY;
-                float dc = float.IsNegativeInfinity(level) ? 0f : (drawn - level) * 100f;
-                csv.Append(x).Append(',').Append(y).Append(',').Append((o.x - half + x * s).ToString("0.00", Inv))
-                    .Append(',').Append((o.z - half + y * s).ToString("0.00", Inv))
-                    .Append(',').Append(h[i].ToString("0.000", Inv)).Append(',').Append(d[i].ToString("0.000", Inv))
-                    .Append(',').Append(isWall ? wallTop.ToString("0.000", Inv) : "")
-                    .Append(',').Append(gameY.ToString("0.000", Inv)).Append(',').Append(drawn.ToString("0.000", Inv))
-                    .Append(',').Append(dc.ToString("0", Inv)).AppendLine();
-                written++;
-                map.Append(MapChar(isWall, d[i]));
-                delta.Append(Mathf.Clamp(Mathf.RoundToInt(dc), -Number999, Number9992).ToString(Inv).PadLeft(5));
-            }
-
-            map.AppendLine();
-            delta.AppendLine();
+            ModLog.Verbose($"MeshDump.LocalLevel: returns {level} (centre=({cx},{cy}), radius={radius})");
         }
 
-        string path = Path.Combine(PoolTestOut.OutDir(), FileName);
-        File.AppendAllText(path, csv + "\n");
-        ModLog.Info("meshdump " + v.name + " around (" + cx + "," + cy +
-                    "), north = top, '#' wall, '~' deep, '.' thin, ' ' dry:\n" + map);
-        ModLog.Info("meshdump drawn y minus level (cm):\n" + delta);
-        return "meshdump: " + written + " of " + expected + " points written (expected " + expected + ") to " + path +
-               (written == expected ? "" : " - ROWS MISSING");
+        return level;
+    }
+
+    private static string CsvHeader(DumpCtx c, int cx, int cy)
+    {
+        string level = float.IsNegativeInfinity(c.Level) ? "none" : c.Level.ToString("0.000", Inv);
+        string header = "# DrainTarPit meshdump " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", Inv) + " pool " +
+                        c.V.name + " id " + c.V.GetInstanceID() + " origin " + c.Origin.ToString("0.00") + " grid " +
+                        c.W + "x" + c.W + " @ " + c.Scale.ToString("0.###", Inv) + " m, centre point (" + cx + "," +
+                        cy + "), level (deepest local surface, relative to origin) " + level;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"MeshDump.CsvHeader: returns {header}");
+        }
+
+        return header;
+    }
+
+    /// One grid point: a CSV row, a map character and a delta; 1 when a row was written, 0 outside the grid.
+    private static int WriteCell(DumpCtx c, int x, int y, bool inGrid)
+    {
+        int written = 0;
+        if (!inGrid)
+        {
+            c.Map.Append('?');
+            c.Delta.Append("  ?? ");
+        }
+        else
+        {
+            int i = y * c.Stride + x;
+            float wallTop;
+            bool isWall = c.Walls.TryGetValue(i, out wallTop);
+            float gameY = GameY(c.V, x, y);
+            float drawn = c.Fix != null && i < c.Fix.Length && !float.IsNaN(c.Fix[i]) ? c.Fix[i] : gameY;
+            float dc = float.IsNegativeInfinity(c.Level) ? 0f : (drawn - c.Level) * 100f;
+            c.Csv.Append(x).Append(',').Append(y).Append(',')
+                .Append((c.Origin.x - c.Half + x * c.Scale).ToString("0.00", Inv))
+                .Append(',').Append((c.Origin.z - c.Half + y * c.Scale).ToString("0.00", Inv))
+                .Append(',').Append(c.H[i].ToString("0.000", Inv)).Append(',').Append(c.D[i].ToString("0.000", Inv))
+                .Append(',').Append(isWall ? wallTop.ToString("0.000", Inv) : "")
+                .Append(',').Append(gameY.ToString("0.000", Inv)).Append(',').Append(drawn.ToString("0.000", Inv))
+                .Append(',').Append(dc.ToString("0", Inv)).AppendLine();
+            written = 1;
+            c.Map.Append(MapChar(isWall, c.D[i]));
+            c.Delta.Append(Mathf.Clamp(Mathf.RoundToInt(dc), -Number999, Number9992).ToString(Inv).PadLeft(5));
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("MeshDump.WriteCell", Number2, $"MeshDump.WriteCell: returns {written} (x={x}, y={y})");
+        }
+
+        return written;
     }
 
     // the game's own vertex (on the main thread the PoolMesh postfix does not touch it: its map belongs to the mesh
