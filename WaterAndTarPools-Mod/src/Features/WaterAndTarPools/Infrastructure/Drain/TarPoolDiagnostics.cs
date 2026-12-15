@@ -180,54 +180,87 @@ internal static class TarPoolDiagnostics
             ModLog.Every("TarPoolDiagnostics.DescribeVolume", Number2, $"TarPoolDiagnostics.DescribeVolume(v={v})");
         }
 
-        if (v == null)
+        string text = v == null ? "pool=<none/destroyed>" : DescribeLive(v);
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("TarPoolDiagnostics.DescribeVolume:70", Number2,
-                    $"TarPoolDiagnostics.DescribeVolume: returns \"pool=<none/destroyed>\" (line 70) - inputs (v={v})");
-            }
-
-            return "pool=<none/destroyed>";
+            ModLog.Every("TarPoolDiagnostics.DescribeVolume:70", Number2,
+                $"TarPoolDiagnostics.DescribeVolume: returns {text} (v={v})");
         }
 
-        int w = v.m_width;
-        long expected = w >= 0 ? (w + 1L) * (w + 1L) : -1L;
-        int depths = -1, heights = -1;
-        bool ready = false;
-        string gridError = null;
+        return text;
+    }
+
+    /// What the grid reading of one pool found.
+    private sealed class GridRead
+    {
+        internal int Depths = -1, Heights = -1;
+        internal bool Ready;
+        internal string Error;
+    }
+
+    private static GridRead ReadGrid(LiquidVolume v)
+    {
+        var g = new GridRead();
         try
         {
-            ready = PoolDebug.Ready(v);
+            g.Ready = PoolDebug.Ready(v);
             using (PoolDebug.Lock(v))
             {
                 List<float> d = PoolDebug.DepthList(v);
                 List<float> h = PoolDebug.HeightList(v);
-                depths = d != null ? d.Count : -1;
-                heights = h != null ? h.Count : -1;
+                g.Depths = d != null ? d.Count : -1;
+                g.Heights = h != null ? h.Count : -1;
             }
         }
         catch (Exception e)
         {
-            gridError = e.GetType().Name;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"TarPoolDiagnostics: grid of {v} not readable: {e.GetType().FullName}: {e.Message}");
-            }
+            g.Error = e.GetType().Name;
+            ModLog.Verbose($"TarPoolDiagnostics: grid of {v} not readable: {e.GetType().FullName}: {e.Message}");
         }
 
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("TarPoolDiagnostics.ReadGrid", Number2,
+                $"TarPoolDiagnostics.ReadGrid: returns ready={g.Ready}, depths={g.Depths}, heights={g.Heights}");
+        }
+
+        return g;
+    }
+
+    private static string CountText(int count)
+    {
+        string text = count < 0 ? "null" : count.ToString(CultureInfo.InvariantCulture);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("TarPoolDiagnostics.CountText", Number2, $"TarPoolDiagnostics.CountText: returns {text}");
+        }
+
+        return text;
+    }
+
+    private static string DescribeLive(LiquidVolume v)
+    {
+        int w = v.m_width;
+        long expected = w >= 0 ? (w + 1L) * (w + 1L) : -1L;
+        GridRead g = ReadGrid(v);
         bool scaleValid = ScaleIsUsable(v.m_scale);
-        bool sized = depths >= expected && heights >= expected;
-        bool shaped = ready && w > 0 && expected > 0;
-        bool valid = shaped && scaleValid && sized && gridError == null;
-        return "poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" + v.transform.position.ToString("0.00") +
-               " liquid=" + TarPits.LiquidOf(v) + " pumpPool=" + TarPits.IsPumpPool(v) + " grid=" + w + "x" + w +
-               " cell=" + v.m_scale.ToString("0.000", CultureInfo.InvariantCulture) +
-               "m heightsReady=" + ready + " depthCells=" +
-               (depths < 0 ? "null" : depths.ToString(CultureInfo.InvariantCulture)) + " heightCells=" +
-               (heights < 0 ? "null" : heights.ToString(CultureInfo.InvariantCulture)) +
-               " expectedCells=" + expected.ToString(CultureInfo.InvariantCulture) + " gridValid=" + valid +
-               (gridError != null ? " gridError=" + gridError : "");
+        bool sized = g.Depths >= expected && g.Heights >= expected;
+        bool shaped = g.Ready && w > 0 && expected > 0;
+        bool valid = shaped && scaleValid && sized && g.Error == null;
+        string text = "poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" +
+                      v.transform.position.ToString("0.00") + " liquid=" + TarPits.LiquidOf(v) + " pumpPool=" +
+                      TarPits.IsPumpPool(v) + " grid=" + w + "x" + w + " cell=" +
+                      v.m_scale.ToString("0.000", CultureInfo.InvariantCulture) + "m heightsReady=" + g.Ready +
+                      " depthCells=" + CountText(g.Depths) + " heightCells=" + CountText(g.Heights) +
+                      " expectedCells=" + expected.ToString(CultureInfo.InvariantCulture) + " gridValid=" + valid +
+                      (g.Error != null ? " gridError=" + g.Error : "");
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("TarPoolDiagnostics.DescribeLive", Number2,
+                $"TarPoolDiagnostics.DescribeLive: returns {text.Length} chars (valid={valid})");
+        }
+
+        return text;
     }
 
     internal static bool GridIsValid(LiquidVolume v)
@@ -237,70 +270,58 @@ internal static class TarPoolDiagnostics
             ModLog.Every("TarPoolDiagnostics.GridIsValid", Number2, $"TarPoolDiagnostics.GridIsValid(v={v})");
         }
 
-        if (!HasUsableGridGeometry(v))
+        bool valid = HasUsableGridGeometry(v) && CellsPresent(v);
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("TarPoolDiagnostics.GridIsValid:99", Number2,
-                    $"TarPoolDiagnostics.GridIsValid: returns false (line 99) - inputs (v={v})");
-            }
-
-            return false;
+            ModLog.Every("TarPoolDiagnostics.GridIsValid:108", Number2,
+                $"TarPoolDiagnostics.GridIsValid: returns {valid} (v={v})");
         }
 
+        return valid;
+    }
+
+    /// True when the pool is ready and holds a depth and a height for every grid cell.
+    private static bool CellsPresent(LiquidVolume v)
+    {
         long expected = (v.m_width + 1L) * (v.m_width + 1L);
-        if (expected <= 0 || expected > int.MaxValue)
+        bool present = false;
+        if (expected > 0 && expected <= int.MaxValue)
         {
-            if (RuleLog.IsOn())
+            try
             {
-                ModLog.Every("TarPoolDiagnostics.GridIsValid:101", Number2,
-                    $"TarPoolDiagnostics.GridIsValid: returns false (line 101) - inputs (v={v})");
+                present = PoolDebug.Ready(v) && CountsCover(v, expected);
             }
-
-            return false;
+            catch (Exception ex)
+            {
+                ModLog.Verbose($"TarPoolDiagnostics.CellsPresent: {v}: {ex.GetType().FullName}: {ex.Message}");
+            }
         }
 
-        try
+        if (RuleLog.IsOn())
         {
-            if (!PoolDebug.Ready(v))
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("TarPoolDiagnostics.GridIsValid:104", Number2,
-                        $"TarPoolDiagnostics.GridIsValid: returns false (line 104) - inputs (v={v})");
-                }
-
-                return false;
-            }
-
-            using (PoolDebug.Lock(v))
-            {
-                List<float> d = PoolDebug.DepthList(v);
-                List<float> h = PoolDebug.HeightList(v);
-                {
-                    bool gridIsValid = d != null && h != null && d.Count >= expected && h.Count >= expected;
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Every("TarPoolDiagnostics.GridIsValid:108", Number2,
-                            $"TarPoolDiagnostics.GridIsValid: returns {gridIsValid} (line 108)");
-                    }
-
-                    return gridIsValid;
-                }
-            }
+            ModLog.Every("TarPoolDiagnostics.CellsPresent", Number2,
+                $"TarPoolDiagnostics.CellsPresent: returns {present} (expected={expected})");
         }
-        catch (Exception ex)
+
+        return present;
+    }
+
+    private static bool CountsCover(LiquidVolume v, long expected)
+    {
+        bool covers;
+        using (PoolDebug.Lock(v))
         {
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("TarPoolDiagnostics.GridIsValid:111", Number2,
-                        $"TarPoolDiagnostics.GridIsValid: returns false (line 111) - inputs " +
-                        $"(v={v}), {ex.GetType().FullName}: {ex.Message}");
-                }
-
-                return false;
-            }
+            List<float> d = PoolDebug.DepthList(v);
+            List<float> h = PoolDebug.HeightList(v);
+            covers = d != null && h != null && d.Count >= expected && h.Count >= expected;
         }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("TarPoolDiagnostics.CountsCover", Number2,
+                $"TarPoolDiagnostics.CountsCover: returns {covers} (expected={expected})");
+        }
+
+        return covers;
     }
 }
