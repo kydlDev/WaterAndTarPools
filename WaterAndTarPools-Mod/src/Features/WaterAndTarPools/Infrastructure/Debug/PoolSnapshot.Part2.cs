@@ -49,7 +49,7 @@ internal static partial class PoolSnapshot
         {
             int i = q[head++];
             int x = i % stride, y = i / stride;
-            reached = reached || x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1;
+            reached = reached || OnBorder(x, y, w);
             tail = SpreadFlood(q, tail, new KeyValuePair<int, int>(i, kk), grid, level);
         }
 
@@ -59,6 +59,17 @@ internal static partial class PoolSnapshot
         }
 
         return reached;
+    }
+
+    private static bool OnBorder(int x, int y, int w)
+    {
+        bool border = x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.OnBorder: returns {border} (x={x}, y={y}, w={w})");
+        }
+
+        return border;
     }
 
     private static bool InsideGrid(int x, int y, int w)
