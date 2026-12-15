@@ -28,6 +28,22 @@ internal static partial class TarPool
         f.SetValue(o, Convert.ChangeType(value, f.FieldType));
     }
 
+    private static bool IsTarVolumeCandidate(GameObject p)
+    {
+        LiquidVolume lv = p.GetComponentInChildren<LiquidVolume>(true);
+        bool tar = lv != null && lv.m_liquidType == LiquidType.Tar;
+        bool hasView = p.GetComponent<ZNetView>() != null;
+        bool ours = p.name.StartsWith("DTP_TarPool") || p.name.StartsWith("DTP_WaterPool"); // a second ZNetScene.Awake
+        bool candidate = tar && hasView && !ours;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.IsTarVolumeCandidate: returns {candidate} (prefab {p.name}, " +
+                           $"tar={tar}, view={hasView}, ours={ours})");
+        }
+
+        return candidate;
+    }
+
     // a game prefab with a ZNetView on its root and a tar LiquidVolume (on the root or below it), so cloning it gives
     // just the liquid, not a whole location. The vanilla pit prefab 'TarLiquid' wins.
     private static GameObject FindVanillaTarVolume(ZNetScene scene)
@@ -40,15 +56,9 @@ internal static partial class TarPool
                 continue;
             }
 
-            LiquidVolume lv = p.GetComponentInChildren<LiquidVolume>(true);
-            if (lv == null || lv.m_liquidType != LiquidType.Tar || p.GetComponent<ZNetView>() == null)
+            if (!IsTarVolumeCandidate(p))
             {
                 continue;
-            }
-
-            if (p.name.StartsWith("DTP_TarPool") || p.name.StartsWith("DTP_WaterPool"))
-            {
-                continue; // our own clones (a second ZNetScene.Awake)
             }
 
             ModLog.Verbose("TarPool: tar volume prefab candidate '" + p.name + "'");
@@ -80,6 +90,38 @@ internal static partial class TarPool
         }
     }
 
+    /// Distance to the nearest walkable ground (not a piece, not a character, not a wall) along a segment.
+    private static float NearestGround(Vector3 from, Vector3 dir, float len, out Vector3 point)
+    {
+        int cnt = Physics.RaycastNonAlloc(from, dir, LandHits, len, ~0, QueryTriggerInteraction.Ignore);
+        float best = float.MaxValue;
+        point = Vector3.zero;
+        for (int k = 0; k < cnt; k++)
+        {
+            RaycastHit h = LandHits[k];
+            if (h.collider == null || h.distance >= best || h.normal.y < Number0p3)
+            {
+                continue;
+            }
+
+            if (h.collider.GetComponentInParent<DtpPiece>() != null ||
+                h.collider.GetComponentInParent<Character>() != null)
+            {
+                continue;
+            }
+
+            best = h.distance;
+            point = h.point;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.NearestGround: returns {best} at {point} (hits={cnt}, len={len})");
+        }
+
+        return best;
+    }
+
     // ReSharper disable Unity.PerformanceAnalysis
     /// Follows the stream from the nozzle (exit speed NozzlePressure along dir, gravity) until it hits ground. `time` =
     /// flight time.
@@ -102,32 +144,8 @@ internal static partial class TarPool
             float len = seg.magnitude;
             if (len > Epsilon0p0001)
             {
-                int cnt = Physics.RaycastNonAlloc(p, seg / len, LandHits, len, ~0, QueryTriggerInteraction.Ignore);
-                float best = float.MaxValue;
                 Vector3 hp = Vector3.zero;
-                for (int k = 0; k < cnt; k++)
-                {
-                    RaycastHit h = LandHits[k];
-                    if (h.collider == null || h.distance >= best)
-                    {
-                        continue;
-                    }
-
-                    if (h.collider.GetComponentInParent<DtpPiece>() != null ||
-                        h.collider.GetComponentInParent<Character>() != null)
-                    {
-                        continue;
-                    }
-
-                    if (h.normal.y < Number0p3)
-                    {
-                        continue;
-                    }
-
-                    best = h.distance;
-                    hp = h.point;
-                }
-
+                float best = NearestGround(p, seg / len, len, out hp);
                 if (best < float.MaxValue)
                 {
                     time += dt * (best / len);
