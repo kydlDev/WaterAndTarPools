@@ -288,36 +288,27 @@ internal static class PoolShapes
         }
 
         int ay = Mathf.Abs(dy);
+        bool obstacle = false;
         if (t.Shape == "island")
         {
-            bool isObstacle = dx >= 4 && dx <= 6 && ay <= 1;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolShapes.IsObstacle: returns {isObstacle} (line 267)");
-            }
-
-            return isObstacle;
+            obstacle = dx >= Number4 && dx <= Number6 && ay <= 1;
         }
-
-        if (t.Shape == "inside")
+        else if (t.Shape == "inside")
         {
-            bool isObstacleResult = dx >= 3 && dx <= 5 && ay <= 1;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolShapes.IsObstacle: returns {isObstacleResult} (line 278)");
-            }
-
-            return isObstacleResult;
+            const int insideFrom = 3, insideTo = 5;
+            obstacle = dx >= insideFrom && dx <= insideTo && ay <= 1;
         }
-
+        else
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolShapes.IsObstacle: returns false (line 287) - inputs (t={t}, dx={dx}, dy={dy})");
-            }
-
-            return false;
+            // no other shape has an obstacle
         }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapes.IsObstacle: returns {obstacle} (t={t}, dx={dx}, dy={dy})");
+        }
+
+        return obstacle;
     }
 
     private static float RingOrOutside(bool inRing, float top, float outside)
