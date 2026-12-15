@@ -19,6 +19,7 @@ internal static class TarPoolDiagnostics
 {
     private const double Number2 = 2d;
     private const int Number512 = 512;
+    private const int IdxEdgeMargin = 2, IdxNext = 3; // landing checks: index 2 = edge safety margin
 
     /// Test-log explanation of every loaded water-volume candidate at a landing point. Each candidate is a separate log
     /// line.
@@ -94,11 +95,11 @@ internal static class TarPoolDiagnostics
         {
             decision = "REJECT landing point outside grid";
         }
-        else if (!ok[2])
+        else if (!ok[IdxEdgeMargin])
         {
             decision = "REJECT landing point within 1.5m edge safety margin";
         }
-        else if (!ok[3])
+        else if (!ok[IdxNext])
         {
             decision = "REJECT non-pump water pool";
         }
@@ -217,7 +218,8 @@ internal static class TarPoolDiagnostics
 
         bool scaleValid = ScaleIsUsable(v.m_scale);
         bool sized = depths >= expected && heights >= expected;
-        bool valid = ready && w > 0 && scaleValid && expected > 0 && sized && gridError == null;
+        bool shaped = ready && w > 0 && expected > 0;
+        bool valid = shaped && scaleValid && sized && gridError == null;
         return "poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" + v.transform.position.ToString("0.00") +
                " liquid=" + TarPits.LiquidOf(v) + " pumpPool=" + TarPits.IsPumpPool(v) + " grid=" + w + "x" + w +
                " cell=" + v.m_scale.ToString("0.000", CultureInfo.InvariantCulture) +
