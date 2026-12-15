@@ -268,4 +268,37 @@ internal static partial class TarPitWalls
             }
         }
     }
+
+    private static bool GridPresent(RaycastHit[] hits, List<float> h, List<float> d, int n)
+    {
+        bool present = hits != null && h != null && d != null;
+        bool ready = present && hits.Length >= n && h.Count >= n && d.Count >= n;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitWalls.GridPresent: returns {ready} (present={present}, need={n})");
+        }
+
+        return ready;
+    }
+
+    private static void CorrectMissed(LiquidVolume v, RaycastHit[] hits, List<float> h)
+    {
+        float maxDepth = (float)FMaxDepth.GetValue(v);
+        // Bug #6: the terrain is sampled FIRST (GetGroundHeight is a ray per missed cell) and the lock is taken
+        // only for the write, so this method no longer makes the pool's worker thread wait for the samples. Note:
+        // with [Drain] PoolWalls on, Patch_UpdateHeights already holds the pool's lock from before the game's
+        // height write until the wall pass is done (on purpose, see there), so then the samples still run inside
+        // that outer lock; this change only shortens our own hold.
+        SampleMissed(v, hits, maxDepth);
+        int floored;
+        int moved = ApplyMissed(v, h, maxDepth, out floored);
+        if (moved > 0)
+        {
+            string floorNote = floored > 0
+                ? " (" + floored + " below the grid's reach, set to the floor -" + maxDepth.ToString("0.0") + " m)"
+                : "";
+            ModLog.Verbose("Pit " + v.name + ": " + moved + " of " + Missed.Count +
+                           " missed-ray ground heights corrected" + floorNote);
+        }
+    }
 }
