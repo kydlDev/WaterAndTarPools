@@ -28,41 +28,17 @@ internal static partial class HeightField
         int cur = Math.Max(1, Math.Min(w - 1, start % stride)) + Math.Max(1, Math.Min(w - 1, start / stride)) * stride;
         if (h[cur] <= o.Buried)
         {
-            int best = -1, bd = int.MaxValue, cx0 = cur % stride, cy0 = cur / stride;
-            for (int dy = -Number4; dy <= Number42; dy++)
-            {
-                for (int dx = -Number4; dx <= Number42; dx++)
-                {
-                    // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped
-                    // sign visits the same cells in another order
-                    int x = cx0 + dx, y = cy0 + dy;
-                    if (x < 1 || y < 1 || x > w - 1 || y > w - 1)
-                    {
-                        continue;
-                    }
-
-                    int i = y * stride + x;
-                    if (h[i] > o.Buried && dx * dx + dy * dy < bd)
-                    {
-                        bd = dx * dx + dy * dy;
-                        best = i;
-                    }
-                }
-            }
-
+            int best = NearestUsableCell(h, w, cur, o.Buried);
             if (best < 0)
             {
                 r.Unplaced = volume;
                 r.Path = "no reachable cell near the landing point";
+                if (RuleLog.IsOn())
                 {
-                    FillResult fill = r;
-                    if (RuleLog.IsOn())
-                    {
-                        RuleLog.Every("FillResult.Fill:236", Number22, $"FillResult.Fill: returns {fill} (line 236)");
-                    }
-
-                    return fill;
+                    RuleLog.Every("FillResult.Fill:236", Number22, $"FillResult.Fill: returns {r} (no usable cell)");
                 }
+
+                return r;
             }
 
             cur = best;
@@ -82,62 +58,13 @@ internal static partial class HeightField
         bool outside = false;
         for (int pass = 0; pass < MaxSpillPasses && left > Epsilon6; pass++)
         {
-            float input = left;
             Pass p = FloodPass(d, h, w, cur, o, ref left,
                 new FloodStep(pass > 0, outside, capAtRim && !outside ? pool.Rim : float.PositiveInfinity));
             r.Passes++;
-            if (p.Thin > 0f)
-            {
-                r.OverflowRemoved += p.Thin;
-            }
-
-            if (outside)
-            {
-                r.Outside += p.Added;
-            }
-            else if (pass == 0)
-            {
-                r.Retained += p.Added;
-            }
-            else
-            {
-                r.OtherBasins += p.Added;
-            }
-
-            r.Unplaced += p.Clipped;
-            r.Numeric += p.Numeric;
-            r.RimRemoved += p.Capped;
-            if (p.EdgeLeft > 0f)
-            {
-                if (capAtRim && !outside)
-                {
-                    r.RimRemoved += p.EdgeLeft;
-                }
-                else
-                {
-                    r.ToEdge += p.EdgeLeft;
-                    r.EdgeCell = p.EdgeCell;
-                }
-            }
-
+            AccountPass(r, p, pass, outside, capAtRim);
             if (pass < Number8)
             {
-                path.Append(" | basin ").Append(pass + 1).Append(outside ? " (outside the rim)" : "").Append(": ")
-                    .Append(p.Region).Append(" cells, level ").Append(F(p.Level));
-                if (p.Thin > 0f)
-                {
-                    path.Append(", thin film outside the rim, not tracked");
-                }
-
-                if (p.Capped > 0f)
-                {
-                    path.Append(", full to the rim (excess removed)");
-                }
-
-                if (p.EdgeLeft > 0f)
-                {
-                    path.Append(", leaves the grid at cell ").Append(p.EdgeCell);
-                }
+                DescribePass(path, p, pass, outside);
             }
 
             if (p.Spill < 0)
@@ -174,14 +101,110 @@ internal static partial class HeightField
         }
 
         r.Path = path.ToString();
+        if (RuleLog.IsOn())
         {
-            FillResult fillResult = r;
-            if (RuleLog.IsOn())
-            {
-                RuleLog.Every("FillResult.Fill:356", Number22, $"FillResult.Fill: returns {fillResult} (line 356)");
-            }
+            RuleLog.Every("FillResult.Fill:356", Number22,
+                $"FillResult.Fill: returns {r} (passes={r.Passes}, left={left}, path={r.Path})");
+        }
 
-            return fillResult;
+        return r;
+    }
+
+    /// The closest cell (within 4 cells) whose ground is above the buried threshold, or -1.
+    private static int NearestUsableCell(IList<float> h, int w, int cur, float buried)
+    {
+        int stride = w + 1;
+        int best = -1, bd = int.MaxValue, cx0 = cur % stride, cy0 = cur / stride;
+        for (int dy = -Number4; dy <= Number42; dy++)
+        {
+            for (int dx = -Number4; dx <= Number42; dx++)
+            {
+                // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped
+                // sign visits the same cells in another order
+                int x = cx0 + dx, y = cy0 + dy;
+                int i = y * stride + x;
+                bool inside = x >= 1 && y >= 1 && x <= w - 1 && y <= w - 1;
+                if (inside && h[i] > buried && dx * dx + dy * dy < bd)
+                {
+                    bd = dx * dx + dy * dy;
+                    best = i;
+                }
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.NearestUsableCell", Number22,
+                $"HeightField.NearestUsableCell: returns {best} (cur={cur}, buried={buried})");
+        }
+
+        return best;
+    }
+
+    /// Adds one flood pass to the totals: where the liquid went (retained, other basins, outside, removed, unplaced).
+    private static void AccountPass(FillResult r, Pass p, int pass, bool outside, bool capAtRim)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.AccountPass", Number22,
+                $"HeightField.AccountPass(pass={pass}, outside={outside}, capAtRim={capAtRim}, added={p.Added})");
+        }
+
+        r.OverflowRemoved += Math.Max(0f, p.Thin);
+        if (outside)
+        {
+            r.Outside += p.Added;
+        }
+        else if (pass == 0)
+        {
+            r.Retained += p.Added;
+        }
+        else
+        {
+            r.OtherBasins += p.Added;
+        }
+
+        r.Unplaced += p.Clipped;
+        r.Numeric += p.Numeric;
+        r.RimRemoved += p.Capped;
+        if (p.EdgeLeft > 0f && capAtRim && !outside)
+        {
+            r.RimRemoved += p.EdgeLeft;
+        }
+        else if (p.EdgeLeft > 0f)
+        {
+            r.ToEdge += p.EdgeLeft;
+            r.EdgeCell = p.EdgeCell;
+        }
+        else
+        {
+            // nothing left the grid in this pass
+        }
+    }
+
+    private static void DescribePass(StringBuilder path, Pass p, int pass, bool outside)
+    {
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.DescribePass", Number22,
+                $"HeightField.DescribePass(pass={pass}, outside={outside}, region={p.Region})");
+        }
+
+        path.Append(" | basin ").Append(pass + 1).Append(outside ? " (outside the rim)" : "").Append(": ")
+            .Append(p.Region).Append(" cells, level ").Append(F(p.Level));
+        if (p.Thin > 0f)
+        {
+            path.Append(", thin film outside the rim, not tracked");
+        }
+
+        if (p.Capped > 0f)
+        {
+            path.Append(", full to the rim (excess removed)");
+        }
+
+        if (p.EdgeLeft > 0f)
+        {
+            path.Append(", leaves the grid at cell ").Append(p.EdgeCell);
         }
     }
 }
