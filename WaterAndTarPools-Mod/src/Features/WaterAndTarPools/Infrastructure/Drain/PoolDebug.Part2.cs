@@ -26,57 +26,54 @@ internal static partial class PoolDebug
             }
 
             ZNetView nv = Nview(v);
-            if (nv == null || !nv.IsValid())
+            ZDO z = nv != null && nv.IsValid() ? nv.GetZDO() : null;
+            if (z != null)
             {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolDebug.Revisions: returns (line 476) - inputs (v={v})");
-                }
-
-                return;
+                zdo = Convert.ToInt64(z.DataRevision);
+                ReadSaved(z, out savedBytes, out savedHash);
             }
 
-            ZDO z = nv.GetZDO();
-            zdo = Convert.ToInt64(z.DataRevision);
-            if (FLiquidDataHash == null || MGetBytes == null)
+            if (RuleLog.IsOn())
             {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolDebug.Revisions: returns (line 488) - inputs (v={v})");
-                }
-
-                return;
+                ModLog.Verbose($"PoolDebug.Revisions: own={own}, zdo={zdo}, bytes={savedBytes}, hash={savedHash}");
             }
-
-            byte[] bytes = MGetBytes.Invoke(z, new object[] { (int)FLiquidDataHash.GetValue(null), null }) as byte[];
-            if (bytes == null)
-            {
-                savedBytes = 0;
-                {
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Verbose($"PoolDebug.Revisions: returns (line 501) - inputs (v={v})");
-                    }
-
-                    return;
-                }
-            }
-
-            savedBytes = bytes.Length;
-            int h = 17;
-            for (int i = 0; i < bytes.Length; i++)
-            {
-                h = h * Number31 + bytes[i];
-            }
-
-            savedHash = h;
         }
         catch (Exception e)
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Warn("Revisions: " + e.Message);
-            }
+            ModLog.Warn("Revisions: " + e.GetType().Name + ": " + e.Message);
         }
+    }
+
+    private static void ReadSaved(ZDO z, out int savedBytes, out int savedHash)
+    {
+        savedBytes = -1;
+        savedHash = 0;
+        if (FLiquidDataHash != null && MGetBytes != null)
+        {
+            byte[] bytes = MGetBytes.Invoke(z, new object[] { (int)FLiquidDataHash.GetValue(null), null }) as byte[];
+            savedBytes = bytes != null ? bytes.Length : 0;
+            savedHash = bytes != null ? HashOf(bytes) : 0;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolDebug.ReadSaved: bytes={savedBytes}, hash={savedHash}");
+        }
+    }
+
+    private static int HashOf(byte[] bytes)
+    {
+        int h = 17;
+        for (int i = 0; i < bytes.Length; i++)
+        {
+            h = h * Number31 + bytes[i];
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolDebug.HashOf: returns {h} (length={bytes.Length})");
+        }
+
+        return h;
     }
 }
