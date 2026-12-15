@@ -170,6 +170,28 @@ internal static class TarPitDeposit
     {
         float volume = vh.Key;
         int hop = vh.Value;
+        string reason = InputRefusal(volume, hop, at);
+        if (reason == null && !InGrid(v, ToGrid(v, at)))
+        {
+            reason = at.ToString("0.0") + " is outside the grid";
+        }
+
+        if (reason == null && !(ZDOMan.instance != null && sender == ZDOMan.GetSessionID()))
+        {
+            reason = PeerRefusal(sender, at);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitDeposit.RequestRefusal: returns {reason ?? "accepted"} (sender={sender}, hop={hop})");
+        }
+
+        return reason;
+    }
+
+    /// A volume, hop count or landing point that cannot be right; null when they are fine.
+    private static string InputRefusal(float volume, int hop, Vector3 at)
+    {
         string reason = null;
         if (float.IsNaN(volume) || float.IsInfinity(volume) || volume <= 0f)
         {
@@ -183,22 +205,14 @@ internal static class TarPitDeposit
         {
             reason = "landing point is NaN";
         }
-        else if (!InGrid(v, ToGrid(v, at)))
-        {
-            reason = at.ToString("0.0") + " is outside the grid";
-        }
-        else if (!(ZDOMan.instance != null && sender == ZDOMan.GetSessionID()))
-        {
-            reason = PeerRefusal(sender, at);
-        }
         else
         {
-            reason = null; // our own machine: nothing more to check
+            // the numbers are usable
         }
 
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose($"TarPitDeposit.RequestRefusal: returns {reason ?? "accepted"} (sender={sender}, hop={hop})");
+            ModLog.Verbose($"TarPitDeposit.InputRefusal: returns {reason ?? "ok"} (volume={volume}, hop={hop})");
         }
 
         return reason;
@@ -262,57 +276,75 @@ internal static class TarPitDeposit
     {
         ZNetView nv = Nview(v);
         bool notMine = nv == null || !nv.IsValid() || !nv.IsOwner();
-        if (v == null || notMine || volume <= 0f)
+        bool usable = v != null && !notMine && volume > 0f;
+        bool queued = false;
+        if (usable)
         {
-            if (RuleLog.IsOn())
+            queued = !HeightsReady(v);
+            if (queued)
             {
-                ModLog.Every("Dep.DepositLocal:106", Number2,
-                    $"Dep.DepositLocal: returns, not the owner or nothing to pour (v={v}, volume={volume}, hop={hop})");
+                QueueDeposit(v, new Dep { At = at, Origin = origin ?? at, Volume = volume, Hop = hop });
             }
-
-            return;
+            else
+            {
+                PourNow(v, new Dep { At = at, Origin = origin ?? at, Volume = volume, Hop = hop });
+            }
         }
 
-        if (!HeightsReady(v))
+        if (RuleLog.IsOn())
         {
-            List<Dep> q;
-            if (!PendingDeposits.TryGetValue(v, out q))
-            {
-                PendingDeposits[v] = q = new List<Dep>();
-            }
+            ModLog.Every("Dep.DepositLocal:106", Number2,
+                $"Dep.DepositLocal: usable={usable}, queued={queued} (v={v}, volume={volume}, hop={hop})");
+        }
+    }
 
-            q.Add(new Dep { At = at, Origin = origin ?? at, Volume = volume, Hop = hop });
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("Dep.DepositLocal:112", Number2,
-                    $"Dep.DepositLocal: returns, queued until the heights are ready (v={v}, volume={volume}, " +
-                    $"queued={q.Count})");
-            }
-
-            return;
+    /// The volume does not know its ground heights yet: the deposit waits.
+    private static void QueueDeposit(LiquidVolume v, Dep dep)
+    {
+        List<Dep> q;
+        if (!PendingDeposits.TryGetValue(v, out q))
+        {
+            PendingDeposits[v] = q = new List<Dep>();
         }
 
-        // Volume checkpoints (step 5) and the per-stroke accounting equation (step 6): every part of the stroke has
-        // exactly one destination.
+        q.Add(dep);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("Dep.DepositLocal:112", Number2,
+                $"Dep.QueueDeposit: queued until the heights are ready (v={v}, volume={dep.Volume}, " +
+                $"queued={q.Count})");
+        }
+    }
+
+    /// Volume checkpoints (step 5) and the per-stroke accounting equation (step 6): every part of the stroke has
+    /// exactly one destination.
+    private static void PourNow(LiquidVolume v, Dep dep)
+    {
         float before, after;
         HeightField.FillResult r;
         using (Hold(v))
         {
             before = TotalVolume(v);
-            r = FillBasin(v, at, volume);
+            r = FillBasin(v, dep.At, dep.Volume);
             after = TotalVolume(v);
         }
 
         RunoffCleanup.Touched(v);
         if (r == null)
         {
-            ModLog.Warn("Pit " + v.name + ": deposit of " + volume.ToString("0.00") +
+            ModLog.Warn("Pit " + v.name + ": deposit of " + dep.Volume.ToString("0.00") +
                         " m3 skipped, the grid is not usable");
-            return;
+        }
+        else
+        {
+            Settle(v, r, new DepositNumbers(r, v.m_scale * v.m_scale, dep.Volume, dep.Hop),
+                new Vector3[] { dep.At, dep.Origin }, new KeyValuePair<float, float>(before, after));
         }
 
-        Settle(v, r, new DepositNumbers(r, v.m_scale * v.m_scale, volume, hop), new Vector3[] { at, origin ?? at },
-            new KeyValuePair<float, float>(before, after));
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("Dep.PourNow", Number2, $"Dep.PourNow: {dep.Volume} m3 at {dep.At}, grid usable={r != null}");
+        }
     }
 
     /// Books one finished deposit: continues the runoff, fills the budget and the ledger, writes the log lines.
