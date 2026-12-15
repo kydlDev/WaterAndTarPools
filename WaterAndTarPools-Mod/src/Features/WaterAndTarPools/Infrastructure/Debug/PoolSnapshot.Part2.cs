@@ -44,7 +44,8 @@ internal static partial class PoolSnapshot
         _seen[seed] = true;
         int kk = diag ? Number8 : Number4;
         bool reached = false;
-        while (head < tail && !(reached && keep == null))
+        bool wantAll = keep != null;
+        while (head < tail && (wantAll || !reached))
         {
             int i = q[head++];
             int x = i % stride, y = i / stride;
@@ -60,6 +61,17 @@ internal static partial class PoolSnapshot
         return reached;
     }
 
+    private static bool InsideGrid(int x, int y, int w)
+    {
+        bool inside = x >= 0 && y >= 0 && x <= w && y <= w;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"Snap.InsideGrid: returns {inside} (x={x}, y={y}, w={w})");
+        }
+
+        return inside;
+    }
+
     /// Queues the unvisited cells next to cell `at.Key` (`at.Value` neighbours) that are lower than level.
     private static int SpreadFlood(int[] q, int tail, KeyValuePair<int, int> at, KeyValuePair<int, int> grid,
         float level)
@@ -70,7 +82,7 @@ internal static partial class PoolSnapshot
         {
             int nx = x + Ox[k], ny = y + Oy[k];
             int j = ny * stride + nx;
-            if (nx >= 0 && ny >= 0 && nx <= w && ny <= w && !_seen[j] && _h[j] < level)
+            if (InsideGrid(nx, ny, w) && !_seen[j] && _h[j] < level)
             {
                 _seen[j] = true;
                 q[tail++] = j;
