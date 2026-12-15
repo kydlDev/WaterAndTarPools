@@ -147,7 +147,7 @@ internal static partial class PoolFish
         }
 
         at = p;
-        for (float r = Number0p5; r <= radius + 0.001f; r += 0.5f)
+        for (float r = Number0p5; r <= radius + RadiusSlack; r += 0.5f)
         {
             for (int i = 0; i < Number16; i++)
             {
