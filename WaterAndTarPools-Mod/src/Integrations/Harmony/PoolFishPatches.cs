@@ -157,11 +157,7 @@ internal static partial class PoolFish
 
             bool inPool = found || grace;
             Announce(fish, st, inPool, surface, pool);
-            if (!inPool && st.InPool && Mathf.Approximately(InWater(fish), st.Surface))
-            {
-                InWater(fish) = -Number100002; // our level, not the game's: out of water again
-            }
-
+            ReleaseWater(fish, st, inPool);
             st.InPool = inPool;
             st.Surface = surface;
             st.Pool = pool;
@@ -174,6 +170,22 @@ internal static partial class PoolFish
             {
                 ModLog.Every("Patch_FixedUpdate.Recheck", Number24,
                     $"Patch_FixedUpdate.Recheck: fish={fish.name}, inPool={inPool}, misses={st.Misses}");
+            }
+        }
+
+        /// Hands the water level back to the game when the fish has just left our pool.
+        private static void ReleaseWater(Fish fish, State st, bool inPool)
+        {
+            bool release = !inPool && st.InPool && Mathf.Approximately(InWater(fish), st.Surface);
+            if (release)
+            {
+                InWater(fish) = -Number100002; // our level, not the game's: out of water again
+            }
+
+            if (RuleLog.IsOn())
+            {
+                ModLog.Every("Patch_FixedUpdate.ReleaseWater", Number24,
+                    $"Patch_FixedUpdate.ReleaseWater: fish={fish.name}, release={release}, inPool={inPool}");
             }
         }
 
@@ -253,39 +265,27 @@ internal static partial class PoolFish
                 State st = null;
                 bool tracked = __instance != null && type == LiquidType.Water &&
                                States.TryGetValue(__instance, out st);
-                if (!tracked || !st.InPool || level >= st.Surface)
+                bool ours = tracked && st.InPool && level < st.Surface;
+                bool ownTrigger = !(liquidObj is WaterVolume) && liquidObj != null; // a LiquidSurface: game is right
+                if (ours && !ownTrigger)
                 {
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Every("Patch_SetLiquidLevel.Prefix:96", Number23Local,
-                            $"Patch_SetLiquidLevel.Prefix: returns (line 96) - inputs (__instance={__instance}, " +
-                            $"level={level}, type={type}, liquidObj={liquidObj})");
-                    }
-
-                    return;
+                    level = st.Surface;
+                    liquidObj = null;
+                    st.SeaOverrides++;
                 }
 
-                if (!(liquidObj is WaterVolume) && liquidObj != null)
+                if (RuleLog.IsOn())
                 {
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Every("Patch_SetLiquidLevel.Prefix:97", Number23Local,
-                            $"Patch_SetLiquidLevel.Prefix: returns (line 97) - inputs (__instance={__instance}, " +
-                            $"level={level}, type={type}, liquidObj={liquidObj})");
-                    }
-
-                    return;
-                } // a LiquidSurface (our pool's own trigger): the game's value is right
-
-                level = st.Surface;
-                liquidObj = null;
-                st.SeaOverrides++;
+                    ModLog.Every("Patch_SetLiquidLevel.Prefix:96", Number23Local,
+                        $"Patch_SetLiquidLevel.Prefix: ours={ours}, ownTrigger={ownTrigger}, level={level}, " +
+                        $"type={type}, liquidObj={liquidObj}");
+                }
             }
             catch (Exception e)
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Warn("PoolFish liquid level: " + e.Message);
+                    ModLog.Warn("PoolFish liquid level: " + e.GetType().Name + ": " + e.Message);
                 }
             }
         }
