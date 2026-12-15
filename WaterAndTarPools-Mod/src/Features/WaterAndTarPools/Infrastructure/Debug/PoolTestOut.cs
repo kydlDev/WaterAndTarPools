@@ -60,7 +60,7 @@ internal static class PoolTestOut
         try
         {
             File.AppendAllText(Path.Combine(OutDir(), ReportFile),
-                DateTime.Now.ToString("HH:mm:ss.fff", Inv) + " " + line + "\n");
+                KyClock.Now.ToString("HH:mm:ss.fff", Inv) + " " + line + "\n");
         }
         catch (Exception e)
         {
