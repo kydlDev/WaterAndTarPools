@@ -94,13 +94,7 @@ internal static partial class PoolShapeTests
         }
 
         _spawned = null;
-        Vector3 land;
-        if (!Crosshair(out land))
-        {
-            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * Number12;
-        }
-
-        LiquidVolume v = TarPoolDebug.SpawnForTest(land, liquid);
+        LiquidVolume v = TarPoolDebug.SpawnForTest(SpawnPoint(), liquid);
         if (v == null)
         {
             res.Summary = label + ": FAILED - no pool prefab for " + liquid + " (see the log)";
@@ -122,6 +116,29 @@ internal static partial class PoolShapeTests
             ok = PoolDebug.Ready(v) && SyntheticApplied(v, tank);
         }
 
+        _spawned = FinishSpawn(v, ok, label, res);
+    }
+
+    /// The crosshair, or 12 m ahead of the player.
+    private static Vector3 SpawnPoint()
+    {
+        Vector3 land;
+        if (!Crosshair(out land))
+        {
+            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * Number12;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapeTests.SpawnPoint: returns {land}");
+        }
+
+        return land;
+    }
+
+    /// The pool when its synthetic heights were applied; else the FAILED summary, the pool destroyed, and null.
+    private static LiquidVolume FinishSpawn(LiquidVolume v, bool ok, string label, Result res)
+    {
         if (!ok)
         {
             res.Summary = label + ": FAILED - the synthetic heights were not applied; " +
@@ -129,10 +146,15 @@ internal static partial class PoolShapeTests
             Out("RESULT " + res.Summary);
             TarPoolDebug.DestroyForTest(v);
             Synth.Remove(v);
-            yield break;
         }
 
-        _spawned = v;
+        LiquidVolume spawned = ok ? v : null;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapeTests.FinishSpawn: returns {spawned} (ok={ok}, label={label})");
+        }
+
+        return spawned;
     }
 
     private static void TankNumbers(LiquidVolume v, Tank t, out float onObstacle, out float level)
