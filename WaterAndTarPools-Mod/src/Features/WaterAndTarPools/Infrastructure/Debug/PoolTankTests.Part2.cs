@@ -23,6 +23,72 @@ internal static partial class PoolTankTests
         internal LiquidVolume V;
         internal Vector3 Land;
         internal int Radius;
+        internal string Label, Failure;
+        internal Snap EndPour;
+    }
+
+    /// Waits until the pool has its ground heights and the tank's heights; `Failure` says why not.
+    private static IEnumerator TankSettle(TankCtx c)
+    {
+        LiquidVolume v = c.V;
+        float t0 = Time.time;
+        while (!PoolDebug.Ready(v) && Time.time < t0 + Number15 && !Cancel)
+        {
+            yield return null;
+        }
+
+        if (PoolDebug.Ready(v))
+        {
+            t0 = Time.time;
+            Snap st = null;
+            while (Time.time < t0 + Number6 && !Cancel)
+            {
+                yield return new WaitForSeconds(0.5f);
+                st = Take(v, c.T);
+                if (HeightsWithin(st, c.T, new KeyValuePair<float, float>(Number0p01, Number0p012)))
+                {
+                    break;
+                }
+            }
+
+            c.Failure = HeightsFailure(c.Label, st, c);
+        }
+        else
+        {
+            c.Failure = c.Label + ": FAILED - the pool never got its ground heights";
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolTankTests.TankSettle: failure={c.Failure ?? "none"} (pool={v})");
+        }
+    }
+
+    /// Pours the strokes (`run` = strokes, inject), then holds: `c.EndPour` = the snapshot right after the last one.
+    private static IEnumerator TankPour(TankCtx c, Obs r, KeyValuePair<int, bool> run)
+    {
+        float next = Time.time;
+        int done = 0;
+        while (done < run.Key && !Cancel)
+        {
+            if (Time.time >= next)
+            {
+                TankStroke(c, r, run.Value);
+                done++;
+                next = Time.time + DefaultPourInterval;
+            }
+
+            Sample(r);
+            yield return new WaitForSeconds(SampleSeconds);
+        }
+
+        c.EndPour = Sample(r);
+        float tEnd = Time.time;
+        while (Time.time < tEnd + HoldAfterPour && !Cancel)
+        {
+            Sample(r);
+            yield return new WaitForSeconds(SampleSeconds);
+        }
     }
 
     /// Spawns the pool for a synthetic tank and writes the test header; `V` is null when there is no pool prefab.
