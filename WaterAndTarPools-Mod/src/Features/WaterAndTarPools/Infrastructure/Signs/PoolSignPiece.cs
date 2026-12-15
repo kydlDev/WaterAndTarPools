@@ -1,7 +1,6 @@
 // PoolSignPiece.cs - T-023 (user: "a 1 leg sign post which could be built on top of the pool ... a new sign ...
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using KydlCore.Features.Items.Contracts;
 using UnityEngine;

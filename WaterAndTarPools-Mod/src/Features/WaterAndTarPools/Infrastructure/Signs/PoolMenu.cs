@@ -3,7 +3,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using DrainTarPit;
 using KydlCore.Common;
@@ -65,8 +64,10 @@ internal static class PoolMenu
         KyHub.TabShown -= OnTabShown;
     }
 
-    private static void OnTabShown(string modGuid, string id)
+    private static void OnTabShown(object sender, KyTabShownEventArgs e)
     {
+        string modGuid = e.ModGuid;
+        string id = e.TabId;
         if (modGuid != Plugin.ModGuid || id != TabId)
         {
             if (RuleLog.IsOn())
@@ -184,7 +185,7 @@ internal static class PoolMenu
             }
         }
 
-        var rows = new List<IList<KyCell>>();
+        var rows = new List<KyCell[]>();
         string def = Loc.T("wtp_ui_style_default", StyleName(DefaultStyle));
         foreach (PoolRegistry.Entry p in pools)
         {
@@ -210,7 +211,7 @@ internal static class PoolMenu
                 row.Add(KyCell.Drop(Choices(true, def), mineText, s => SetPoolStyle(id, s)));
             }
 
-            rows.Add(row);
+            rows.Add(row.ToArray());
         }
 
         list.Table(

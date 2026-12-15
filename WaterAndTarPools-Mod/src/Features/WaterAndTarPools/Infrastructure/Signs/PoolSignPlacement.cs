@@ -1,7 +1,6 @@
 // PoolSignPlacement.cs - T-60 (user: "allow crafting pool signs only when close to a pool, preferably on top of ...
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using HarmonyLib;
 using KydlCore.Common;

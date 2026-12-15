@@ -1,7 +1,6 @@
 // WaterTint.cs - / T-053 / T-054 (user: hose water and the nozzle stream stayed blue next to a red ...
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using DrainTarPit;
 using DrainTarPit.Building;
 using DrainTarPit.Drain;

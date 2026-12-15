@@ -1,7 +1,6 @@
 // PoolWaterPatches.cs - Harmony patches of PoolWater (MIGRATION_DECISIONS A5: every patch lives in ...
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using KydlCore.Common;
 using WaterAndTarPools.Core;

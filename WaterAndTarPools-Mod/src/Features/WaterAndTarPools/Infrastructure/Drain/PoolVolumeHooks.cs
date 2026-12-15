@@ -1,6 +1,5 @@
 // PoolVolumeHooks.cs - T-069: what the pools do on every liquid volume, hooked into DrainTarPit's ...
 
-using System.Diagnostics.CodeAnalysis;
 using DrainTarPit;
 using KydlCore.Common;
 using UnityEngine;

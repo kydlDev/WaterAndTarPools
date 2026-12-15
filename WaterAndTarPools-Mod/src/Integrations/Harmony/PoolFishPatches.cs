@@ -1,7 +1,6 @@
 // PoolFishPatches.cs - Harmony patches of PoolFish (MIGRATION_DECISIONS A5: every patch lives in ...
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;

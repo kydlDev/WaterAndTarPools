@@ -1,7 +1,6 @@
 // PoolFish.cs - Fish in pump water pools (user, 2026-10-20: "fish don't swim in the water in my pool ...
 
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using DrainTarPit.Drain;
 using HarmonyLib;

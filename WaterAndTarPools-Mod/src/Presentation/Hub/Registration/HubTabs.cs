@@ -1,6 +1,5 @@
 // HubTabs.cs - What WaterAndTarPools declares to the KY hub (F6, MIGRATION_DECISIONS B11): its title, ...
 
-using System.Diagnostics.CodeAnalysis;
 using BepInEx.Configuration;
 using KydlCore.Common;
 using KydlCore.Features.Hub.Contracts;
@@ -21,6 +20,7 @@ internal static class HubTabs
     {
         KyHub.SetModTitle(Plugin.ModGuid, "Water And Tar Pools");
         PoolMenu.Register(); // the Pools tab (described page, refreshed while open)
+        KyConfigText.RegisterTabs("Settings"); // the tab title is translatable through English.json (1.3.0)
         KyTab tab = KyHub.AddTab(Plugin.ModGuid, SettingsId, "Settings", () => KyHub.ConfigEntries(config), 1);
         ModLog.Verbose("HubTabs: settings tab " + (tab != null ? "registered" : "FAILED"));
         return tab != null && KyHub.HasTab(Plugin.ModGuid, PoolMenu.TabId);

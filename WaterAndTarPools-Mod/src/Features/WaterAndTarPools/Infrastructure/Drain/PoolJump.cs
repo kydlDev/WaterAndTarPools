@@ -1,7 +1,6 @@
 // PoolJump.cs - T-63 (user: "give a boost in jump to player if they struggle to get out of pool at ...
 
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using DrainTarPit.Drain;
 using HarmonyLib;
 using KydlCore.Common;

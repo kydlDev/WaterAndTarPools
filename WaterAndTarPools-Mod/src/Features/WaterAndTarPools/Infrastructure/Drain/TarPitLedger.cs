@@ -1,7 +1,6 @@
 // TarPitLedger.cs - Volume book of a pool (steps 5, 6 and 10 of ...
 
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using KydlCore.Common;
 using UnityEngine;

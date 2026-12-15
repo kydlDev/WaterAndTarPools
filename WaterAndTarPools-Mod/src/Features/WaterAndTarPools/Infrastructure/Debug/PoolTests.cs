@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using DrainTarPit.Drain;

@@ -1,7 +1,6 @@
 // ModSettings.cs - The WaterAndTarPools config (T-069, user's config review 2026-10-21) and its fixed ...
 
 using System.Collections;
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using BepInEx.Configuration;
 using DrainTarPit;

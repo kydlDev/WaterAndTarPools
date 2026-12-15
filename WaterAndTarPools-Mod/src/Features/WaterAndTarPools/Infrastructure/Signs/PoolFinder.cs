@@ -1,7 +1,6 @@
 // PoolFinder.cs - T-60 (user: "allow crafting pool signs only when close to a pool, preferably on top of ...
 
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;

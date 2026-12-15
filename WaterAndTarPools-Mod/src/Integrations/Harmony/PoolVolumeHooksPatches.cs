@@ -1,7 +1,6 @@
 // PoolVolumeHooksPatches.cs - Harmony patches of PoolVolumeHooks (MIGRATION_DECISIONS A5: every patch lives in ...
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using KydlCore.Common;
 using WaterAndTarPools.Core;

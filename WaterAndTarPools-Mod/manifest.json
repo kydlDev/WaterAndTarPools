@@ -6,6 +6,6 @@
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2202",
     "KydlDev-DrainTarPit-2.0.3",
-    "KydlDev-KydlCore-1.2.4"
+    "KydlDev-KydlCore-1.3.0"
   ]
 }

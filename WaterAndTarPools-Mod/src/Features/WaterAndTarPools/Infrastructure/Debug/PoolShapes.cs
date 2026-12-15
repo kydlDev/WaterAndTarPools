@@ -1,7 +1,6 @@
 // PoolShapes.cs - Heights of the synthetic test pools (dtp ptest tank / shape / walls, steps 8 and 14), ...
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;

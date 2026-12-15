@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;

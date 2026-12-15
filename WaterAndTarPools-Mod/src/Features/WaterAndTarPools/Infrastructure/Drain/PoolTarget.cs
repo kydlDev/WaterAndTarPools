@@ -1,7 +1,6 @@
 // PoolTarget.cs - Which existing volume may receive a stroke (TarPool.FindVolume)
 
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;

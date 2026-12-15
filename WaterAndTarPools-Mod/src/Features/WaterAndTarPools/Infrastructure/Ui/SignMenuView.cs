@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using KydlCore.Ui;
 using UnityEngine;
@@ -68,9 +67,9 @@ public sealed partial class SignMenuView
         _host = host;
         Name = name ?? "";
         Style = style != null ? style.Clone() : new SignStyle();
-        UiScroll body;
-        Window = UiKit.Window(_host.T("wtp_ui_sign_title"), _host.T("wtp_ui_esc_close"), () => _host.Close("X"),
-            out body);
+        (VisualElement window, UiScroll body) = UiKit.Window(_host.T("wtp_ui_sign_title"),
+            _host.T("wtp_ui_esc_close"), () => _host.Close("X"));
+        Window = window;
         _content = body.Content;
         Build();
         UiLog.Verbose("SignMenuView: built for '" + Name + "' (" + _host.Fonts.Count + " font(s), style " + Style +
@@ -205,8 +204,7 @@ public sealed partial class SignMenuView
             })));
 
         _content.Add(UiControls.Heading(_host.T("wtp_ui_colour")));
-        Action<string> setBase;
-        _content.Add(UiControls.ColorPicker(Style.Color, BaseColour, out setBase));
+        _content.Add(UiControls.ColorPicker(Style.Color, BaseColour).Root);
 
         _content.Add(UiControls.Heading(_host.T("wtp_ui_letters")));
         _content.Add(UiControls.Note(_host.T("wtp_ui_letters_note")));
@@ -227,8 +225,7 @@ public sealed partial class SignMenuView
             UiControls.Button(_host.T("wtp_ui_rainbow"), Rainbow),
             UiControls.Button(_host.T("wtp_ui_gradient"), Gradient),
             UiControls.Button(_host.T("wtp_ui_clear"), ClearLetters)));
-        Action<string> setLetter;
-        _content.Add(UiControls.ColorPicker(_letterColour, LetterColour, out setLetter));
+        _content.Add(UiControls.ColorPicker(_letterColour, LetterColour).Root);
 
         _content.Add(UiControls.Heading(_host.T("wtp_ui_pref")));
         _content.Add(UiControls.Line(

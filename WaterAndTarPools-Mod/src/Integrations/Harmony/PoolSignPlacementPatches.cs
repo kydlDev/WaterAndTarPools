@@ -1,7 +1,6 @@
 // PoolSignPlacementPatches.cs - Harmony patches of the pool sign placement (MIGRATION_DECISIONS A5: every patch lives
 // ...
 
-using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using WaterAndTarPools.Core;
 

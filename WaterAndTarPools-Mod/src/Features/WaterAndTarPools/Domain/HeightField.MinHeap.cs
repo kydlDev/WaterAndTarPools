@@ -1,7 +1,6 @@
 // HeightField.MinHeap.cs - The priority queue of HeightField (split out so the file stays under the class-size limit)
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;

@@ -1,6 +1,5 @@
 // PoolObserver.cs - Pool Observer
 
-using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using DrainTarPit.Drain;
 using KydlCore.Common;

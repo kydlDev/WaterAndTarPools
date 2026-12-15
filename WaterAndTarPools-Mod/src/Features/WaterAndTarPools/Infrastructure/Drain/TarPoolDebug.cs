@@ -1,6 +1,5 @@
 // TarPoolDebug.cs - The test and live-editor helpers of the pools (split out of TarPool, release gate G04)
 
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using DrainTarPit.Drain;
 using KydlCore.Common;

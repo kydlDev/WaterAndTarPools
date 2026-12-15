@@ -1,7 +1,6 @@
 // TarPitFlood.cs - The basin fill behind a deposit. The rules live in HeightField (pure, unit tested); ...
 
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Core;
