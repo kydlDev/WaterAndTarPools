@@ -145,7 +145,7 @@ public class SignStyleTests
     [Test]
     public void SplitLetters_EmojiIsOneLetter()
     {
-        List<string> letters = SignStyle.SplitLetters("a\U0001F41Fb"); // a, fish emoji (two UTF-16 chars), b
+        IList<string> letters = SignStyle.SplitLetters("a\U0001F41Fb"); // a, fish emoji (two UTF-16 chars), b
         Assert.That(letters, Has.Count.EqualTo(3));
         Assert.That(letters[1], Is.EqualTo("\U0001F41F"));
     }
