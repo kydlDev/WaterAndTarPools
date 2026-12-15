@@ -113,13 +113,30 @@ internal static partial class TarPitWalls
         }
 
         float maxDepth = (float)FMaxDepth.GetValue(v);
-        Vector3 o = v.transform.position;
-        float half = w * v.m_scale * -0.5f;
         // Bug #6: the terrain is sampled FIRST (GetGroundHeight is a ray per missed cell) and the lock is taken only
         // for the write, so this method no longer makes the pool's worker thread wait for the samples. Note: with
         // [Drain] PoolWalls on, Patch_UpdateHeights already holds the pool's lock from before the game's height write
         // until the wall pass is done (on purpose, see there), so then the samples still run inside that outer lock;
         // this change only shortens our own hold.
+        SampleMissed(v, hits, maxDepth);
+        int floored;
+        int moved = ApplyMissed(v, h, maxDepth, out floored);
+        if (moved > 0)
+        {
+            string floorNote = floored > 0
+                ? " (" + floored + " below the grid's reach, set to the floor -" + maxDepth.ToString("0.0") + " m)"
+                : "";
+            ModLog.Verbose("Pit " + v.name + ": " + moved + " of " + Missed.Count +
+                           " missed-ray ground heights corrected" + floorNote);
+        }
+    }
+
+    /// Fills `Missed` with the terrain height of every grid cell whose ray found no ground.
+    private static void SampleMissed(LiquidVolume v, RaycastHit[] hits, float maxDepth)
+    {
+        int w = v.m_width, stride = w + 1;
+        Vector3 o = v.transform.position;
+        float half = w * v.m_scale * -0.5f;
         Missed.Clear();
         for (int y = 0; y <= w; y++)
         {
@@ -137,7 +154,17 @@ internal static partial class TarPitWalls
             }
         }
 
-        int moved = 0, floored = 0;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitWalls.SampleMissed: {Missed.Count} missed cell(s) (pool {v.name}, w={w})");
+        }
+    }
+
+    /// Writes the sampled heights into the grid under the pool's lock; returns how many cells changed.
+    private static int ApplyMissed(LiquidVolume v, List<float> h, float maxDepth, out int floored)
+    {
+        int moved = 0;
+        floored = 0;
         if (Missed.Count > 0)
         {
             using (Hold(v))
@@ -150,8 +177,8 @@ internal static partial class TarPitWalls
                     }
 
                     h[m.Key] = m.Value;
-                    // below the reach of the grid this is -m_maxDepth: the tar column stands on that floor, its surface
-                    // stays right
+                    // below the reach of the grid this is -m_maxDepth: the tar column stands on that floor, its
+                    // surface stays right
                     moved++;
                     if (m.Value <= -maxDepth + Epsilon0p001)
                     {
@@ -167,15 +194,12 @@ internal static partial class TarPitWalls
             }
         }
 
-        if (moved > 0)
+        if (RuleLog.IsOn())
         {
-            ModLog.Verbose("Pit " + v.name + ": " + moved + " of " + Missed.Count +
-                           " missed-ray ground heights corrected" +
-                           (floored > 0
-                               ? " (" + floored + " below the grid's reach, set to the floor -" +
-                                 maxDepth.ToString("0.0") + " m)"
-                               : ""));
+            ModLog.Verbose($"TarPitWalls.ApplyMissed: returns {moved} (floored={floored}, missed={Missed.Count})");
         }
+
+        return moved;
     }
 
     private static WallMemo MemoOf(LiquidVolume v)
@@ -194,6 +218,17 @@ internal static partial class TarPitWalls
 
         m = new WallMemo { GraceUntil = Time.time + WallGraceSeconds };
         Memos[v] = m;
+        ReadMemo(v, m);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPitWalls.MemoOf: returns a memo with {m.Cells.Count} cell(s)");
+        }
+
+        return m;
+    }
+
+    private static void ReadMemo(LiquidVolume v, WallMemo m)
+    {
         try
         {
             ZNetView nv = Nview(v);
@@ -221,16 +256,9 @@ internal static partial class TarPitWalls
             m.Cells.Clear();
             if (RuleLog.IsOn())
             {
-                ModLog.Warn("Wall memory not readable: " + e.Message);
+                ModLog.Warn("Wall memory not readable: " + e.GetType().Name + ": " + e.Message);
             }
         }
-
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"TarPitWalls.MemoOf: returns a memo with {m.Cells.Count} cell(s)");
-        }
-
-        return m;
     }
 
     // the owner writes the wall cells to the ZDO when they changed (SyncRevision: the write must not make the pool
