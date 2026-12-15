@@ -246,9 +246,20 @@ internal sealed class PoolSignMenu : ISignMenuHost
 
         _view = null;
         _window = null;
-        if (_open == this)
+        Release(this);
+    }
+
+    private static void Release(PoolSignMenu menu)
+    {
+        bool mine = _open == menu;
+        if (mine)
         {
             _open = null;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolSignMenu.Release", Number2, $"PoolSignMenu.Release: released={mine}");
         }
     }
 }
