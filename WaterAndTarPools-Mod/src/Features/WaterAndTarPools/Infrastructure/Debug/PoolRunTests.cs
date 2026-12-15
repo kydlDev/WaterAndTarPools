@@ -289,7 +289,7 @@ internal static class PoolRunTests
 
         if (expectedTarget == null)
         {
-            var volumeBefore = 0f;
+            const float volumeBefore = 0f;
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"PoolRunTests.VolumeBefore: returns {volumeBefore}");
