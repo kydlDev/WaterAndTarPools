@@ -256,44 +256,100 @@ internal static class WaterLook
         return applied;
     }
 
+    private static bool Known(Material m, string[] p, int minLength)
+    {
+        bool known = p.Length >= minLength && m.HasProperty(p[1]);
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WaterLook.Known", Number2,
+                $"WaterLook.Known: returns {known} (key={p[0]}, minLength={minLength})");
+        }
+
+        return known;
+    }
+
+    private static bool ApplyFloat(Material m, string[] p)
+    {
+        bool done = Known(m, p, FloatLine);
+        if (done)
+        {
+            m.SetFloat(p[1], Parse(p[FirstValue]));
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WaterLook.ApplyFloat", Number2, $"WaterLook.ApplyFloat: returns {done} (name={p[1]})");
+        }
+
+        return done;
+    }
+
+    private static bool ApplyColor(Material m, string[] p)
+    {
+        bool done = Known(m, p, FullLine);
+        if (done)
+        {
+            m.SetColor(p[1], ParseVector(p));
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WaterLook.ApplyColor", Number2, $"WaterLook.ApplyColor: returns {done} (name={p[1]})");
+        }
+
+        return done;
+    }
+
+    private static bool ApplyVector(Material m, string[] p)
+    {
+        bool done = Known(m, p, FullLine);
+        if (done)
+        {
+            m.SetVector(p[1], ParseVector(p));
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WaterLook.ApplyVector", Number2, $"WaterLook.ApplyVector: returns {done} (name={p[1]})");
+        }
+
+        return done;
+    }
+
+    private static bool ApplyTiling(Material m, string[] p)
+    {
+        bool done = Known(m, p, FullLine);
+        if (done)
+        {
+            Vector4 t = ParseVector(p);
+            m.SetTextureScale(p[1], new Vector2(t.x, t.y));
+            m.SetTextureOffset(p[1], new Vector2(t.z, t.w));
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("WaterLook.ApplyTiling", Number2, $"WaterLook.ApplyTiling: returns {done} (name={p[1]})");
+        }
+
+        return done;
+    }
+
     private static bool ApplyParts(Material m, string[] p, bool allowDepth)
     {
         bool done;
         switch (p[0])
         {
             case "float":
-                done = p.Length >= FloatLine && m.HasProperty(p[1]);
-                if (done)
-                {
-                    m.SetFloat(p[1], Parse(p[FirstValue]));
-                }
-
+                done = ApplyFloat(m, p);
                 break;
             case "color":
-                done = p.Length >= FullLine && m.HasProperty(p[1]);
-                if (done)
-                {
-                    m.SetColor(p[1], ParseVector(p));
-                }
-
+                done = ApplyColor(m, p);
                 break;
             case "vector":
-                done = p.Length >= FullLine && m.HasProperty(p[1]);
-                if (done)
-                {
-                    m.SetVector(p[1], ParseVector(p));
-                }
-
+                done = ApplyVector(m, p);
                 break;
             case "tiling":
-                done = p.Length >= FullLine && m.HasProperty(p[1]);
-                if (done)
-                {
-                    Vector4 t = ParseVector(p);
-                    m.SetTextureScale(p[1], new Vector2(t.x, t.y));
-                    m.SetTextureOffset(p[1], new Vector2(t.z, t.w));
-                }
-
+                done = ApplyTiling(m, p);
                 break;
             case "keyword":
                 m.EnableKeyword(p[1]);
