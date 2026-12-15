@@ -145,23 +145,18 @@ internal static partial class TarPool
             Vector3 np = p + v * dt + g * (0.5f * dt * dt);
             Vector3 seg = np - p;
             float len = seg.magnitude;
-            if (len > Epsilon0p0001)
+            Vector3 hp = p;
+            float best = len > Epsilon0p0001 ? NearestGround(p, seg / len, len, out hp) : float.MaxValue;
+            if (best < float.MaxValue)
             {
-                Vector3 hp;
-                float best = NearestGround(p, seg / len, len, out hp);
-                if (best < float.MaxValue)
+                time += dt * (best / len);
+                Vector3 landingResult = hp;
+                if (RuleLog.IsOn())
                 {
-                    time += dt * (best / len);
-                    {
-                        Vector3 landingResult = hp;
-                        if (RuleLog.IsOn())
-                        {
-                            ModLog.Verbose($"TarPool.Landing: returns {landingResult} (line 595)");
-                        }
-
-                        return landingResult;
-                    }
+                    ModLog.Verbose($"TarPool.Landing: returns {landingResult} (line 595)");
                 }
+
+                return landingResult;
             }
 
             v += g * dt;
