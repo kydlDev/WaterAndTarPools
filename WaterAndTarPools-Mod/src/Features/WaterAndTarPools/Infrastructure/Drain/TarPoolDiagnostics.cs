@@ -46,41 +46,7 @@ internal static class TarPoolDiagnostics
             }
 
             water++;
-            bool pump = TarPits.IsPumpPool(v);
-            bool geometry = HasUsableGridGeometry(v);
-            bool inside = geometry && GridCoversPoint(v, p);
-            bool margin = inside && TarPits.Contains(v, p, 1.5f);
-            string decision;
-            if (!geometry)
-            {
-                decision = "REJECT invalid grid geometry";
-            }
-            else if (!inside)
-            {
-                decision = "REJECT landing point outside grid";
-            }
-            else if (!margin)
-            {
-                decision = "REJECT landing point within 1.5m edge safety margin";
-            }
-            else if (!pump)
-            {
-                decision = "REJECT non-pump water pool";
-            }
-            else if (ReferenceEquals(v, selected))
-            {
-                decision = "SELECTED";
-            }
-            else
-            {
-                decision = "ELIGIBLE but not selected (another eligible pool has a nearer centre)";
-            }
-
-            lines.Add("pool selection candidate: poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" +
-                      v.transform.position.ToString("0.0") +
-                      " pumpPool=" + pump + " grid=" + v.m_width + "x" + v.m_width + " cell=" +
-                      v.m_scale.ToString("0.000", CultureInfo.InvariantCulture) +
-                      " coversPoint=" + inside + " selectionMargin=" + margin + " decision=\"" + decision + "\"");
+            lines.Add(CandidateLine(v, p, selected));
         }
 
         lines.Insert(0, "pool selection scan: landing=" + p.ToString("0.00") + " waterCandidates=" + water +
@@ -88,16 +54,69 @@ internal static class TarPoolDiagnostics
                         " selected=" + (selected != null
                             ? "poolId=" + selected.GetInstanceID()
                             : "none (a fresh pump pool would be spawned unless the point is sea/lake water)"));
+        if (RuleLog.IsOn())
         {
-            List<string> describeWaterSelection = lines;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose(
-                    $"TarPoolDiagnostics.DescribeWaterSelection: returns {describeWaterSelection} (line 49)");
-            }
-
-            return describeWaterSelection;
+            ModLog.Verbose($"TarPoolDiagnostics.DescribeWaterSelection: returns {lines.Count} line(s) (water={water})");
         }
+
+        return lines;
+    }
+
+    private static string CandidateLine(LiquidVolume v, Vector3 p, LiquidVolume selected)
+    {
+        bool pump = TarPits.IsPumpPool(v);
+        bool geometry = HasUsableGridGeometry(v);
+        bool inside = geometry && GridCoversPoint(v, p);
+        bool margin = inside && TarPits.Contains(v, p, 1.5f);
+        string decision = Decision(v, selected, new[] { geometry, inside, margin, pump });
+        string line = "pool selection candidate: poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" +
+                      v.transform.position.ToString("0.0") +
+                      " pumpPool=" + pump + " grid=" + v.m_width + "x" + v.m_width + " cell=" +
+                      v.m_scale.ToString("0.000", CultureInfo.InvariantCulture) +
+                      " coversPoint=" + inside + " selectionMargin=" + margin + " decision=\"" + decision + "\"";
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPoolDiagnostics.CandidateLine: returns {line}");
+        }
+
+        return line;
+    }
+
+    /// `ok` = geometry, inside, margin, pump.
+    private static string Decision(LiquidVolume v, LiquidVolume selected, bool[] ok)
+    {
+        string decision;
+        if (!ok[0])
+        {
+            decision = "REJECT invalid grid geometry";
+        }
+        else if (!ok[1])
+        {
+            decision = "REJECT landing point outside grid";
+        }
+        else if (!ok[2])
+        {
+            decision = "REJECT landing point within 1.5m edge safety margin";
+        }
+        else if (!ok[3])
+        {
+            decision = "REJECT non-pump water pool";
+        }
+        else if (ReferenceEquals(v, selected))
+        {
+            decision = "SELECTED";
+        }
+        else
+        {
+            decision = "ELIGIBLE but not selected (another eligible pool has a nearer centre)";
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPoolDiagnostics.Decision: returns {decision} (pool {v.GetInstanceID()})");
+        }
+
+        return decision;
     }
 
     internal static bool HasUsableGridGeometry(LiquidVolume v)
