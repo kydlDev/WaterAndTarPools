@@ -163,18 +163,17 @@ internal static partial class PoolMesh
         }
 
         int w = v.m_width, stride = w + 1, n = stride * stride;
-        if (d == null || h == null || d.Count < n || h.Count < n)
+        bool ready = d != null && h != null && d.Count >= n && h.Count >= n;
+        if (!ready)
         {
             _fixFor = null;
+            if (RuleLog.IsOn())
             {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("PoolMesh.Build:84", Number2,
-                        $"PoolMesh.Build: returns (line 156) - inputs (v={v}, d={d}, h={h})");
-                }
-
-                return;
+                ModLog.Every("PoolMesh.Build:84", Number2,
+                    $"PoolMesh.Build: returns (grid data not ready) - inputs (v={v}, d={d}, h={h})");
             }
+
+            return;
         }
 
         if (_fix == null || _fix.Length < n)
@@ -184,55 +183,10 @@ internal static partial class PoolMesh
             _bufB = new float[n];
         }
 
-        int r = _reach;
         float[] a = _bufA, b = _bufB;
-        const float inf = float.PositiveInfinity;
-
-        for (int i = 0; i < n; i++)
-        {
-            float lift = d[i] > Number0p1 ? d[i] : Number0p12;
-            a[i] = d[i] >= DrawDepth ? h[i] + lift : inf; // the same surface height CalcVertex gives a wet point
-        }
-
-        for (int y = 0; y < stride; y++)
-        {
-            int row = y * stride;
-            for (int x = 0; x < stride; x++)
-            {
-                int x0 = x - r < 0 ? 0 : x - r, x1 = x + r > w ? w : x + r;
-                float m = inf;
-                for (int xx = x0; xx <= x1; xx++)
-                {
-                    float s = a[row + xx];
-                    if (s < m)
-                    {
-                        m = s;
-                    }
-                }
-
-                b[row + x] = m;
-            }
-        }
-
-        for (int y = 0; y < stride; y++)
-        {
-            int y0 = y - r < 0 ? 0 : y - r, y1 = y + r > w ? w : y + r;
-            for (int x = 0; x < stride; x++)
-            {
-                float m = inf;
-                for (int yy = y0; yy <= y1; yy++)
-                {
-                    float s = b[yy * stride + x];
-                    if (s < m)
-                    {
-                        m = s;
-                    }
-                }
-
-                a[y * stride + x] = m;
-            }
-        }
-
+        SeedSurface(n, d, h, a);
+        MinAcross(w, stride, _reach, a, b, true); // rows: a -> b
+        MinAcross(w, stride, _reach, b, a, false); // columns: b -> a
         // 2026-10-20 (user screenshots: a translucent curtain on the OUTSIDE faces of the pool walls while no water is
         // outside): a dry point whose ground is LOWER than the water plane near it lies outside a barrier (the water
         // would stand there if it could reach it). It used to get y = its ground, so the quad from the wall top (water
@@ -246,65 +200,9 @@ internal static partial class PoolMesh
         // directly under a bank / wall next to the water now goes 1 m under the LOWEST ground of the whole grid: all of
         // them are under the terrain everywhere, and the water ends at the inner face of the wall (its last quad dips
         // into the wall body).
-        float hidden = inf;
-        for (int i = 0; i < n; i++)
-        {
-            if (h[i] < hidden)
-            {
-                hidden = h[i];
-            }
-        }
-
-        hidden -= 1f;
-        for (int i = 0; i < n; i++)
-        {
-            if (d[i] >= DrawDepth)
-            {
-                _fix[i] = float.NaN;
-                continue;
-            } // water: the game's vertex is right
-
-            float win = a[i];
-            _fix[i] = win < inf && h[i] >= win ? Mathf.Min(win, h[i] - UnderTop) : hidden;
-            b[i] = win < inf && h[i] < win ? 1f : 0f; // 1 = dry point below the water plane (outside a barrier)
-        }
-
-        for (int y = 0; y < stride; y++)
-        {
-            for (int x = 0; x < stride; x++)
-            {
-                int i = y * stride + x;
-                if (d[i] >= DrawDepth || b[i] > 0f || float.IsNaN(_fix[i]))
-                {
-                    continue;
-                }
-
-                float low = float.PositiveInfinity;
-                for (int dy = -1; dy <= 1; dy++)
-                {
-                    for (int dx = -1; dx <= 1; dx++)
-                    {
-                        int xx = x + dx, yy = y + dy;
-                        if (xx < 0 || yy < 0 || xx > w || yy > w)
-                        {
-                            continue;
-                        }
-
-                        int j = yy * stride + xx;
-                        if (b[j] > 0f && _fix[j] < low)
-                        {
-                            low = _fix[j];
-                        }
-                    }
-                }
-
-                if (low < _fix[i])
-                {
-                    _fix[i] = low;
-                }
-            }
-        }
-
+        float hidden = LowestGround(n, h) - 1f;
+        ClassifyDry(n, d, h, a, b, hidden);
+        SinkNextToOutside(w, stride, d, b);
         // The edge along walls / pieces (user, 2026-10-20, four rounds of screenshots). What is wanted: ONE flat liquid
         // surface that ends exactly at the pieces. History: (1) a dry wall point took the lowest surface nearby ->
         // sloped strip, flicker; (2) the wall pass marks points up to 0.2 m in front of a face as wall -> the strip
@@ -316,82 +214,253 @@ internal static partial class PoolMesh
         // (also a thin wet one); a point whose ground is at / above the level (a piece or bank top) goes under its own
         // top by UnderTop, never above the level - so the surface meets every piece at the piece's real edge. A point
         // touching lower dry ground (outside an outer face) is left as it is.
+        EdgeSurface(w, stride, d, h);
+    }
+
+    /// The wet surface height of every point that holds real liquid (the same height CalcVertex gives a wet point),
+    /// infinity for the others.
+    private static void SeedSurface(int n, List<float> d, List<float> h, float[] a)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.SeedSurface", Number2, $"PoolMesh.SeedSurface(n={n})");
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            float lift = d[i] > Number0p1 ? d[i] : Number0p12;
+            a[i] = d[i] >= DrawDepth ? h[i] + lift : float.PositiveInfinity;
+        }
+    }
+
+    /// One 1-D pass of the (2R+1) x (2R+1) minimum: along the rows (src -> dst), or along the columns.
+    private static void MinAcross(int w, int stride, int r, float[] src, float[] dst, bool rows)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.MinAcross", Number2, $"PoolMesh.MinAcross(w={w}, r={r}, rows={rows})");
+        }
+
+        for (int y = 0; y < stride; y++)
+        {
+            for (int x = 0; x < stride; x++)
+            {
+                int centre = rows ? x : y;
+                int from = centre - r < 0 ? 0 : centre - r, to = centre + r > w ? w : centre + r;
+                float m = float.PositiveInfinity;
+                for (int k = from; k <= to; k++)
+                {
+                    float s = rows ? src[y * stride + k] : src[k * stride + x];
+                    if (s < m)
+                    {
+                        m = s;
+                    }
+                }
+
+                dst[y * stride + x] = m;
+            }
+        }
+    }
+
+    private static float LowestGround(int n, List<float> h)
+    {
+        float lowest = float.PositiveInfinity;
+        for (int i = 0; i < n; i++)
+        {
+            if (h[i] < lowest)
+            {
+                lowest = h[i];
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.LowestGround", Number2, $"PoolMesh.LowestGround: returns {lowest} (n={n})");
+        }
+
+        return lowest;
+    }
+
+    /// Water points keep the game's vertex (NaN); a dry point goes under the water plane or under the lowest ground.
+    /// b[i] = 1 marks a dry point below the water plane (outside a barrier).
+    private static void ClassifyDry(int n, List<float> d, List<float> h, float[] a, float[] b, float hidden)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.ClassifyDry", Number2, $"PoolMesh.ClassifyDry(n={n}, hidden={hidden})");
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            if (d[i] >= DrawDepth)
+            {
+                _fix[i] = float.NaN; // water: the game's vertex is right
+            }
+            else
+            {
+                float win = a[i];
+                bool outside = win < float.PositiveInfinity && h[i] < win;
+                _fix[i] = win < float.PositiveInfinity && h[i] >= win ? Mathf.Min(win, h[i] - UnderTop) : hidden;
+                b[i] = outside ? 1f : 0f; // 1 = dry point below the water plane (outside a barrier)
+            }
+        }
+    }
+
+    /// A dry wall / bank point that touches a sunk one is sunk with it, so the step down happens inside the wall body.
+    private static void SinkNextToOutside(int w, int stride, List<float> d, float[] b)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.SinkNextToOutside", Number2, $"PoolMesh.SinkNextToOutside(w={w})");
+        }
+
         for (int y = 0; y < stride; y++)
         {
             for (int x = 0; x < stride; x++)
             {
                 int i = y * stride + x;
-                if (d[i] >= DeepDraw)
+                bool candidate = d[i] < DrawDepth && b[i] <= 0f && !float.IsNaN(_fix[i]);
+                if (candidate)
                 {
-                    continue; // deep liquid: the game's vertex (= its true surface)
-                }
-
-                float level = float.NegativeInfinity;
-                for (int dy = -EdgeReach; dy <= EdgeReach; dy++)
-                {
-                    for (int dx = -EdgeReach; dx <= EdgeReach; dx++)
+                    float low = LowestSunkAround(x, y, w, stride, b);
+                    if (low < _fix[i])
                     {
-                        int xx = x + dx, yy = y + dy;
-                        if (xx < 0 || yy < 0 || xx > w || yy > w)
-                        {
-                            continue;
-                        }
-
-                        int j = yy * stride + xx;
-                        if (d[j] < DeepDraw)
-                        {
-                            continue;
-                        }
-
-                        float sj = h[j] + d[j];
-                        if (sj > level)
-                        {
-                            level = sj;
-                        }
+                        _fix[i] = low;
                     }
-                }
-
-                if (float.IsNegativeInfinity(level))
-                {
-                    continue;
-                }
-
-                if (h[i] < level - UnderTop)
-                {
-                    if (d[i] >= Epsilon0p001)
-                    {
-                        _fix[i] = level; // thin liquid on submerged ground: part of the flat surface
-                    }
-
-                    continue; // dry and lower: outside a barrier, stays hidden
-                }
-
-                bool outerFace = false;
-                for (int dy = -1; dy <= 1 && !outerFace; dy++)
-                {
-                    for (int dx = -1; dx <= 1; dx++)
-                    {
-                        int xx = x + dx, yy = y + dy;
-                        if (xx < 0 || yy < 0 || xx > w || yy > w)
-                        {
-                            continue;
-                        }
-
-                        int j = yy * stride + xx;
-                        if (d[j] < Epsilon0p001 && h[j] < level - UnderTop)
-                        {
-                            outerFace = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (!outerFace)
-                {
-                    _fix[i] = Mathf.Min(level, h[i] - UnderTop);
                 }
             }
         }
+    }
+
+    private static float LowestSunkAround(int x, int y, int w, int stride, float[] b)
+    {
+        float low = float.PositiveInfinity;
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int xx = x + dx, yy = y + dy;
+                if (HeightField.InGrid(xx, yy, w))
+                {
+                    int j = yy * stride + xx;
+                    if (b[j] > 0f && _fix[j] < low)
+                    {
+                        low = _fix[j];
+                    }
+                }
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.LowestSunkAround", Number2,
+                $"PoolMesh.LowestSunkAround: returns {low} (x={x}, y={y})");
+        }
+
+        return low;
+    }
+
+    /// The flat liquid surface within EdgeReach points of deep liquid, ending exactly at the pieces.
+    private static void EdgeSurface(int w, int stride, List<float> d, List<float> h)
+    {
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.EdgeSurface", Number2, $"PoolMesh.EdgeSurface(w={w})");
+        }
+
+        for (int y = 0; y < stride; y++)
+        {
+            for (int x = 0; x < stride; x++)
+            {
+                int i = y * stride + x;
+                if (d[i] < DeepDraw) // deep liquid keeps the game's vertex (= its true surface)
+                {
+                    EdgeCell(i, x, y, w, stride, d, h);
+                }
+            }
+        }
+    }
+
+    private static void EdgeCell(int i, int x, int y, int w, int stride, List<float> d, List<float> h)
+    {
+        float level = DeepLevelAround(x, y, w, stride, d, h);
+        string outcome = "no deep liquid near";
+        if (!float.IsNegativeInfinity(level))
+        {
+            if (h[i] < level - UnderTop)
+            {
+                outcome = "dry and lower: stays hidden";
+                if (d[i] >= Epsilon0p001)
+                {
+                    _fix[i] = level; // thin liquid on submerged ground: part of the flat surface
+                    outcome = "thin liquid on the level";
+                }
+            }
+            else if (!TouchesLowerDry(x, y, w, stride, d, h, level))
+            {
+                _fix[i] = Mathf.Min(level, h[i] - UnderTop);
+                outcome = "under its own top";
+            }
+            else
+            {
+                outcome = "outer face: left as it is";
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.EdgeCell", Number2,
+                $"PoolMesh.EdgeCell: {outcome} (x={x}, y={y}, level={level})");
+        }
+    }
+
+    /// The highest true surface (h + d) of deep liquid within EdgeReach points, or negative infinity.
+    private static float DeepLevelAround(int x, int y, int w, int stride, List<float> d, List<float> h)
+    {
+        float level = float.NegativeInfinity;
+        for (int dy = -EdgeReach; dy <= EdgeReach; dy++)
+        {
+            for (int dx = -EdgeReach; dx <= EdgeReach; dx++)
+            {
+                int xx = x + dx, yy = y + dy;
+                int j = yy * stride + xx;
+                if (HeightField.InGrid(xx, yy, w) && d[j] >= DeepDraw && h[j] + d[j] > level)
+                {
+                    level = h[j] + d[j];
+                }
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.DeepLevelAround", Number2,
+                $"PoolMesh.DeepLevelAround: returns {level} (x={x}, y={y})");
+        }
+
+        return level;
+    }
+
+    /// True when a neighbour is dry ground lower than the level (the point is on an outer face).
+    private static bool TouchesLowerDry(int x, int y, int w, int stride, List<float> d, List<float> h, float level)
+    {
+        bool touches = false;
+        for (int dy = -1; dy <= 1 && !touches; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int xx = x + dx, yy = y + dy;
+                int j = yy * stride + xx;
+                touches = touches || (HeightField.InGrid(xx, yy, w) && d[j] < Epsilon0p001 && h[j] < level - UnderTop);
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolMesh.TouchesLowerDry", Number2,
+                $"PoolMesh.TouchesLowerDry: returns {touches} (x={x}, y={y}, level={level})");
+        }
+
+        return touches;
     }
 
     // CalcVertex(x, y, physics): physics == true is the collider mesh, left alone
