@@ -27,18 +27,18 @@ internal static partial class PoolShapeTests
 
         string label = "walls " + kind;
         var tank = new Tank { R = 10, Floor = -1f, Top = 1f, Shape = "closed", RealWalls = kind == "real" };
-        if (kind != "open" && kind != "thick" && kind != "submerged" && kind != "full" && kind != "real")
+        if (!WallsKindKnown(kind))
         {
             res.Summary = label + ": FAILED - use open | thick | submerged | full | real";
             yield break;
         }
 
-        ConfigFile
-            cfg = Plugin.Instance
-                .Config; // shedding / runoff off: the wall pass alone must keep the total (T-16 'walls full' lost
+        // shedding / runoff off: the wall pass alone must keep the total (T-16 'walls full' lost 0.30 m3 to border
+        // films)
+        ConfigFile cfg = Plugin.Instance.Config;
         bool oldSave = cfg.SaveOnConfigSet,
             oShed = ModSettings.PoolShedFilm.Value,
-            oRun = ModSettings.PoolRunoff.Value; // 0.30 m3 to border films)
+            oRun = ModSettings.PoolRunoff.Value;
         cfg.SaveOnConfigSet = false;
         ModSettings.PoolShedFilm.Value = false;
         ModSettings.PoolRunoff.Value = false;
@@ -57,129 +57,18 @@ internal static partial class PoolShapeTests
                 yield break;
             }
 
-            int w = v.m_width, stride = w + 1, n = stride * stride, c = w / 2;
-            Out("=== " + label.ToUpperInvariant() + ": closed tank R " + tank.R +
-                ", walls 2 m, 4 strokes injected evenly (about 0.87 m deep), then a synthetic piece is put into the " +
-                "water; " +
-                TarPoolDiagnostics.DescribeVolume(v));
-            Out(EnvLine(v.transform.position));
-            Out(ConfigLine());
-            TarPitLedger.Of(v).LastDeposit = Time.time; // book the wall passes of this pool
-            for (int k = 0; k < Number42; k++)
-            {
-                Inject(v, tank, DrainTarPit.ModSettings.VolumePerStroke.Value);
-            }
-
+            WallsCtx w = WallsStart(kind, tank, v);
             yield return new WaitForSeconds(3f);
-            float before = TarPits.TotalVolume(v);
-            TarPitStats.Budget b0 = Copy(PoolDebug.BudgetFor(v));
-            double wall0 = TarPitLedger.StageDelta(v, "wall");
-            var block = new Dictionary<int, float>();
-            int half = kind == "open" ? 1 : 4;
-            float top = TopFor(kind, tank.Floor, tank.Top);
-            if (kind == "full")
-            {
-                for (int i = 0; i < n; i++)
-                {
-                    block[i] = top;
-                }
-            }
-            else if (kind != "real")
-            {
-                for (int y = c - half; y <= c + half; y++)
-                {
-                    for (int x = c - half; x <= c + half; x++)
-                    {
-                        block[y * stride + x] = top;
-                    }
-                }
-            }
-            else
-            {
-                // nothing else to do for this case
-            }
-
-            tank.Block = block;
-            Out("piece: " +
-                (kind == "real"
-                    ? "none (real colliders around the tank are walls)"
-                    : block.Count + " cells, top " + F2(v.transform.position.y + top)) + "; total before " + F(before) +
-                " m3");
+            WallsPlace(w);
             float t0 = Time.time;
-            while (PoolDebug.BudgetFor(v).WallPasses == b0.WallPasses && Time.time < t0 + Number4 && !Cancel)
+            while (PoolDebug.BudgetFor(v).WallPasses == w.B0.WallPasses && Time.time < t0 + Number4 && !Cancel)
             {
                 yield return null;
             }
 
-            float firstPushed = PoolDebug.BudgetFor(v).WallPushed - b0.WallPushed;
+            w.FirstPushed = PoolDebug.BudgetFor(v).WallPushed - w.B0.WallPushed;
             yield return new WaitForSeconds(WallsWatch);
-            float after = TarPits.TotalVolume(v);
-            TarPitStats.Budget b = Diff(PoolDebug.BudgetFor(v), b0);
-            float later = b.WallPushed - firstPushed, onBlock = 0f;
-            using (PoolDebug.Lock(v))
-            {
-                List<float> d = PoolDebug.DepthList(v);
-                foreach (KeyValuePair<int, float> kv in block)
-                {
-                    if (kv.Key < n)
-                    {
-                        onBlock += d[kv.Key];
-                    }
-                }
-            }
-
-            onBlock *= v.m_scale * v.m_scale;
-            foreach (string l in TarPitLedger.LinesSince(v, t0))
-            {
-                Out("LEDGER " + l);
-            }
-
-            float wallDelta = (float)(TarPitLedger.StageDelta(v, "wall") - wall0);
-            var why = new List<string>();
-            if (Mathf.Abs(wallDelta) > Number0p02)
-            {
-                why.Add("the wall pass changed the total by " + F(wallDelta) + " m3");
-            }
-
-            // full: the whole grid is a piece and a 4 cm film lies on it - no basin anywhere. The game's own simulation
-            // of that film drifts after the pass (T-17R: -0.21 m3 in 6 s, the only DRIFT in a log with a 60 s real-pool
-            // hold and 20 enclosed runs), so only the wall pass is judged (user, D-026).
-            if (kind != "full" && Mathf.Abs(after - before) > Number0p02)
-            {
-                why.Add("total changed " + F(after - before) + " m3");
-            }
-
-            if (later > Number0p02)
-            {
-                why.Add(F2(later) + " m3 moved again after the first pass (should settle)");
-            }
-
-            if (b.WallRepeat > Number0p02)
-            {
-                why.Add(F2(b.WallRepeat) + " m3 moved again from the same cells");
-            }
-
-            if (kind == "full" && b.WallLost <= 0f)
-            {
-                why.Add("no open cell anywhere, yet nothing was reported as staying");
-            }
-
-            if (kind == "submerged" && onBlock <= Number0p01)
-            {
-                why.Add("the water above the submerged piece was pushed away");
-            }
-
-            if ((kind == "open" || kind == "thick") && firstPushed <= Number0p01)
-            {
-                why.Add("the piece displaced nothing");
-            }
-
-            res.Summary = label + ": " + (why.Count == 0 ? "PASS" : "FAIL (" + string.Join("; ", why.ToArray()) + ")") +
-                          " - total " + F(before) + " -> " + F(after) + " m3 (wall pass " + F(wallDelta) +
-                          (kind == "full" ? "; the rest is the game's drift of a film with no basin, info only" : "") +
-                          "), displaced at the first pass " + F2(firstPushed) +
-                          ", later " + F2(later) + ", repeat " + F2(b.WallRepeat) + ", no open cell (stayed) " +
-                          F2(b.WallLost) + ", standing on the piece " + F2(onBlock) + ", wall passes " + b.WallPasses;
+            res.Summary = WallsSummary(w, t0);
             Out("WALLS RESULT " + res.Summary);
         }
         finally
@@ -225,35 +114,12 @@ internal static partial class PoolShapeTests
             yield return null;
         }
 
-        int w = v.m_width, stride = w + 1, n = stride * stride, c = w / 2;
         bool ok = false;
         t0 = Time.time;
         while (!ok && Time.time < t0 + Number6 && !Cancel)
         {
             yield return new WaitForSeconds(0.5f);
-            if (!PoolDebug.Ready(v))
-            {
-                continue;
-            }
-
-            ok = true;
-            using (PoolDebug.Lock(v))
-            {
-                List<float> h = PoolDebug.HeightList(v);
-                if (h == null || h.Count < n)
-                {
-                    ok = false;
-                    continue;
-                }
-
-                for (int i = 0; i < n && ok; i++)
-                {
-                    if (Mathf.Abs(h[i] - PoolShapes.Height(tank, i % stride - c, i / stride - c)) > Number0p01)
-                    {
-                        ok = false;
-                    }
-                }
-            }
+            ok = PoolDebug.Ready(v) && SyntheticApplied(v, tank);
         }
 
         if (!ok)
