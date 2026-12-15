@@ -92,29 +92,10 @@ internal static partial class PoolShapeTests
             ModLog.Verbose($"PoolShapeTests.Suite: local player present={Player.m_localPlayer != null}");
         }
 
-        var runs = new List<string>();
+        List<string> runs = SuiteRuns();
         Out(
             "=== SUITE (step 15): shapes for water with the rim switch off and on, tar parity, wall-correction " +
             "controls. About 9 minutes; dtp ptest stop cancels.");
-        foreach (bool rim in new[] { false, true })
-        {
-            foreach (string s in PoolShapes.All)
-            {
-                runs.Add("shape " + s + " water " + (rim ? "rim1" : "rim0"));
-            }
-        }
-
-        foreach (string s in new[] { "closed", "gap", "inside" })
-        {
-            runs.Add("shape " + s + " tar rim0");
-        }
-
-        runs.Add("shape closed tar rim1");
-        foreach (string k in new[] { "open", "thick", "submerged", "full" })
-        {
-            runs.Add("walls " + k);
-        }
-
         var results = new List<string>();
         int pass = 0, fail = 0;
         foreach (string spec in runs)
@@ -135,14 +116,9 @@ internal static partial class PoolShapeTests
             yield return new WaitForFixedUpdate();
             Out("after " + spec + ": " + TarPitTracking.PlayerLiquidLine());
             results.Add(res.Summary);
-            if (res.Summary.Contains(": PASS"))
-            {
-                pass++;
-            }
-            else
-            {
-                fail++;
-            }
+            int passed = res.Summary.Contains(": PASS") ? 1 : 0;
+            pass += passed;
+            fail += 1 - passed;
 
             yield return new WaitForSeconds(1f);
         }
@@ -153,6 +129,37 @@ internal static partial class PoolShapeTests
         {
             Say(s);
         }
+    }
+
+    /// The runs of the suite as "shape <name> <liquid> <rim>" / "walls <kind>" specs.
+    private static List<string> SuiteRuns()
+    {
+        var runs = new List<string>();
+        foreach (bool rim in new[] { false, true })
+        {
+            foreach (string s in PoolShapes.All)
+            {
+                runs.Add("shape " + s + " water " + (rim ? "rim1" : "rim0"));
+            }
+        }
+
+        foreach (string s in new[] { "closed", "gap", "inside" })
+        {
+            runs.Add("shape " + s + " tar rim0");
+        }
+
+        runs.Add("shape closed tar rim1");
+        foreach (string k in new[] { "open", "thick", "submerged", "full" })
+        {
+            runs.Add("walls " + k);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolShapeTests.SuiteRuns: returns {runs.Count} runs");
+        }
+
+        return runs;
     }
 
     // --- one shape
@@ -196,30 +203,13 @@ internal static partial class PoolShapeTests
             }
 
             ShapeCtx c = BeginShape(tank, v, label, new KeyValuePair<bool, int>(rim, strokes));
-            float next = Time.time;
-            int done = 0;
-            while (done < strokes && !Cancel)
+            IEnumerator pour = ShapePour(c, strokes);
+            while (pour.MoveNext())
             {
-                if (Time.time >= next)
-                {
-                    ShapeStroke(c);
-                    done++;
-                    next = Time.time + DefaultPourInterval;
-                }
-
-                Sample(c.R);
-                yield return new WaitForSeconds(SampleSeconds);
+                yield return pour.Current;
             }
 
-            Snap endPour = Sample(c.R);
-            float tEnd = Time.time;
-            while (Time.time < tEnd + ShapeHold && !Cancel)
-            {
-                Sample(c.R);
-                yield return new WaitForSeconds(SampleSeconds);
-            }
-
-            res.Summary = ShapeSummary(label, c, endPour, rim);
+            res.Summary = ShapeSummary(label, c, c.EndPour, rim);
             Out("SHAPE RESULT " + res.Summary);
         }
         finally
