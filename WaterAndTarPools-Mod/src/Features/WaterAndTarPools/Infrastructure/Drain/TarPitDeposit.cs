@@ -243,7 +243,8 @@ internal static class TarPitDeposit
             Unplaced = r.Unplaced * c2;
             if (RuleLog.IsOn())
             {
-                ModLog.Verbose($"DepositNumbers.DepositNumbers: kept={Kept}, runoff={Runoff}, volume={volume}, hop={hop}");
+                ModLog.Verbose(
+                    $"DepositNumbers.DepositNumbers: kept={Kept}, runoff={Runoff}, volume={volume}, hop={hop}");
             }
         }
     }
