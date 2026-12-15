@@ -24,7 +24,6 @@ internal static class PoolMenu
     private const float Number10 = 10f;
 
     internal const string TabId = "pools";
-    private static int _shownVersion = -1;
 
     private static bool IsAdmin => ZNet.instance != null && ZNet.instance.LocalPlayerIsAdminOrHost();
 
@@ -129,7 +128,6 @@ internal static class PoolMenu
         var page = new KyPage();
         List<PoolRegistry.Entry> pools = PoolRegistry.Received;
         page.State = PageState(pools);
-        _shownVersion = PoolRegistry.Version;
         AddWorldSection(page);
         KySection list = page.Section(Loc.T("wtp_ui_pools"));
         list.Value(Loc.T("wtp_ui_pools_count", pools.Count.ToString()), "");
