@@ -53,6 +53,28 @@ internal static class InGameTests
     }
 
     /// The pool sign piece is known to ZNetScene and in the Hammer's build table.
+    private static PieceTable HammerPieces()
+    {
+        GameObject hammer = ObjectDB.instance.GetItemPrefab("Hammer");
+        ItemDrop drop = hammer != null ? hammer.GetComponent<ItemDrop>() : null;
+        PieceTable table = drop != null ? drop.m_itemData.m_shared.m_buildPieces : null;
+        ModLog.Verbose($"InGameTests.HammerPieces: returns {table} (hammer={hammer})");
+        return table;
+    }
+
+    private static string SignRegistration(string name, bool inScene, bool inHammer)
+    {
+        string result = "PASS: " + name + " in ZNetScene and the Hammer";
+        if (!inScene || !inHammer)
+        {
+            string missing = (inScene ? "" : " not in ZNetScene") + (inHammer ? "" : " not in the Hammer build table");
+            result = "FAIL: " + name + missing;
+        }
+
+        ModLog.Verbose($"InGameTests.SignRegistration: returns {result}");
+        return result;
+    }
+
     internal static string World_PoolSignRegistered()
     {
         if (ZNetScene.instance == null || ObjectDB.instance == null)
@@ -62,15 +84,9 @@ internal static class InGameTests
 
         const string name = PoolSignPiece.PrefabName;
         bool inScene = ZNetScene.instance.GetPrefab(name) != null;
-        GameObject hammer = ObjectDB.instance.GetItemPrefab("Hammer");
-        PieceTable table = hammer != null && hammer.GetComponent<ItemDrop>() != null
-            ? hammer.GetComponent<ItemDrop>().m_itemData.m_shared.m_buildPieces
-            : null;
+        PieceTable table = HammerPieces();
         bool inHammer = table != null && table.m_pieces.Any(p => p != null && p.name == name);
-        string r = inScene && inHammer
-            ? "PASS: " + name + " in ZNetScene and the Hammer"
-            : "FAIL: " + name + (inScene ? "" : " not in ZNetScene") +
-              (inHammer ? "" : " not in the Hammer build table");
+        string r = SignRegistration(name, inScene, inHammer);
         ModLog.Verbose("InGameTests: World_PoolSignRegistered -> " + r);
         return r;
     }
