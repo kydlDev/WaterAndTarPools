@@ -108,7 +108,8 @@ internal static partial class PoolDebug
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("CleanTally.CleanTally", Number31, $"CleanTally.CleanTally: waterCandidates={WaterCandidates}, requested={Requested}");
+                RuleLog.Every("CleanTally.CleanTally", Number31,
+                    $"CleanTally.CleanTally: waterCandidates={WaterCandidates}, requested={Requested}");
             }
         }
     }
@@ -226,24 +227,33 @@ internal static partial class PoolDebug
             long expected = (v.m_width + 1L) * (v.m_width + 1L);
             if (d != null && expected > 0 && expected <= int.MaxValue && d.Count >= expected)
             {
-                double sum = 0d;
-                for (int i = 0; i < expected; i++)
-                {
-                    sum += d[i];
-                }
-
-                double total = sum * v.m_scale * v.m_scale;
-                bool usable = !double.IsNaN(total) && !double.IsInfinity(total) && total >= -Epsilon0p001;
-                if (usable && total <= float.MaxValue)
-                {
-                    result = (float)total;
-                }
+                result = SafeTotal(d, (int)expected, v.m_scale);
             }
         }
 
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolDebug.MeasureVolume: returns {result} (pool {v.GetInstanceID()})");
+        }
+
+        return result;
+    }
+
+    /// The liquid volume of the first `count` depths (m3); null when it is not a usable number.
+    private static float? SafeTotal(List<float> d, int count, float scale)
+    {
+        double sum = 0d;
+        for (int i = 0; i < count; i++)
+        {
+            sum += d[i];
+        }
+
+        double total = sum * scale * scale;
+        bool usable = !double.IsNaN(total) && !double.IsInfinity(total) && total >= -Epsilon0p001;
+        float? result = usable && total <= float.MaxValue ? (float)total : (float?)null;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolDebug.SafeTotal: returns {result} (count={count}, total={total})");
         }
 
         return result;
@@ -256,50 +266,67 @@ internal static partial class PoolDebug
     internal static List<string> RemoveSmallPumpPools(float maxM3)
     {
         var report = new List<string>();
+        int removed = 0, kept = 0;
         if (ZNetScene.instance == null)
         {
             report.Add("dtp cleanpools small: ABORTED - no ZNetScene");
+        }
+        else
+        {
+            foreach (LiquidVolume v in new List<LiquidVolume>(All))
             {
-                List<string> removeSmallPumpPools = report;
-                if (RuleLog.IsOn())
+                if (v == null || !IsPumpPool(v))
                 {
-                    ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {removeSmallPumpPools} (line 204)");
+                    continue;
                 }
 
-                return removeSmallPumpPools;
+                if (RemoveSmall(v, maxM3, report))
+                {
+                    removed++;
+                }
+                else
+                {
+                    kept++;
+                }
             }
+
+            report.Add("dtp cleanpools small summary: removed " + removed + ", kept " + kept +
+                       " pump pool(s) (limit " + maxM3.ToString("0.###", CultureInfo.InvariantCulture) +
+                       " m3). Confirm with dtp pits.");
         }
 
-        int removed = 0, kept = 0;
-        CultureInfo inv = CultureInfo.InvariantCulture;
-        foreach (LiquidVolume v in new List<LiquidVolume>(All))
+        if (RuleLog.IsOn())
         {
-            if (v == null || !IsPumpPool(v))
+            ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {report.Count} line(s) " +
+                           $"(removed={removed}, kept={kept})");
+        }
+
+        return report;
+    }
+
+    /// Removes one small pump pool and says why in `report`; true = the removal was requested.
+    private static bool RemoveSmall(LiquidVolume v, float maxM3, List<string> report)
+    {
+        CultureInfo inv = CultureInfo.InvariantCulture;
+        bool removed = false;
+        string id = "poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" +
+                    v.transform.position.ToString("0.0");
+        try
+        {
+            ZNetView nv = Nview(v);
+            bool ready = nv != null && nv.IsValid() && TarPoolDiagnostics.GridIsValid(v);
+            float volume = ready ? TotalVolume(v) : float.NaN;
+            if (!ready)
             {
-                continue;
+                report.Add("dtp cleanpools small: KEEP " + id +
+                           " reason=no valid ZNetView / grid, volume not verifiable");
             }
-
-            string id = "poolId=" + v.GetInstanceID() + " name=\"" + v.name + "\" pos=" +
-                        v.transform.position.ToString("0.0");
-            try
+            else if (float.IsNaN(volume) || volume >= maxM3)
             {
-                ZNetView nv = Nview(v);
-                if (nv == null || !nv.IsValid() || !TarPoolDiagnostics.GridIsValid(v))
-                {
-                    kept++;
-                    report.Add("dtp cleanpools small: KEEP " + id +
-                               " reason=no valid ZNetView / grid, volume not verifiable");
-                    continue;
-                }
-
-                float volume = TotalVolume(v);
-                if (float.IsNaN(volume) || volume >= maxM3)
-                {
-                    kept++;
-                    report.Add("dtp cleanpools small: KEEP " + id + " holds " + volume.ToString("0.000", inv) + " m3");
-                    continue;
-                }
-
+                report.Add("dtp cleanpools small: KEEP " + id + " holds " + volume.ToString("0.000", inv) + " m3");
+            }
+            else
+            {
                 foreach (string l in ReleaseAll(v))
                 {
                     ModLog.Info("Pool " + v.name + ": " + l);
@@ -307,33 +334,23 @@ internal static partial class PoolDebug
 
                 nv.ClaimOwnership();
                 ZNetScene.instance.Destroy(v.gameObject);
-                removed++;
+                removed = true;
                 report.Add("dtp cleanpools small: REMOVE_REQUESTED " + id + " held " + volume.ToString("0.000", inv) +
                            " m3 (< " + maxM3.ToString("0.###", inv) + ")");
             }
-            catch (Exception e)
-            {
-                kept++;
-                report.Add("dtp cleanpools small: KEEP " + id + " reason=" + e.GetType().Name + ": " + e.Message);
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Warn(
-                        $"PoolDebug.RemoveSmallPumpPools: keeping {id} after {e.GetType().FullName}: {e.Message}");
-                }
-            }
         }
-
-        report.Add("dtp cleanpools small summary: removed " + removed + ", kept " + kept + " pump pool(s) (limit " +
-                   maxM3.ToString("0.###", inv) + " m3). Confirm with dtp pits.");
+        catch (Exception e)
         {
-            List<string> removeSmallPumpPoolsResult = report;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {removeSmallPumpPoolsResult} (line 270)");
-            }
-
-            return removeSmallPumpPoolsResult;
+            report.Add("dtp cleanpools small: KEEP " + id + " reason=" + e.GetType().Name + ": " + e.Message);
+            ModLog.Warn($"PoolDebug.RemoveSmall: keeping {id} after {e.GetType().FullName}: {e.Message}");
         }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"PoolDebug.RemoveSmall: returns {removed} ({id})");
+        }
+
+        return removed;
     }
 
     /// Test button: removes all the liquid from a pool (owner only).
@@ -389,6 +406,29 @@ internal static partial class PoolDebug
             ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt(p={p})");
         }
 
+        LiquidVolume best = ClosestPumpPool(p);
+        string result;
+        ZNetView nv = best == null ? null : Nview(best);
+        if (best == null)
+        {
+            result = "no pump pool (tar or water) covers the point the crosshair hits";
+        }
+        else if (nv == null || !nv.IsValid())
+        {
+            result = "the pool is not ready";
+        }
+        else
+        {
+            result = EmptyOwned(best, nv);
+        }
+
+        ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt: returns {result} (p={p})");
+        return result;
+    }
+
+    /// The pump pool whose grid holds p (the closest centre wins where grids overlap); null when none does.
+    private static LiquidVolume ClosestPumpPool(Vector3 p)
+    {
         LiquidVolume best = null;
         float bd = float.MaxValue;
         foreach (LiquidVolume v in All)
@@ -406,55 +446,28 @@ internal static partial class PoolDebug
             }
         }
 
-        if (best == null)
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose(
-                    $"PoolDebug.EmptyPumpPoolAt: returns \"no pump pool (tar or water) covers the point the " +
-                    $"crosshair hits\" (line 181) - inputs (p={p})");
-            }
-
-            return "no pump pool (tar or water) covers the point the crosshair hits";
+            ModLog.Verbose($"PoolDebug.ClosestPumpPool: returns {best} (p={p}, distance2={bd})");
         }
 
-        ZNetView nv = Nview(best);
-        if (nv == null || !nv.IsValid())
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose(
-                    $"PoolDebug.EmptyPumpPoolAt: returns \"the pool is not ready\" (line 365) - inputs (p={p})");
-            }
+        return best;
+    }
 
-            return "the pool is not ready";
-        }
-
+    private static string EmptyOwned(LiquidVolume best, ZNetView nv)
+    {
         nv.ClaimOwnership();
         float before = TotalVolume(best);
-        if (!DebugEmpty(best))
+        string result = DebugEmpty(best)
+            ? "emptied '" + best.name + "' @ " + best.transform.position.ToString("0") + ": " +
+              before.ToString("0.00") + " m3 removed (remove the empty pool with dtp cleanpools small)"
+            : "could not empty it (not the owner yet - try again)";
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose(
-                    $"PoolDebug.EmptyPumpPoolAt: returns \"could not empty it (not the owner yet - try again)\" " +
-                    $"(line 186) - inputs (p={p})");
-            }
-
-            return "could not empty it (not the owner yet - try again)";
+            ModLog.Verbose($"PoolDebug.EmptyOwned: returns {result} (before={before})");
         }
 
-        {
-            string emptyPumpPoolAt = "emptied '" + best.name + "' @ " + best.transform.position.ToString("0") + ": " +
-                                     before.ToString("0.00") +
-                                     " m3 removed (remove the empty pool with dtp cleanpools small)";
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolDebug.EmptyPumpPoolAt: returns {emptyPumpPoolAt} (line 391)");
-            }
-
-            return emptyPumpPoolAt;
-        }
+        return result;
     }
 
     /// Makes every loaded volume of this liquid rebuild its mesh (PoolMesh settings changed). Same flag the drain /
