@@ -40,30 +40,9 @@ internal static class PoolTarget
         float bd = float.MaxValue;
         foreach (LiquidVolume v in TarPits.All)
         {
-            if (v == null || TarPits.LiquidOf(v) != liquid)
+            if (!IsCandidate(v, p, liquid))
             {
                 continue;
-            }
-
-            if (!TarPoolDiagnostics.HasUsableGridGeometry(v))
-            {
-                continue;
-            }
-
-            Vector2 g = TarPits.ToGrid(v, p);
-            if (!TarPits.InGrid(v, g) || !TarPits.Contains(v, p, Number1p5))
-            {
-                continue;
-            }
-
-            if (liquid == PumpLiquid.Water && !TarPits.IsPumpPool(v))
-            {
-                continue;
-            }
-
-            if (!TarPits.IsPumpPool(v) && !VanillaTakes(v, p))
-            {
-                continue; // a vanilla pit only when poured INTO its tar (see HasTarNear)
             }
 
             float d = (v.transform.position - p).sqrMagnitude;
@@ -74,15 +53,26 @@ internal static class PoolTarget
             }
         }
 
+        if (RuleLog.IsOn())
         {
-            LiquidVolume find = best;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolTarget.Find:34", Number2, $"PoolTarget.Find: returns {find} (line 34)");
-            }
-
-            return find;
+            ModLog.Every("PoolTarget.Find:34", Number2, $"PoolTarget.Find: returns {best} (p={p}, liquid={liquid})");
         }
+
+        return best;
+    }
+
+    private static bool IsCandidate(LiquidVolume v, Vector3 p, PumpLiquid liquid)
+    {
+        bool ok = v != null && TarPits.LiquidOf(v) == liquid && TarPoolDiagnostics.HasUsableGridGeometry(v);
+        ok = ok && TarPits.InGrid(v, TarPits.ToGrid(v, p)) && TarPits.Contains(v, p, Number1p5);
+        ok = ok && (liquid != PumpLiquid.Water || TarPits.IsPumpPool(v));
+        ok = ok && (TarPits.IsPumpPool(v) || VanillaTakes(v, p)); // a vanilla pit only when poured INTO its tar
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolTarget.IsCandidate", Number2, $"PoolTarget.IsCandidate: returns {ok} (v={v}, p={p})");
+        }
+
+        return ok;
     }
 
     internal static bool VanillaTakes(LiquidVolume v, Vector3 p)
@@ -114,46 +104,38 @@ internal static class PoolTarget
 
         Vector2 g = TarPits.ToGrid(v, p);
         int w = v.m_width, stride = w + 1, cx = Mathf.RoundToInt(g.x), cy = Mathf.RoundToInt(g.y);
+        bool near = false;
         using (TarPits.Hold(v))
         {
             List<float> d = TarPits.Depths(v);
-            if (d == null || d.Count < stride * stride)
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Every("PoolTarget.HasTarNear:60", Number2,
-                        $"PoolTarget.HasTarNear: returns false (line 60) - inputs (v={v}, p={p})");
-                }
-
-                return false;
-            }
-
-            for (int y = cy - 1; y <= cy + 1; y++)
-            {
-                for (int x = cx - 1; x <= cx + 1; x++)
-                {
-                    if (HeightField.InGrid(x, y, w) && d[y * stride + x] >= Number0p05)
-                    {
-                        if (RuleLog.IsOn())
-                        {
-                            ModLog.Every("PoolTarget.HasTarNear:63", Number2,
-                                $"PoolTarget.HasTarNear: returns true (line 63) - inputs (v={v}, p={p})");
-                        }
-
-                        return true;
-                    }
-                }
-            }
+            near = d != null && d.Count >= stride * stride && AnyDeepAround(d, new Vector2Int(cx, cy), w);
         }
 
+        if (RuleLog.IsOn())
         {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("PoolTarget.HasTarNear:65", Number2,
-                    $"PoolTarget.HasTarNear: returns false (line 65) - inputs (v={v}, p={p})");
-            }
-
-            return false;
+            ModLog.Every("PoolTarget.HasTarNear:65", Number2, $"PoolTarget.HasTarNear: returns {near} (v={v}, p={p})");
         }
+
+        return near;
+    }
+
+    private static bool AnyDeepAround(List<float> d, Vector2Int c, int w)
+    {
+        int stride = w + 1;
+        bool found = false;
+        for (int y = c.y - 1; y <= c.y + 1 && !found; y++)
+        {
+            for (int x = c.x - 1; x <= c.x + 1 && !found; x++)
+            {
+                found = HeightField.InGrid(x, y, w) && d[y * stride + x] >= Number0p05;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolTarget.AnyDeepAround", Number2, $"PoolTarget.AnyDeepAround: returns {found} (c={c})");
+        }
+
+        return found;
     }
 }
