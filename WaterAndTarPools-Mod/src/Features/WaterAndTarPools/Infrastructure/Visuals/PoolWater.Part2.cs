@@ -162,6 +162,11 @@ internal static partial class PoolWater
         Done[v] = _gen;
         ModLog.Verbose("PoolWater: pool " + v.name + " at " + v.transform.position.ToString("0") + " drawn with '" +
                        mat.name + "' (look generation " + _gen + ")");
+        ApplyMaterial(v, mat);
+    }
+
+    private static void ApplyMaterial(LiquidVolume v, Material mat)
+    {
         foreach (Renderer r in v.GetComponentsInChildren<Renderer>(true))
         {
             if (r is ParticleSystemRenderer)
@@ -177,6 +182,12 @@ internal static partial class PoolWater
 
             r.sharedMaterials = mats;
             r.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Every("PoolWater.ApplyMaterial", Number2,
+                $"PoolWater.ApplyMaterial: pool {v.name} drawn with {mat.name}");
         }
     }
 }
