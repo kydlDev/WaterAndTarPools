@@ -32,6 +32,7 @@ internal static class MeshDump
 
     private const double Number2 = 2d;
     private const int Number999 = 999;
+    private const int DeltaWidth = 5;
     private const float Epsilon0p001 = 0.001f;
     private const float Number0p1 = 0.1f;
     private const float Number80 = 80f;
@@ -78,6 +79,10 @@ internal static class MeshDump
                      QueryTriggerInteraction.Ignore))
         {
             refusal = "meshdump: the crosshair points at nothing within 80 m";
+        }
+        else
+        {
+            // nothing else to do for this case
         }
 
         if (RuleLog.IsOn())
@@ -300,7 +305,7 @@ internal static class MeshDump
                 .Append(',').Append(dc.ToString("0", Inv)).AppendLine();
             written = 1;
             c.Map.Append(MapChar(isWall, c.D[i]));
-            c.Delta.Append(Mathf.Clamp(Mathf.RoundToInt(dc), -Number999, Number9992).ToString(Inv).PadLeft(5));
+            c.Delta.Append(Mathf.Clamp(Mathf.RoundToInt(dc), -Number999, Number9992).ToString(Inv).PadLeft(DeltaWidth));
         }
 
         if (RuleLog.IsOn())
@@ -352,7 +357,7 @@ internal static class MeshDump
 
         if (isWall)
         {
-            var mapChar = '#';
+            const char mapChar = '#';
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"MeshDump.MapChar: returns {mapChar}");
@@ -363,7 +368,7 @@ internal static class MeshDump
 
         if (depth >= Number0p12)
         {
-            var mapChar2 = '~';
+            const char mapChar2 = '~';
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"MeshDump.MapChar: returns {mapChar2}");
