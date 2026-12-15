@@ -34,44 +34,37 @@ internal static class PoolSignPlacement
     /// placement was refused.
     internal static int Check(Player p)
     {
-        if (p == null || p != Player.m_localPlayer || FGhost == null || FStatus == null)
+        int reason = 0;
+        bool applies = p != null && p == Player.m_localPlayer && FGhost != null && FStatus != null;
+        if (applies)
         {
-            if (RuleLog.IsOn())
+            var ghost = FGhost.GetValue(p) as GameObject;
+            bool buildable = ghost != null && ghost.GetComponent<PoolSign>() != null &&
+                             Convert.ToInt32(FStatus.GetValue(p)) == StatusValid; // else the game refuses it already
+            if (buildable)
             {
-                ModLog.Verbose($"PoolSignPlacement.Check: returns 0 (line 35) - inputs (p={p})");
+                TrackGhost(ghost.transform.position);
+                reason = RefusalReason();
+                if (reason != 0)
+                {
+                    Refuse(p);
+                }
             }
 
-            return 0;
+            _blocked = reason;
         }
 
-        var ghost = FGhost.GetValue(p) as GameObject;
-        if (ghost == null || ghost.GetComponent<PoolSign>() == null)
+        if (RuleLog.IsOn())
         {
-            _blocked = 0;
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolSignPlacement.Check: returns 0 (line 37) - inputs (p={p})");
-                }
-
-                return 0;
-            }
+            ModLog.Verbose($"PoolSignPlacement.Check: returns {reason} (p={p}, applies={applies})");
         }
 
-        if (Convert.ToInt32(FStatus.GetValue(p)) != StatusValid)
-        {
-            _blocked = 0;
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolSignPlacement.Check: returns 0 (line 38) - inputs (p={p})");
-                }
+        return reason;
+    }
 
-                return 0;
-            }
-        } // the game refuses it already
-
-        Vector3 at = ghost.transform.position;
+    /// Looks for a pool near the ghost when it moved; logs when the verdict changes.
+    private static void TrackGhost(Vector3 at)
+    {
         if ((at - _lastAt).sqrMagnitude > Number0p01)
         {
             _lastAt = at;
@@ -85,35 +78,24 @@ internal static class PoolSignPlacement
             }
         }
 
-        int reason = RefusalReason();
-        if (reason == 0)
+        if (RuleLog.IsOn())
         {
-            _blocked = 0;
-            {
-                if (RuleLog.IsOn())
-                {
-                    ModLog.Verbose($"PoolSignPlacement.Check: returns 0 (line 52) - inputs (p={p})");
-                }
-
-                return 0;
-            }
+            ModLog.Every("PoolSignPlacement.TrackGhost", Number2,
+                $"PoolSignPlacement.TrackGhost: at={at}, distance={_lastDist}");
         }
+    }
 
+    private static void Refuse(Player p)
+    {
         FStatus.SetValue(p, Enum.ToObject(FStatus.FieldType, StatusInvalid));
         if (MGhostValid != null)
         {
             MGhostValid.Invoke(p, new object[] { false });
         }
 
-        _blocked = reason;
+        if (RuleLog.IsOn())
         {
-            int check = reason;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"PoolSignPlacement.Check: returns {check} (line 56)");
-            }
-
-            return check;
+            ModLog.Every("PoolSignPlacement.Refuse", Number2, $"PoolSignPlacement.Refuse: p={p}");
         }
     }
 
