@@ -192,6 +192,26 @@ internal static partial class TarPool
         }
 
         bool water = liquid == PumpLiquid.Water;
+        EnsureLegacyPrefabs(scene, liquid, water);
+        if (!water && _legacyTar2Prefab != null)
+        {
+            AddToScene(scene, named, _legacyTar2Prefab);
+        }
+
+        GameObject go = water ? _legacyWaterPrefab : _legacyTarPrefab;
+        if (go != null)
+        {
+            AddToScene(scene, named, go);
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.RegisterLegacy: returns, prefab={go} (liquid={liquid})");
+        }
+    }
+
+    private static void EnsureLegacyPrefabs(ZNetScene scene, PumpLiquid liquid, bool water)
+    {
         if (water && _legacyWaterPrefab == null)
         {
             _legacyWaterPrefab = BuildPrefab(scene, liquid, true);
@@ -207,35 +227,25 @@ internal static partial class TarPool
             _legacyTar2Prefab = BuildPrefab(scene, liquid, true, LegacyTar2PrefabName, TarGridWidth);
         }
 
-        if (!water && _legacyTar2Prefab != null)
+        if (RuleLog.IsOn())
         {
-            if (!scene.m_prefabs.Contains(_legacyTar2Prefab))
-            {
-                scene.m_prefabs.Add(_legacyTar2Prefab);
-            }
-
-            named[_legacyTar2Prefab.name.GetStableHashCode()] = _legacyTar2Prefab;
+            ModLog.Verbose($"TarPool.EnsureLegacyPrefabs: water={_legacyWaterPrefab}, tar={_legacyTarPrefab}, " +
+                           $"tar2={_legacyTar2Prefab}");
         }
+    }
 
-        GameObject go = water ? _legacyWaterPrefab : _legacyTarPrefab;
-        if (go == null)
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose(
-                    $"TarPool.RegisterLegacy: returns (line 208) - inputs (scene={scene}, named={named}, " +
-                    $"liquid={liquid})");
-            }
-
-            return;
-        }
-
+    private static void AddToScene(ZNetScene scene, Dictionary<int, GameObject> named, GameObject go)
+    {
         if (!scene.m_prefabs.Contains(go))
         {
             scene.m_prefabs.Add(go);
         }
 
         named[go.name.GetStableHashCode()] = go;
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.AddToScene: prefab {go.name} registered (named={named.Count})");
+        }
     }
 
     private static GameObject BuildPrefab(ZNetScene scene, PumpLiquid liquid, bool legacy = false,
@@ -322,40 +332,11 @@ internal static partial class TarPool
             ModLog.Warn("TarPool: water tuning failed: " + e.Message);
         }
 
-        Material tarMat = null;
-        foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
-        {
-            if (!(r is ParticleSystemRenderer) && r.sharedMaterial != null)
-            {
-                tarMat = r.sharedMaterial;
-                break;
-            }
-        }
-
+        Material tarMat = FirstTarMaterial(go);
         Material
             mat = PoolWater
                 .ClearLook(tarMat); // the fallback look; PoolWater swaps in the game's ocean material once it is loaded
-        foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
-        {
-            if (r is ParticleSystemRenderer)
-            {
-                continue;
-            }
-
-            if (mat == null)
-            {
-                continue;
-            }
-
-            var mats = new Material[Mathf.Max(1, r.sharedMaterials.Length)];
-            for (int i = 0; i < mats.Length; i++)
-            {
-                mats[i] = mat;
-            }
-
-            r.sharedMaterials = mats;
-        }
-
+        ApplyLook(go, mat);
         foreach (ParticleSystem ps in go.GetComponentsInChildren<ParticleSystem>(true))
         {
             if (!HostsLiquid(ps.gameObject))
@@ -372,6 +353,50 @@ internal static partial class TarPool
         foreach (AudioSource a in go.GetComponentsInChildren<AudioSource>(true))
         {
             Quiet(a.gameObject, a);
+        }
+    }
+
+    private static Material FirstTarMaterial(GameObject go)
+    {
+        Material tarMat = null;
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            if (!(r is ParticleSystemRenderer) && r.sharedMaterial != null)
+            {
+                tarMat = r.sharedMaterial;
+                break;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.FirstTarMaterial: returns {tarMat} (prefab {go.name})");
+        }
+
+        return tarMat;
+    }
+
+    private static void ApplyLook(GameObject go, Material mat)
+    {
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r is ParticleSystemRenderer || mat == null)
+            {
+                continue;
+            }
+
+            var mats = new Material[Mathf.Max(1, r.sharedMaterials.Length)];
+            for (int i = 0; i < mats.Length; i++)
+            {
+                mats[i] = mat;
+            }
+
+            r.sharedMaterials = mats;
+        }
+
+        if (RuleLog.IsOn())
+        {
+            ModLog.Verbose($"TarPool.ApplyLook: look {mat} applied to prefab {go.name}");
         }
     }
 
@@ -476,7 +501,8 @@ internal static partial class TarPool
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose($"TarPool.GridWidthFor(legacyWidth={legacyWidth}, legacy={legacy}, water={water}, cell={cell})");
+            ModLog.Verbose(
+                $"TarPool.GridWidthFor(legacyWidth={legacyWidth}, legacy={legacy}, water={water}, cell={cell})");
         }
 
         if (legacyWidth > 0)
