@@ -59,57 +59,87 @@ internal static partial class HeightField
     /// Floods basin after basin, following each spill, until nothing is left or the pass limit; returns what is left.
     private static float SpillLoop(IList<float> d, IList<float> h, GridSpec g, SpillJob job, int start, float volume)
     {
-        FillResult r = job.R;
-        Basin pool = job.Pool;
-        bool capAtRim = job.O.RimDisappear && pool.Enclosed;
-        float left = volume;
-        bool outside = false;
-        int cur = start;
-        for (int pass = 0; pass < MaxSpillPasses && left > Epsilon6; pass++)
+        bool capAtRim = job.O.RimDisappear && job.Pool.Enclosed;
+        var run = new SpillRun { Left = volume, Cur = start };
+        for (int pass = 0; pass < MaxSpillPasses && run.Left > Epsilon6; pass++)
         {
-            Pass p = FloodPass(d, h, g.W, cur, job.O, ref left,
-                new FloodStep(pass > 0, outside, capAtRim && !outside ? pool.Rim : float.PositiveInfinity));
-            r.Passes++;
-            AccountPass(r, p, pass, outside, capAtRim);
-            if (pass < Number8)
-            {
-                DescribePass(job.Path, p, pass, outside);
-            }
-
-            if (p.Spill < 0)
+            if (!SpillStep(d, h, g, job, run, new KeyValuePair<int, bool>(pass, capAtRim)))
             {
                 break;
             }
-
-            bool external = outside || pool.Inside == null || !pool.Inside[p.Spill];
-            if (pass < Number8)
-            {
-                job.Path.Append(external ? ", runs over the RIM" : ", runs over an inner lip");
-            }
-
-            if (external && !outside)
-            {
-                r.RimCrossings++;
-                if (capAtRim)
-                {
-                    r.RimRemoved += left;
-                    left = 0f;
-                    break;
-                }
-
-                outside = true;
-            }
-
-            cur = p.Spill;
         }
 
         if (RuleLog.IsOn())
         {
             RuleLog.Every("HeightField.SpillLoop", Number22,
-                $"HeightField.SpillLoop: returns {left} (passes={r.Passes})");
+                $"HeightField.SpillLoop: returns {run.Left} (passes={job.R.Passes})");
         }
 
-        return left;
+        return run.Left;
+    }
+
+    /// The running state of a spill loop: what is left, whether the liquid is outside the rim, the cell it floods next.
+    private sealed class SpillRun
+    {
+        internal float Left;
+        internal bool Outside;
+        internal int Cur;
+    }
+
+    /// One basin of the spill loop (`at` = pass number, capAtRim); true when the liquid runs on to the next basin.
+    private static bool SpillStep(IList<float> d, IList<float> h, GridSpec g, SpillJob job, SpillRun run,
+        KeyValuePair<int, bool> at)
+    {
+        int pass = at.Key;
+        bool capAtRim = at.Value;
+        FillResult r = job.R;
+        Basin pool = job.Pool;
+        Pass p = FloodPass(d, h, g.W, run.Cur, job.O, ref run.Left,
+            new FloodStep(pass > 0, run.Outside, capAtRim && !run.Outside ? pool.Rim : float.PositiveInfinity));
+        r.Passes++;
+        AccountPass(r, p, pass, run.Outside, capAtRim);
+        if (pass < Number8)
+        {
+            DescribePass(job.Path, p, pass, run.Outside);
+        }
+
+        bool go = p.Spill >= 0;
+        if (go)
+        {
+            bool external = run.Outside || pool.Inside == null || !pool.Inside[p.Spill];
+            if (pass < Number8)
+            {
+                job.Path.Append(external ? ", runs over the RIM" : ", runs over an inner lip");
+            }
+
+            if (external && !run.Outside)
+            {
+                r.RimCrossings++;
+                if (capAtRim)
+                {
+                    r.RimRemoved += run.Left;
+                    run.Left = 0f;
+                    go = false;
+                }
+                else
+                {
+                    run.Outside = true;
+                }
+            }
+
+            if (go)
+            {
+                run.Cur = p.Spill;
+            }
+        }
+
+        if (RuleLog.IsOn())
+        {
+            RuleLog.Every("HeightField.SpillStep", Number22,
+                $"HeightField.SpillStep: returns {go} (pass={pass}, left={run.Left}, outside={run.Outside})");
+        }
+
+        return go;
     }
 
     /// Pours `volume` (cell units) at cell `start`. W-3 (rim switch off): the pool fills first - liquid that runs over
