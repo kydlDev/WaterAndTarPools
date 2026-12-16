@@ -156,7 +156,11 @@ internal static class MeshDump
     {
         var c = new DumpCtx
         {
-            V = v, W = v.m_width, Stride = v.m_width + 1, Scale = v.m_scale, Half = v.m_width * v.m_scale * 0.5f,
+            V = v,
+            W = v.m_width,
+            Stride = v.m_width + 1,
+            Scale = v.m_scale,
+            Half = v.m_width * v.m_scale * 0.5f,
             Origin = v.transform.position
         };
         int n = c.Stride * c.Stride;
