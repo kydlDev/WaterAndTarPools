@@ -43,9 +43,9 @@ Press **F6** to open the KY hub, the one menu of all KydlDev mods, and pick **Wa
 | Effects | `EffectsVolume` (water splash), `WaterSplashSound`, `WaterSlugFlow` (water visible in see-through hoses) |
 | Pools | `MinWaterDepth`, `PoolWalls`, `PoolRimDisappear`, `PoolOverflow`, `PoolRunoff`, `PoolShedFilm`, `PoolFilmEvaporates`, `PoolFishStayIn`, `PoolJumpBoost`, `PoolJumpPresses`, `PoolJumpHeight`, `WaterPoolSize`, `LiquidCellSize`, `WaterFlow` |
 | Visuals | `WaterDepthLook` (Game style only) |
-| Recipe - Pool sign | The cost of the pool sign: `Crafting station`, `Station level`, `Amount`, `Resources` |
+| Recipe - Pool sign | The cost of the pool sign: `Crafting station`, `Station level`, `Amount`, `Resources` (admin only) |
 
-Each recipe section has `Crafting station`, `Station level`, `Amount` and `Resources` (a list like `Wood:10, Stone:5`; an item name or its prefab name). Changes apply while the game runs, to the open build menu too. The costs in the Pool signs table above are the defaults.
+Each recipe section has `Crafting station`, `Station level`, `Amount` and `Resources` (a list like `Wood:10, Stone:5`; an item name or its prefab name). Only an admin can change them; other players get the admin's values. Changes apply while the game runs, to the open build menu too. The costs in the Pool signs table above are the defaults.
 
 ## Requirements
 

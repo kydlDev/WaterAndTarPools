@@ -9,7 +9,7 @@
 - Code quality pass: no class is longer than 500 lines any more, magic numbers are named, and every message the mod shows comes from the translation table.
 - The settings page (F6) shows every section name, setting name and description in your language too: they are in `English.json` next to the other texts, and the `.cfg` file itself stays English.
 - Every caught error is written to the log with its exact error.
-- The pool sign has recipe settings on the F6 page: crafting station, station level, amount and resources (for example `Wood:10, Stone:5`). Changes apply to the open build menu without a restart. The default recipe is unchanged.
+- The pool sign has recipe settings on the F6 page: crafting station, station level, amount and resources (for example `Wood:10, Stone:5`). Changes apply to the open build menu without a restart. The default recipe is unchanged. Only an admin can change them; other players get the admin's values.
 
 ### Testing
 - Unit tests: 145 passed.
