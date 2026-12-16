@@ -95,7 +95,8 @@ internal static class PoolSignPiece
                 return;
             }
 
-            // the recipe settings were bound after the plugin's own registration: their texts join the translation table
+            // the recipe settings were bound after the plugin's own registration: their texts join the translation
+            // table
             ModLog.Verbose("PoolSignPiece.Register: " + KyConfigText.Register(Plugin.Instance.Config) +
                            " config text(s) registered");
             ModLog.Info("Registered piece " + PrefabName + " (board half height " + boardHalf.ToString("0.00") +
