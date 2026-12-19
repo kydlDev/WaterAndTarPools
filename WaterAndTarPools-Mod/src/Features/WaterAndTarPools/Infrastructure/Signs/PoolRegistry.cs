@@ -42,8 +42,6 @@ internal static class PoolRegistry
     /// The last list the server sent (the menu shows it). Bumped `Version` when a new one arrived.
     internal static readonly List<Entry> Received = new();
 
-    private static readonly MethodInfo MListContains = AccessTools.Method(typeof(ZNet), "ListContainsId");
-    private static readonly FieldInfo FAdminList = AccessTools.Field(typeof(ZNet), "m_adminList");
 
     internal static int Version { get; set; }
     internal static float RequestedAt { get; set; } = NeverRequested;
@@ -372,41 +370,12 @@ internal static class PoolRegistry
         ModLog.Info("PoolRegistry: world water style set to " + s + " by peer " + sender);
     }
 
-    /// The host itself, or a peer whose platform id is in the server's admin list.
+    /// The host itself, or a peer on the server's admin list: KydlCore's one admin check (KyAdmin).
     private static bool SenderIsAdmin(long sender)
     {
-        if (sender == ZNet.GetUID())
-        {
-            bool isServer = ZNet.instance.IsServer();
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"Entry.SenderIsAdmin: returns {isServer} (line 179)");
-            }
-
-            return isServer;
-        }
-
-        ZNetPeer peer = ZNet.instance.GetPeer(sender);
-        int admin = 0;
-        string host = "?";
-        if (peer != null && peer.m_rpc != null && MListContains != null && FAdminList != null)
-        {
-            host = peer.m_rpc.GetSocket().GetHostName();
-            object result = MListContains.Invoke(ZNet.instance, new[] { FAdminList.GetValue(ZNet.instance), host });
-            admin = result is bool b && b ? 1 : 0;
-        }
-        else if (RuleLog.IsOn())
-        {
-            ModLog.Warn("PoolRegistry: admin check not possible for peer " + sender +
-                        " (peer or game method missing) - treated as not admin");
-        }
-        else
-        {
-            // nothing else to do for this case
-        }
-
-        ModLog.Verbose("PoolRegistry: peer " + sender + " (" + host + ") admin: " + admin);
-        return admin == 1;
+        bool admin = KyAdmin.IsAdmin(sender);
+        ModLog.Verbose("PoolRegistry.SenderIsAdmin: peer " + sender + " returns " + admin);
+        return admin;
     }
 
     internal sealed class Entry

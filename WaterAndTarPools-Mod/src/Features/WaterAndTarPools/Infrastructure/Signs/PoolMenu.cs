@@ -25,7 +25,7 @@ internal static class PoolMenu
 
     internal const string TabId = "pools";
 
-    private static bool IsAdmin => ZNet.instance != null && ZNet.instance.LocalPlayerIsAdminOrHost();
+    private static bool IsAdmin => KyAdmin.IsLocalAdmin;
 
     private static string WorldStyle
     {
