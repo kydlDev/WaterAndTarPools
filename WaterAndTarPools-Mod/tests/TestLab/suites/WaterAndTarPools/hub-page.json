@@ -27,7 +27,8 @@
                       "name":  "kc.hubMods",
                       "contains":  "com.kydldev.WaterAndTarPools"
                   },
-                  { "do": "hook", "name": "kc.hubTabCount", "args": { "mod": "com.kydldev.WaterAndTarPools" }, "expect": 6, "label": "6 tabs: the 5 config groups (General, Effects, Pools, Visuals, DebugLog) + the Pools page tab (user, 2026-11-16: every config category is its own tab)" },
+                  { "do": "hook", "name": "kc.hubTabCount", "args": { "mod": "com.kydldev.WaterAndTarPools" }, "expect": 7, "label": "7 tabs: the 6 config groups (General, Effects, Pools, Visuals, Recipe, DebugLog) + the Pools page tab (user, 2026-11-16: every config category is its own tab; Recipe = the pool sign recipe, KyRecipeConfig, 1.3.0)" },
+                  { "do": "hook", "name": "kc.hubTabs", "args": { "mod": "com.kydldev.WaterAndTarPools" }, "contains": "Recipe", "label": "expected tab Recipe (the pool sign recipe)" },
                   {
                       "do":  "hook",
                       "name":  "kc.hubTabs",
