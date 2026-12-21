@@ -14,7 +14,7 @@
 ### Testing
 - Unit tests: 145 passed.
 - Integration tests: 63 passed.
-- TestLab tests (in game with DrakesTestLab): the full suite of 4 tests per run, run 3 times on the release build, all green.
+- TestLab tests (in game with DrakesTestLab): the full suite of 6 tests per run, run 3 times on the release build, all green.
 - Visual tests: 1 (screenshots of the pieces / icons, looked at in the test run).
 - F6 pictures test (TestLab): every settings page of the mod is opened and photographed in game, once on the release build, green; the pictures were looked at.
 - Coverage of the testable code: 99.3%. Mutation testing (Stryker): 86.0% of the mutants are caught by the tests.
