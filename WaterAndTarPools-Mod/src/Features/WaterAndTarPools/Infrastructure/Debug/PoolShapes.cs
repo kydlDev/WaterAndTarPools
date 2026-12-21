@@ -83,6 +83,9 @@ internal static class PoolShapes
             case "inside":
                 height = InsideHeight(t, dx, ay, inTank);
                 break;
+            default:
+                height = null; // plain tank / ring / unknown shape: no shape height
+                break;
         }
 
         if (RuleLog.IsOn())
