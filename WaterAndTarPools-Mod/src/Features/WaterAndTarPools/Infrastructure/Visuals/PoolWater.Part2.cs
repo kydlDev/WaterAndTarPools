@@ -103,8 +103,8 @@ internal static partial class PoolWater
             if (RuleLog.IsOn())
             {
                 ModLog.Every("PoolWater.FeedTime:259", Number2,
-                    $"PoolWater.FeedTime: _WaterTime not readable, Time.time " +
-                    $"used: {e.GetType().FullName}: {e.Message}");
+                    $"PoolWater.FeedTime: _WaterTime not readable, Time.time used: {e.GetType().FullName}: " +
+                    $"{e.Message}");
             }
         }
 

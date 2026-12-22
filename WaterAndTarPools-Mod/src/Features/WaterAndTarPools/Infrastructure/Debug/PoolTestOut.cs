@@ -115,8 +115,8 @@ internal static class PoolTestOut
 
         return "cfg: WaterFlow=" + F2(ModSettings.WaterFlow.Value) + " PitFlowBoost=" +
                F2(DrainTarPit.ModSettings.PitFlowBoost.Value) + "/" +
-               F2(DrainTarPit.ModSettings.PitFlowBoostSeconds.Value) + "s" +
-               " PoolWalls=" + ModSettings.PoolWalls.Value + " PoolOverflow=" + ModSettings.PoolOverflow.Value +
+               F2(DrainTarPit.ModSettings.PitFlowBoostSeconds.Value) + "s " +
+               "PoolWalls=" + ModSettings.PoolWalls.Value + " PoolOverflow=" + ModSettings.PoolOverflow.Value +
                " PoolRimDisappear=" + ModSettings.PoolRimDisappear.Value + " PoolShedFilm=" +
                ModSettings.PoolShedFilm.Value +
                " PoolFilmDepth=" + F2(ModSettings.PoolFilmDepth.Value) + " PoolFilmEvaporates=" +
@@ -226,8 +226,8 @@ internal static class PoolTestOut
             {
                 ModLog.Verbose(
                     $"PoolTestOut.Crosshair: returns false (line 213) - when " +
-                    $"!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, 8: " +
-                    $"hit={hit}, QueryTriggerInteraction.Ignore={QueryTriggerInteraction.Ignore}");
+                    $"!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, 8: hit={hit}, " +
+                    $"QueryTriggerInteraction.Ignore={QueryTriggerInteraction.Ignore}");
             }
 
             return false;

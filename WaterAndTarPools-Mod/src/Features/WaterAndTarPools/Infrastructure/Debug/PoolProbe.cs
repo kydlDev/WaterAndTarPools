@@ -327,8 +327,7 @@ internal static class PoolProbe
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose(
-                    $"PoolProbe.Fields: field {f.Name} of {t.Name} not " +
-                    $"readable: {e.GetType().FullName}: {e.Message}");
+                    $"PoolProbe.Fields: field {f.Name} of {t.Name} not readable: {e.GetType().FullName}: {e.Message}");
             }
         }
 

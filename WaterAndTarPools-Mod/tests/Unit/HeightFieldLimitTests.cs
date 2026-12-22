@@ -32,8 +32,8 @@ public class HeightFieldLimitTests
         return h;
     }
 
-    private static HeightField.Pass Flood(float[] h, float[] d, int w, int start, float amount, HeightField.FloodStep step,
-        bool overflow = true, float buried = float.NegativeInfinity)
+    private static HeightField.Pass Flood(float[] h, float[] d, int w, int start, float amount,
+        HeightField.FloodStep step, bool overflow = true, float buried = float.NegativeInfinity)
     {
         var o = new HeightField.FillOptions { Overflow = overflow, Buried = buried };
         return HeightField.FloodPass(d, h, w, start, o, ref amount, step);
@@ -215,7 +215,9 @@ public class HeightFieldLimitTests
             {
                 int x = i % stride, y = i / stride;
                 float own = h[i] + d[i] + (Border(x, y, w) ? HeightField.MinSpillDepth : 0f);
-                foreach (int n in new[] { x > 0 ? i - 1 : i, x < w ? i + 1 : i, y > 0 ? i - stride : i, y < w ? i + stride : i })
+                int left = x > 0 ? i - 1 : i, right = x < w ? i + 1 : i;
+                int up = y > 0 ? i - stride : i, down = y < w ? i + stride : i;
+                foreach (int n in new[] { left, right, up, down })
                 {
                     float through = Math.Max(key[n], own);
                     if (n != i && through < key[i])

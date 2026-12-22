@@ -81,8 +81,7 @@ internal static class PoolRegistry
             {
                 ModLog.Verbose(
                     $"Entry.Request: returns 0 (line 62) - when ZRoutedRpc.instance == null || _registeredOn != " +
-                    $"ZRoutedRpc.instance: ZRoutedRpc.instance={ZRoutedRpc.instance}, " +
-                    $"_registeredOn={_registeredOn}");
+                    $"ZRoutedRpc.instance: ZRoutedRpc.instance={ZRoutedRpc.instance}, _registeredOn={_registeredOn}");
             }
 
             return 0;

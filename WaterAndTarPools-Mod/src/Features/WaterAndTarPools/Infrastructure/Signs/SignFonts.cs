@@ -26,8 +26,8 @@ internal static class SignFonts
     private static bool _emojiChecked;
 
     /// T-56R (user: "force emoji display font to be their normal font"): the game's emoji font. Registered with
-    /// TextMeshPro so a <font="...">
-    ///     tag around each emoji (SignStyle.Render) finds it, whatever font the name uses. null = none loaded.
+    /// TextMeshPro so a &lt;font="..."&gt; tag around each emoji (SignStyle.Render) finds it, whatever font the name
+    /// uses. null = none loaded.
     internal static string EmojiFont
     {
         get

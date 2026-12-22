@@ -291,12 +291,11 @@ internal static partial class HeightField
 
         internal float MaxDepth = 4f; // the volume's m_maxDepth; a column deeper than 2x this is not written
         internal bool Overflow = true; // [Drain] PoolOverflow
-        internal bool RimDisappear; // [Drain] PoolRimDisappear (W-1 / W-2)
+        internal bool RimDisappear { get; set; } // [Drain] PoolRimDisappear (W-1 / W-2)
     }
 
     /// Where one pour went. Every amount is exclusive (step 6): Poured = Retained + OtherBasins + Outside + ToEdge +
-    /// RimRemoved
-    /// + OverflowRemoved + Unplaced + Numeric. Cell units (multiply by the cell area for m3).
+    /// RimRemoved + OverflowRemoved + Unplaced + Numeric. Cell units (multiply by the cell area for m3).
     internal sealed class FillResult
     {
         internal int EdgeCell = -1, Passes, RimCrossings, Start = -1;

@@ -161,17 +161,16 @@ internal static class ModSettings
         EnableMod = c.Bind("General", "Enable Mod", Old(c, "General", "Enable mod", "General", "EnableAll"),
             ConfigOrder.First(
                 "Switches the whole mod on / off while playing. Off: pumped liquid only pours out visually, no water " +
-                "pumping, no pool menus or sign editing, fish and the jump boost are left to the game. Pools " +
-                "already in the world stay."));
+                "pumping, no pool menus or sign editing, fish and the jump boost are left to the game. Pools already " +
+                "in the world stay."));
         DepositTar = c.Bind("General", "Tar Storage", Old(c, "General", "DepositTar"),
             "Pumped tar is poured into a real tar pool where the stream from the nozzle lands: it fills the lowest " +
-            "basin around that point (a hole dug with the pickaxe, a dip enclosed by walls) up to its rim. The " +
-            "pool slows players, is saved in the world and can be pumped again. Off = the tar only pours out " +
-            "visually.");
+            "basin around that point (a hole dug with the pickaxe, a dip enclosed by walls) up to its rim. The pool " +
+            "slows players, is saved in the world and can be pumped again. Off = the tar only pours out visually.");
         DepositWater = c.Bind("General", "Water Storage", Old(c, "General", "DepositWater"),
             "Pumped water is poured into a real water pool where the stream from the nozzle lands (a hole, a moat, a " +
-            "dip enclosed by walls), saved in the world and pumpable again. Water that lands in the sea or a " +
-            "lake just joins it. Off = the water only pours out visually.");
+            "dip enclosed by walls), saved in the world and pumpable again. Water that lands in the sea or a lake " +
+            "just joins it. Off = the water only pours out visually.");
         DebugLog = c.Bind("DebugLog", "Enable", false,
             "Writes detailed lines about everything this mod does to the BepInEx log (for bug reports). Leave off " +
             "while playing normally.");
@@ -213,19 +212,19 @@ internal static class ModSettings
                 new AcceptableValueRange<float>(0.05f, 3f)));
         PoolWalls = c.Bind("Pools", "PoolWalls", true,
             "Built pieces (stone / wood walls, floors, ...) hold the liquid of the pools the pump makes, like " +
-            "terrain does: a ring of walls fills up to the lowest point of its rim. Pieces of DrainTarPit, " +
-            "players and items are ignored; a roof floating over the pool does not count.");
+            "terrain does: a ring of walls fills up to the lowest point of its rim. Pieces of DrainTarPit, players " +
+            "and items are ignored; a roof floating over the pool does not count.");
         PoolRimDisappear = c.Bind("Pools", "PoolRimDisappear", true,
             "The rim is the lowest point of the walls / ground around a pool. On: the liquid rises to the rim and " +
-            "never higher; whatever would run over it disappears right there. Off: the liquid runs over the rim " +
-            "(see PoolOverflow).");
+            "never higher; whatever would run over it disappears right there. Off: the liquid runs over the rim (see " +
+            "PoolOverflow).");
         PoolOverflow = c.Bind("Pools", "PoolOverflow", true,
             "Only with PoolRimDisappear off: liquid running over the rim fills whatever basin lies behind it (up to " +
             "3 more); what finds no basin runs off. Off = it just runs off.");
         PoolRunoff = c.Bind("Pools", "PoolRunoff", true,
             "When the liquid reaches the edge of a pool's grid and the ground goes on downhill (a long moat, a " +
-            "ditch) it continues into the next pool beyond the edge (at most 6 in a row), so a moat longer than " +
-            "one pool fills end to end. On flat ground it runs off.");
+            "ditch) it continues into the next pool beyond the edge (at most 6 in a row), so a moat longer than one " +
+            "pool fills end to end. On flat ground it runs off.");
         PoolShedFilm = c.Bind("Pools", "PoolShedFilm", true,
             "Liquid thinner than 5 cm (a film) on the outside of walls or on a slope slides off quickly instead of " +
             "lingering. Off = the game's own slow spreading.");
@@ -253,8 +252,8 @@ internal static class ModSettings
         LiquidCellSize = c.Bind("Pools", "LiquidCellSize", Number0p25,
             new ConfigDescription(
                 "Size (m) of one grid cell of a pool (tar and water). The liquid surface ends at a grid point, so " +
-                "smaller = it reaches the walls more closely, at more simulation time. Read when the world " +
-                "loads; pools that already exist keep their size.",
+                "smaller = it reaches the walls more closely, at more simulation time. Read when the world loads; " +
+                "pools that already exist keep their size.",
                 new AcceptableValueRange<float>(0.15f, 0.5f)));
         WaterFlow = c.Bind("Pools", "WaterFlow", Number4,
             new ConfigDescription(

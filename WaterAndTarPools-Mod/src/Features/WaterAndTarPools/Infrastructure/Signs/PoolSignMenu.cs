@@ -12,10 +12,9 @@ namespace WaterAndTarPools.Signs;
 
 /// <summary>
 ///     T-023: the pool sign menu in the game. The window itself is SignMenuView (Unity project, Assets/DTP_UI/Runtime,
-///     previewed there);
-///     this is its host: game text (Loc), the fonts loaded in the game, the preview on the sign, saving into the world,
-///     the preferred-style file. While it is open the character does not move (UiInputLock). Escape, X, Cancel or
-///     walking 6 m away close it without saving.
+///     previewed there); this is its host: game text (Loc), the fonts loaded in the game, the preview on the sign,
+///     saving into the world, the preferred-style file. While it is open the character does not move (UiInputLock).
+///     Escape, X, Cancel or walking 6 m away close it without saving.
 /// </summary>
 internal sealed class PoolSignMenu : ISignMenuHost
 {

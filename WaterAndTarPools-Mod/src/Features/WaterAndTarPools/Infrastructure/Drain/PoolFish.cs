@@ -20,8 +20,7 @@ namespace WaterAndTarPools.Drain;
 ///     looks like dry land. Fix: while a fish is inside a pump WATER pool (its x/z on the grid with some water, and not
 ///     far above the surface) its water level is the pool surface, every physics step before the fish's own update;
 ///     GetWaterLevel answers the pool surface for points over the pool. Fish in the sea / lakes (a WaterVolume) are
-///     never touched. Leaving the pool hands the fish back to the game (water level -10000
-///     = out of water).
+///     never touched. Leaving the pool hands the fish back to the game (water level -10000 = out of water).
 /// </summary>
 internal static partial class PoolFish
 {
@@ -51,13 +50,12 @@ internal static partial class PoolFish
 
     // T-44 (debugger, log 19:51): "water level asks 0" while "swim targets 0 of 60 tries" - inside RandomizeWaypoint
     // the game's GetPointDepth / GetWaterLevel calls never reached the GetWaterLevel patch (most likely inlined by the
-    // JIT, so a patch on that
-    // small method is skipped there);
-    // every target looked like dry land (sea level 30 m under the pool) and was refused. So for a fish in a pump pool
-    // RandomizeWaypoint itself is replaced: the same rules as the game (a point within m_swimRange of the spawn point,
-    // at least m_minDepth of water there AND halfway there, swim depth between m_minDepth and m_maxDepth under the
-    // surface), but the depth is the pool's. Up to TargetTries points per call (the pool is small compared to the swim
-    // range). Fish in the sea / lakes run the game's own code. Fishing floats are not looked for in pools (yet).
+    // JIT, so a patch on that small method is skipped there); every target looked like dry land (sea level 30 m under
+    // the pool) and was refused. So for a fish in a pump pool RandomizeWaypoint itself is replaced: the same rules as
+    // the game (a point within m_swimRange of the spawn point, at least m_minDepth of water there AND halfway there,
+    // swim depth between m_minDepth and m_maxDepth under the surface), but the depth is the pool's. Up to TargetTries
+    // points per call (the pool is small compared to the swim range). Fish in the sea / lakes run the game's own code.
+    // Fishing floats are not looked for in pools (yet).
     private const int TargetTries = 8;
 
     private const float RetryAfter = 0.25f; // s between two target searches that found nothing
@@ -254,8 +252,8 @@ internal static partial class PoolFish
         return result;
     }
 
-    /// One random candidate target: set as the fish's waypoint when the water is deep enough there and halfway;
-    /// `ps` = fish position, spawn point.
+    /// One random candidate target: set as the fish's waypoint when the water is deep enough there and halfway; `ps` =
+    /// fish position, spawn point.
     private static bool TryCandidate(Fish f, State st, Vector3[] ps, float timeNow)
     {
         Vector3 pos = ps[0], spawn = ps[1];

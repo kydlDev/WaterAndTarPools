@@ -222,8 +222,8 @@ internal static partial class PoolTankTests
         float kept = endPour.Total / Mathf.Max(0.01f, r.Poured), levelRise = endPour.Level - floorY;
         string text = label + ": poured " + F2(r.Poured) + " m3 -> after the last stroke " + F2(endPour.Total) +
                       " in the pool (" + F2(kept * Number100) + " %), final " + F2(fin.Total) + " (" +
-                      F2(fin.Total / Mathf.Max(Number0p01, r.Poured) * Number1002) + " %); " +
-                      "level rise " + F2(levelRise) + " m (expected " + F2(r.Poured / areaIn) + ", " +
+                      F2(fin.Total / Mathf.Max(Number0p01, r.Poured) * Number1002) + " %); level " +
+                      "rise " + F2(levelRise) + " m (expected " + F2(r.Poured / areaIn) + ", " +
                       F2(levelRise / Mathf.Max(Epsilon0p001, r.Poured / areaIn) * Number1002) +
                       " %), final level rise " + F2(fin.Level - floorY) + ", max level rise " +
                       F2(r.MaxLevel - floorY) + "; ";

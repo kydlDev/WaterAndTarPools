@@ -282,8 +282,8 @@ internal static partial class PoolDebug
 
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {report.Count} line(s) " +
-                           $"(removed={removed}, kept={kept})");
+            ModLog.Verbose($"PoolDebug.RemoveSmallPumpPools: returns {report.Count} line(s) (removed={removed}, " +
+                           $"kept={kept})");
         }
 
         return report;
@@ -380,10 +380,8 @@ internal static partial class PoolDebug
     }
 
     /// Editor button "Empty pool at crosshair" (user, 2026-10-20): empties the PUMP pool (tar or water) whose grid
-    /// holds the
-    /// point the crosshair hits;
-    /// the closest centre wins where grids overlap. Vanilla tar pits are never emptied here. Takes the ownership first,
-    /// so it works in multiplayer.
+    /// holds the point the crosshair hits; the closest centre wins where grids overlap. Vanilla tar pits are never
+    /// emptied here. Takes the ownership first, so it works in multiplayer.
     internal static string EmptyPumpPoolAt(Vector3 p)
     {
         if (RuleLog.IsOn())

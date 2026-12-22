@@ -31,11 +31,10 @@ namespace WaterAndTarPools.Debug;
 ///     construction (PoolShapeTests, PoolShapes). rim the level at which the basin around the crosshair overflows its
 ///     walls (and where the lowest gap is). fields every field and method name of LiquidVolume / LiquidSurface with the
 ///     values of the nearest pool. out [folder] | stop | help Target selection skips unflagged/non-pump water volumes;
-///     use `dtp cleanpools` to request removal of empty stale ones before a test.
-///     Split by responsibility (T-016): this class = command entry; PoolTestOut = report + environment helpers;
-///     PoolSnapshot = pool snapshot + spill level; PoolObserver = one observed pool; PoolRunTests = watch / pour;
-///     PoolTankTests = tank / matrix; PoolShapeTests
-///     + PoolShapes = shape / walls / suite; PoolProbe = rim / fields.
+///     use `dtp cleanpools` to request removal of empty stale ones before a test. Split by responsibility (T-016): this
+///     class = command entry; PoolTestOut = report + environment helpers; PoolSnapshot = pool snapshot + spill level;
+///     PoolObserver = one observed pool; PoolRunTests = watch / pour; PoolTankTests = tank / matrix; PoolShapeTests +
+///     PoolShapes = shape / walls / suite; PoolProbe = rim / fields.
 /// </summary>
 internal static class PoolTests
 {

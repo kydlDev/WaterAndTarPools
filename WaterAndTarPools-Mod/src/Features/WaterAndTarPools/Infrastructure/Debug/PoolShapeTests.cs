@@ -18,14 +18,12 @@ namespace WaterAndTarPools.Debug;
 ///     Synthetic tests of the liquid rules (steps 8, 9, 13, 14, 15 of
 ///     _agent/DrainTarPit_Water_and_Tar_First_15_Steps.md). Each test spawns a fresh pump pool, forces known heights
 ///     (PoolShapes), pours through the real deposit path and checks the result against numbers known by construction:
-///     shape <name>
-///         [water|tar] [rim0|rim1] [strokes] one shape (PoolShapes.All) with [Drain] PoolRimDisappear off / on. walls
-///         <open| thick| submerged| full| real>
-///             the wall pass against synthetic pieces put into standing water (real = real colliders). suite all of
-///             them in a fixed order, then a PASS / FAIL table. PoolRimDisappear and PoolRunoff are set for the test
-///             and put back afterwards (runoff off: the tests must
-///             not spawn pools beyond the grid);
-///             the walls tests also turn PoolShedFilm off (only the wall pass may change the total).
+///     shape &lt;name&gt; [water|tar] [rim0|rim1] [strokes] one shape (PoolShapes.All) with [Drain] PoolRimDisappear
+///     off / on. walls &lt;open| thick| submerged| full| real&gt; the wall pass against synthetic pieces put into
+///     standing water (real = real colliders). suite all of them in a fixed order, then a PASS / FAIL table.
+///     PoolRimDisappear and PoolRunoff are set for the test and put back afterwards (runoff off: the tests must not
+///     spawn pools beyond the grid); the walls tests also turn PoolShedFilm off (only the wall pass may change the
+///     total).
 /// </summary>
 internal static partial class PoolShapeTests
 {
@@ -129,9 +127,7 @@ internal static partial class PoolShapeTests
         }
     }
 
-    /// The runs of the suite as "shape <name>
-    ///     <liquid>
-    ///         <rim>" / "walls <kind>" specs.
+    /// The runs of the suite as "shape &lt;name&gt; &lt;liquid&gt; &lt;rim&gt;" / "walls &lt;kind&gt;" specs.
     private static List<string> SuiteRuns()
     {
         var runs = new List<string>();

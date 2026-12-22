@@ -39,8 +39,8 @@ internal static partial class TarPool
         bool candidate = tar && hasView && !ours;
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose($"TarPool.IsTarVolumeCandidate: returns {candidate} (prefab {p.name}, " +
-                           $"tar={tar}, view={hasView}, ours={ours})");
+            ModLog.Verbose($"TarPool.IsTarVolumeCandidate: returns {candidate} (prefab {p.name}, tar={tar}, " +
+                           $"view={hasView}, ours={ours})");
         }
 
         return candidate;

@@ -8,9 +8,9 @@ namespace WaterAndTarPools;
 
 /// <summary>
 ///     The whole mod as one feature (same decision as DrainTarPit, 2026-11-03). Gate: [General] Enable Mod, DrainTarPit
-///     on, and at least one of [Pools] / [Effects] / [Visuals] Enable.
-///     The section switches keep gating their own parts inside the working code (read every time, so they work live);
-///     Start / Stop only carry the <see cref="Running" /> flag.
+///     on, and at least one of [Pools] / [Effects] / [Visuals] Enable. The section switches keep gating their own parts
+///     inside the working code (read every time, so they work live); Start / Stop only carry the <see cref="Running" />
+///     flag.
 /// </summary>
 internal sealed class WaterAndTarPoolsFeature : IFeature
 {

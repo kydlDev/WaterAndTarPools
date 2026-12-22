@@ -54,8 +54,8 @@ internal static partial class PoolMesh
                 if (RuleLog.IsOn())
                 {
                     RuleLog.Verbose(
-                        $"PoolMesh worker: mesh fix failed, the game's own mesh is " +
-                        $"used: {e.GetType().FullName}: {e.Message}");
+                        $"PoolMesh worker: mesh fix failed, the game's own mesh is used: {e.GetType().FullName}: " +
+                        $"{e.Message}");
                 }
             } // worker thread: RuleLog queues the line for the game thread (Plugin.LogFromAnyThread)
         }
@@ -156,8 +156,8 @@ internal static partial class PoolMesh
                 if (RuleLog.IsOn())
                 {
                     RuleLog.Verbose(
-                        $"PoolMesh worker: colour fix failed, the game's colours " +
-                        $"stay: {e.GetType().FullName}: {e.Message}");
+                        $"PoolMesh worker: colour fix failed, the game's colours stay: {e.GetType().FullName}: " +
+                        $"{e.Message}");
                 }
             } // worker thread: RuleLog queues the line for the game thread (Plugin.LogFromAnyThread)
         }

@@ -247,9 +247,7 @@ internal static partial class TarPitDeposit
 
     /// Runs on the owner. Raises the liquid in the basin around `at` by `volume` m3. Queued until the volume knows the
     /// ground heights (a freshly spawned one). What reaches the edge of the grid while the ground goes on downhill
-    /// continues into the next pool
-    /// (TarPool.Continue);
-    /// `hop` counts those pools.
+    /// continues into the next pool (TarPool.Continue); `hop` counts those pools.
     internal static void DepositLocal(LiquidVolume v, Vector3 at, float volume, int hop = 0, Vector3? origin = null)
     {
         ZNetView nv = Nview(v);
@@ -289,8 +287,7 @@ internal static partial class TarPitDeposit
         if (RuleLog.IsOn())
         {
             ModLog.Every("Dep.DepositLocal:112", Number2,
-                $"Dep.QueueDeposit: queued until the heights are ready (v={v}, volume={dep.Volume}, " +
-                $"queued={q.Count})");
+                $"Dep.QueueDeposit: queued until the heights are ready (v={v}, volume={dep.Volume}, queued={q.Count})");
         }
     }
 
