@@ -71,7 +71,6 @@ internal static partial class TarPool
     internal const int MaxRunoffHops = 6; // pools in a row that one stroke may continue into
 
     private const string VanillaPitName = "TarLiquid";
-    private static readonly FieldInfo FNamedPrefabs = AccessTools.Field(typeof(ZNetScene), "m_namedPrefabs");
     private static readonly FieldInfo FViscosity = AccessTools.Field(typeof(LiquidVolume), "m_viscocity");
 
     private static GameObject _prefab; // the tar clone (lives in an inactive container, survives scene changes)
@@ -118,21 +117,10 @@ internal static partial class TarPool
 
         try
         {
-            Dictionary<int, GameObject> named = FNamedPrefabs != null
-                ? FNamedPrefabs.GetValue(scene) as Dictionary<int, GameObject>
-                : null;
-            if (named == null)
-            {
-                ModLog.Warn(
-                    $"TarPool: ZNetScene.m_namedPrefabs not found (field known={FNamedPrefabs != null}) - the pumped " +
-                    $"liquid cannot be deposited.");
-                return;
-            }
-
-            RegisterOne(scene, named, PumpLiquid.Tar);
-            RegisterOne(scene, named, PumpLiquid.Water);
-            RegisterLegacy(scene, named, PumpLiquid.Water);
-            RegisterLegacy(scene, named, PumpLiquid.Tar);
+            RegisterOne(scene, PumpLiquid.Tar);
+            RegisterOne(scene, PumpLiquid.Water);
+            RegisterLegacy(scene, PumpLiquid.Water);
+            RegisterLegacy(scene, PumpLiquid.Tar);
         }
         catch (Exception e)
         {
@@ -140,7 +128,7 @@ internal static partial class TarPool
         }
     }
 
-    private static void RegisterOne(ZNetScene scene, Dictionary<int, GameObject> named, PumpLiquid liquid)
+    private static void RegisterOne(ZNetScene scene, PumpLiquid liquid)
     {
         GameObject go = Get(liquid);
         if (go == null)
@@ -161,40 +149,33 @@ internal static partial class TarPool
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose(
-                    $"TarPool.RegisterOne: returns (line 154) - inputs (scene={scene}, named={named}, " +
-                    $"liquid={liquid})");
+                    $"TarPool.RegisterOne: returns (line 154) - inputs (scene={scene}, liquid={liquid})");
             }
 
             return;
         }
 
-        if (!scene.m_prefabs.Contains(go))
-        {
-            scene.m_prefabs.Add(go);
-        }
-
-        named[go.name.GetStableHashCode()] = go;
-        ModLog.Verbose("TarPool: '" + go.name + "' registered in the ZNetScene.");
+        KyPrefabs.Add(go);
     }
 
-    private static void RegisterLegacy(ZNetScene scene, Dictionary<int, GameObject> named, PumpLiquid liquid)
+    private static void RegisterLegacy(ZNetScene scene, PumpLiquid liquid)
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Verbose($"TarPool.RegisterLegacy(scene={scene}, named={named}, liquid={liquid})");
+            ModLog.Verbose($"TarPool.RegisterLegacy(scene={scene}, liquid={liquid})");
         }
 
         bool water = liquid == PumpLiquid.Water;
         EnsureLegacyPrefabs(scene, liquid, water);
         if (!water && _legacyTar2Prefab != null)
         {
-            AddToScene(scene, named, _legacyTar2Prefab);
+            KyPrefabs.Add(_legacyTar2Prefab);
         }
 
         GameObject go = water ? _legacyWaterPrefab : _legacyTarPrefab;
         if (go != null)
         {
-            AddToScene(scene, named, go);
+            KyPrefabs.Add(go);
         }
 
         if (RuleLog.IsOn())
@@ -224,20 +205,6 @@ internal static partial class TarPool
         {
             ModLog.Verbose($"TarPool.EnsureLegacyPrefabs: water={_legacyWaterPrefab}, tar={_legacyTarPrefab}, " +
                            $"tar2={_legacyTar2Prefab}");
-        }
-    }
-
-    private static void AddToScene(ZNetScene scene, Dictionary<int, GameObject> named, GameObject go)
-    {
-        if (!scene.m_prefabs.Contains(go))
-        {
-            scene.m_prefabs.Add(go);
-        }
-
-        named[go.name.GetStableHashCode()] = go;
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"TarPool.AddToScene: prefab {go.name} registered (named={named.Count})");
         }
     }
 
