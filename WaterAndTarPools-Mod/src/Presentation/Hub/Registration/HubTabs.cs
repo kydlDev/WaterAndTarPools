@@ -1,6 +1,5 @@
 // HubTabs.cs - What WaterAndTarPools declares to the KY hub (F6, MIGRATION_DECISIONS B11): its title, ...
 
-using BepInEx.Configuration;
 using KydlCore.Common;
 using KydlCore.Features.Hub.Contracts;
 using WaterAndTarPools.Signs;
@@ -13,8 +12,9 @@ namespace WaterAndTarPools.Presentation.Hub.Registration;
 /// </summary>
 internal static class HubTabs
 {
-    /// <summary>The Pools tab (described page, refreshed while open). Expected outcome: true when it is
-    /// there.</summary>
+    /// <summary>
+    ///     The Pools tab (described page, refreshed while open). Expected outcome: true when it is there.
+    /// </summary>
     internal static bool AddPoolsTab()
     {
         PoolMenu.Register();

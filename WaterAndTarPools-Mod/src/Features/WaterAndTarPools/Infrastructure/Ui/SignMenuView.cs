@@ -16,8 +16,8 @@ namespace WaterAndTarPools.Ui;
 /// </summary>
 public interface ISignMenuHost
 {
-    IList<string> Fonts(); // every font that can be chosen ("" = default is added by the view)
     int MaxLetters { get; }
+    IList<string> Fonts(); // every font that can be chosen ("" = default is added by the view)
     string T(string key, params string[] args); // localized text
     void Preview(string name, SignStyle style); // show the not-yet-saved look on the sign
     void Save(string name, SignStyle style);

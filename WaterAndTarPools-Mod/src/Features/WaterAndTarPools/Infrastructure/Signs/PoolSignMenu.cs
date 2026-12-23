@@ -58,6 +58,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
         ModLog.Verbose($"Fonts: returns {names.Count}");
         return names;
     }
+
     public int MaxLetters => PoolSign.MaxName;
 
     public void Preview(string name, SignStyle style)

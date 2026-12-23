@@ -1,7 +1,6 @@
 // TarPool.cs - Where the pumped liquid ends up. There is NO hole / pool model of our own: the liquid ...
 
 using System;
-using System.Collections.Generic;
 using System.Reflection;
 using DrainTarPit.Drain;
 using HarmonyLib;
