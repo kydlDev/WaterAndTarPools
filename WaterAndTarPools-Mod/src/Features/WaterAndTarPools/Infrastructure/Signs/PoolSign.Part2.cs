@@ -221,7 +221,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
             if (RuleLog.IsOn())
             {
                 ModLog.Every("BoardMat.PoolLabel:633", LogSeconds, $"BoardMat.PoolLabel: returns {poolLabel} (line " +
-                    $"633)");
+                                                                   $"633)");
             }
 
             return poolLabel;

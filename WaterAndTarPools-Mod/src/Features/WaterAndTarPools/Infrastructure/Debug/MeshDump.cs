@@ -195,7 +195,7 @@ internal static class MeshDump
         if (RuleLog.IsOn())
         {
             ModLog.Every("MeshDump.Dump:67", LogSeconds, $"MeshDump.LoadGrid: returns {ready} (pool {c.V.name}, " +
-                $"n={n})");
+                                                         $"n={n})");
         }
 
         return ready;

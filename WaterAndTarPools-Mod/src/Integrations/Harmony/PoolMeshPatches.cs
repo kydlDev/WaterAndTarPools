@@ -19,6 +19,7 @@ internal static partial class PoolMesh
     internal static class Patch_PrebuildMesh
     {
         private const int Opaque = 255;
+
         internal static void Prefix(LiquidVolume __instance, List<float> ___m_depths, List<float> ___m_heights)
         {
             if (RuleLog.IsOn())
@@ -173,13 +174,12 @@ internal static partial class PoolMesh
     [HarmonyPatch(typeof(LiquidVolume), "CalcVertex")]
     internal static class Patch_CalcVertex
     {
-
         internal static void Postfix(LiquidVolume __instance, int __0, int __1, bool __2, ref Vector3 __result)
         {
             if (RuleLog.IsDue("Patch_CalcVertex.Postfix", LogSeconds))
             {
                 ModLog.Verbose($"Patch_CalcVertex.Postfix(__instance={__instance}, __0={__0}, __1={__1}, __2={__2}, " +
-                    $"__result={__result})");
+                               $"__result={__result})");
             }
 
             if (__2 || !ReferenceEquals(_fixFor, __instance))
@@ -187,7 +187,7 @@ internal static partial class PoolMesh
                 if (RuleLog.IsDue("Patch_CalcVertex.Postfix:69", LogSeconds))
                 {
                     ModLog.Verbose($"Patch_CalcVertex.Postfix: returns (line 173) - inputs (__instance={__instance}, " +
-                        $"__0={__0}, __1={__1}, __2={__2}, __result={__result})");
+                                   $"__0={__0}, __1={__1}, __2={__2}, __result={__result})");
                 }
 
                 return;
@@ -200,7 +200,7 @@ internal static partial class PoolMesh
                 if (RuleLog.IsDue("Patch_CalcVertex.Postfix:72", LogSeconds))
                 {
                     ModLog.Verbose($"Patch_CalcVertex.Postfix: returns (line 187) - inputs (__instance={__instance}, " +
-                        $"__0={__0}, __1={__1}, __2={__2}, __result={__result})");
+                                   $"__0={__0}, __1={__1}, __2={__2}, __result={__result})");
                 }
 
                 return;

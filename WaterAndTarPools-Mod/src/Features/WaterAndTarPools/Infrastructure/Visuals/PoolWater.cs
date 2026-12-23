@@ -455,7 +455,7 @@ internal static partial class PoolWater
                 if (RuleLog.IsOn())
                 {
                     ModLog.Every("PoolWater.Current:419", LogSeconds, $"PoolWater.Current: returns {current} (line " +
-                        $"419)");
+                                                                      $"419)");
                 }
 
                 return current;

@@ -6,8 +6,8 @@ using System.Globalization;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Drain;
 using WaterAndTarPools.Core;
+using WaterAndTarPools.Drain;
 using Object = UnityEngine.Object;
 
 namespace WaterAndTarPools.Testing;
@@ -189,7 +189,7 @@ internal static class TarLoadTestHooks
         GameObject prefab = ZNetScene.instance.GetPrefab(WallPrefab);
         for (int side = 0; side < TankSides; side++)
         {
-            Quaternion turn = Quaternion.Euler(0f, side * QuarterTurn, 0f);
+            var turn = Quaternion.Euler(0f, side * QuarterTurn, 0f);
             for (int row = 0; row < WallRows; row++)
             {
                 float y = row * WallRowHeight - SunkInGround;

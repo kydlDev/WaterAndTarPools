@@ -344,7 +344,7 @@ internal static partial class PoolFish
         if (RuleLog.IsOn())
         {
             ModLog.Every("State.KeepTarget", LogSeconds, $"State.KeepTarget: returns {keep} (have={have}, " +
-                $"ours={ours})");
+                                                         $"ours={ours})");
         }
 
         return keep;

@@ -68,7 +68,7 @@ internal static class WaterTint
             if (RuleLog.IsOn())
             {
                 ModLog.Every("WaterTint.Current:59", LogSeconds, $"WaterTint.Current: returns {currentResult} (line " +
-                    $"59)");
+                                                                 $"59)");
             }
 
             return currentResult;

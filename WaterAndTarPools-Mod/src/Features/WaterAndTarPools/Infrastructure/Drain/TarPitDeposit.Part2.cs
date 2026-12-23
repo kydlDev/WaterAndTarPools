@@ -41,7 +41,7 @@ internal static partial class TarPitDeposit
         if (RuleLog.IsOn())
         {
             ModLog.Every("Dep.CanFlush", LogSeconds, $"Dep.CanFlush: returns {queued && owner} (v={v}, " +
-                $"queued={queued})");
+                                                     $"queued={queued})");
         }
 
         return queued && owner;

@@ -253,7 +253,6 @@ internal static partial class PoolFish
     [HarmonyPatch(typeof(Fish), nameof(Fish.SetLiquidLevel))]
     internal static class Patch_SetLiquidLevel
     {
-
         internal static void Prefix(Fish __instance, ref float level, LiquidType type, ref Component liquidObj)
         {
             try
@@ -290,7 +289,6 @@ internal static partial class PoolFish
     [HarmonyPatch(typeof(Fish), "SwimDirection")]
     internal static class Patch_SwimDirection
     {
-
         internal static void Prefix(Fish __instance, ref bool avoidLand)
         {
             if (RuleLog.IsOn())

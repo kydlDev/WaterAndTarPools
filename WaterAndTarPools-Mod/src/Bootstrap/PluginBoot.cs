@@ -73,7 +73,7 @@ internal static class PluginBoot
         if (RuleLog.IsOn())
         {
             ModLog.Every("PluginBoot.DrainDeferred", LogSeconds, $"PluginBoot.DrainDeferred: returns {drained} " +
-                $"line(s)");
+                                                                 $"line(s)");
         }
     }
 

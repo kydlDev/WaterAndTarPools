@@ -114,7 +114,7 @@ internal static class PoolTarget
         if (RuleLog.IsOn())
         {
             ModLog.Every("PoolTarget.HasTarNear:65", LogSeconds, $"PoolTarget.HasTarNear: returns {near} (v={v}, " +
-                $"p={p})");
+                                                                 $"p={p})");
         }
 
         return near;

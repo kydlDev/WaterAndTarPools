@@ -439,7 +439,6 @@ internal static partial class TarPitWalls
 
     private sealed class HitHeight : IComparer<RaycastHit>
     {
-
         public int Compare(RaycastHit a, RaycastHit b)
         {
             if (RuleLog.IsOn())

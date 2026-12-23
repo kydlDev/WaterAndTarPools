@@ -370,7 +370,6 @@ internal static class TarPitLedger
     /// </summary>
     internal readonly record struct StrokeAmounts
     {
-
         internal StrokeAmounts(int hop, float poured, float cell2, float nextPool, float edgeDiscarded, float measured)
         {
             if (RuleLog.IsOn())

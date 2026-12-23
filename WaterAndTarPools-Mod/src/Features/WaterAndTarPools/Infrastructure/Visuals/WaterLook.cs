@@ -62,7 +62,7 @@ internal static class WaterLook
             if (RuleLog.IsOn())
             {
                 ModLog.Every("WaterLook.Dump:52", LogSeconds, $"WaterLook.Dump: returns \"\" (line 52) - inputs " +
-                    $"(m={m})");
+                                                              $"(m={m})");
             }
 
             return "";
@@ -195,7 +195,7 @@ internal static class WaterLook
             if (RuleLog.IsOn())
             {
                 ModLog.Every("WaterLook.Apply:168", LogSeconds, $"WaterLook.Apply: returns 0 (line 168) - inputs " +
-                    $"(m={m})");
+                                                                $"(m={m})");
             }
 
             return 0;

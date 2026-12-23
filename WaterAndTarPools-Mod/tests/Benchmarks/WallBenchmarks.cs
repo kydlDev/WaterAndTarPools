@@ -15,9 +15,9 @@ public class WallBenchmarks
     private const float WallTop = 4f;
     private const float LiquidDepth = 2f;
     private const int Inset = 4;
-    private Dictionary<int, float> _walls;
     private float[] _h, _d;
     private int _stride;
+    private Dictionary<int, float> _walls;
 
     [Params(96, 320)] public int W { get; set; }
 

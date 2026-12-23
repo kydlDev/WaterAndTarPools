@@ -153,7 +153,7 @@ public sealed partial class SignStyle
         if (RuleLog.IsOn())
         {
             RuleLog.Every("SignStyle.AppendOpenTags", LogSeconds, $"SignStyle.AppendOpenTags: {sb.Length} chars so " +
-                $"far");
+                                                                  $"far");
         }
     }
 
@@ -183,7 +183,7 @@ public sealed partial class SignStyle
         if (RuleLog.IsOn())
         {
             RuleLog.Every("SignStyle.AppendCloseTags", LogSeconds, $"SignStyle.AppendCloseTags: {sb.Length} chars so " +
-                $"far");
+                                                                   $"far");
         }
     }
 
@@ -248,7 +248,7 @@ public sealed partial class SignStyle
         if (RuleLog.IsOn())
         {
             RuleLog.Every("SignStyle.CodePointOf", LogSeconds, $"SignStyle.CodePointOf: returns {cp} " +
-                $"(letter={letter})");
+                                                               $"(letter={letter})");
         }
 
         return cp;
@@ -298,7 +298,7 @@ public sealed partial class SignStyle
         if (RuleLog.IsOn())
         {
             RuleLog.Every("SignStyle.SafeLetter", LogSeconds, $"SignStyle.SafeLetter: returns {result} " +
-                $"(letter={letter})");
+                                                              $"(letter={letter})");
         }
 
         return result;

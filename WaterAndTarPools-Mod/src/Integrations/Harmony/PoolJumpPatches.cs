@@ -47,7 +47,6 @@ internal static partial class PoolJump
     [HarmonyPatch(typeof(Character), "UpdateMotion")]
     internal static class Patch_UpdateMotion
     {
-
         internal static void Postfix(Character __instance)
         {
             if (_liftEnd < 0f)

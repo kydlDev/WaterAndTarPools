@@ -133,7 +133,7 @@ internal static class PoolFinder
         if (RuleLog.IsOn())
         {
             ModLog.Every("PoolFinder.ScanAround", LogSeconds, $"PoolFinder.ScanAround: returns {result} " +
-                $"(depth={depth})");
+                                                              $"(depth={depth})");
         }
 
         return result;

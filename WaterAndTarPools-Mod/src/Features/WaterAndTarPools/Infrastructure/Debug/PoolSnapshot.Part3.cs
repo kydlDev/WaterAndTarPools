@@ -24,7 +24,7 @@ internal static partial class PoolSnapshot
         if (RuleLog.IsOn())
         {
             ModLog.Every("Snap.NextToSeen", LogSeconds, $"Snap.NextToSeen: returns {found} (cell={i}, lo={lo}, " +
-                $"hi={hi})");
+                                                        $"hi={hi})");
         }
 
         return found;
@@ -36,7 +36,7 @@ internal static partial class PoolSnapshot
         if (RuleLog.IsOn())
         {
             ModLog.Every("Snap.InBand", LogSeconds, $"Snap.InBand: returns {inBand} (height={height}, lo={lo}, " +
-                $"hi={hi})");
+                                                    $"hi={hi})");
         }
 
         return inBand;

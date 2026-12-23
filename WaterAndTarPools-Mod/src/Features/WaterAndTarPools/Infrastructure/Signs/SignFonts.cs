@@ -176,7 +176,7 @@ internal static class SignFonts
         if (RuleLog.IsOn())
         {
             ModLog.Every("SignFonts.ResolveFont", LogSeconds, $"SignFonts.ResolveFont: returns {f} " +
-                $"(font={style.Font})");
+                                                              $"(font={style.Font})");
         }
 
         return f;

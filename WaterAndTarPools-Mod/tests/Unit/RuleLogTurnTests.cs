@@ -1,7 +1,6 @@
 // RuleLogTurnTests.cs - A log line in a loop over thousands of points asks for its turn before its text is built
 
 using System;
-using NUnit.Framework;
 using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Tests.Unit;
@@ -9,11 +8,6 @@ namespace WaterAndTarPools.Tests.Unit;
 [TestFixture]
 public class RuleLogTurnTests
 {
-    private const double LongTime = 1000d;
-
-    private Action<string> _oldSink;
-    private Func<bool> _oldDebugOn;
-
     [SetUp]
     public void SwitchOn()
     {
@@ -29,6 +23,11 @@ public class RuleLogTurnTests
         RuleLog.Sink = _oldSink;
         RuleLog.DebugOn = _oldDebugOn;
     }
+
+    private const double LongTime = 1000d;
+
+    private Action<string> _oldSink;
+    private Func<bool> _oldDebugOn;
 
     [Test]
     public void IsDue_GivesAKeyOneTurnPerInterval()

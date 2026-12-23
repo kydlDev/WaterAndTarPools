@@ -36,7 +36,7 @@ internal static partial class HeightField
         if (RuleLog.IsOn())
         {
             RuleLog.Every("HeightField.PushAway", LogSeconds, $"HeightField.PushAway: cell {i} stay={stay}, " +
-                $"move={move}");
+                                                              $"move={move}");
         }
     }
 

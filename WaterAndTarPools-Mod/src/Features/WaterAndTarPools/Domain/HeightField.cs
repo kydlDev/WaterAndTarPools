@@ -331,7 +331,6 @@ internal static partial class HeightField
     /// </summary>
     internal readonly record struct FloodStep
     {
-
         internal FloodStep(bool isSpill, bool dropThin, float levelCap)
         {
             if (RuleLog.IsOn())

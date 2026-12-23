@@ -187,7 +187,6 @@ internal static class TarPitStats
     // in the pool, and the other numbers say why.
     internal sealed class Budget
     {
-
         internal float Poured,
             Stayed,
             Inner,

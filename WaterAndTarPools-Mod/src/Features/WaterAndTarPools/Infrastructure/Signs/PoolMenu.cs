@@ -38,6 +38,7 @@ internal static class PoolMenu
 
     private static string DefaultStyle => PoolStyles.Default.ToString();
     private static string[] Styles => Enum.GetNames(typeof(WaterStyleOption));
+
     private static bool Waiting =>
         PoolRegistry.Version == 0 && Time.unscaledTime - PoolRegistry.RequestedAt < AnswerTimeout;
 
@@ -169,7 +170,7 @@ internal static class PoolMenu
         if (RuleLog.IsOn())
         {
             ModLog.Every("PoolMenu.PageState", LogSeconds, $"PoolMenu.PageState: returns {state} ({pools.Count} " +
-                $"pool(s))");
+                                                           $"pool(s))");
         }
 
         return state.ToString();

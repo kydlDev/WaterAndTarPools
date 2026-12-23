@@ -29,7 +29,7 @@ internal static partial class PoolFish
         if (RuleLog.IsOn())
         {
             ModLog.Every("State.KeepIn:179", LogSeconds, $"State.KeepIn: returns {result} (f={f}, on={on}, " +
-                $"mine={mine})");
+                                                         $"mine={mine})");
         }
 
         return result;
