@@ -8,7 +8,6 @@ using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;
 using WaterAndTarPools.Bootstrap;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Signs;
 
 // T-070: the user's KydlTools mod (never published) holds the live water editor, which works on this mod's internals

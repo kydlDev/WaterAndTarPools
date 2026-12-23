@@ -7,7 +7,6 @@ using BepInEx;
 using DrainTarPit;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Visuals;
 
 namespace WaterAndTarPools.Signs;

@@ -6,7 +6,6 @@ using System.Globalization;
 using KydlCore.Common;
 using TMPro;
 using UnityEngine;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Visuals;
 
 namespace WaterAndTarPools.Signs;

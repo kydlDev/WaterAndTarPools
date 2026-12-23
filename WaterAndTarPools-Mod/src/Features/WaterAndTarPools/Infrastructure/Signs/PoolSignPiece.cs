@@ -4,7 +4,6 @@ using System;
 using KydlCore.Common;
 using KydlCore.Features.Items.Contracts;
 using UnityEngine;
-using WaterAndTarPools.Core;
 using Object = UnityEngine.Object;
 
 namespace WaterAndTarPools.Signs;

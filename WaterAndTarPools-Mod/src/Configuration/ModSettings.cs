@@ -6,7 +6,6 @@ using BepInEx.Configuration;
 using DrainTarPit;
 using HarmonyLib;
 using KydlCore.Common;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
 using WaterAndTarPools.Visuals;
@@ -96,47 +95,6 @@ internal static class ModSettings
     /// the jump boost).
     internal static bool PoolsOn => On && (PoolsEnable == null || PoolsEnable.Value);
 
-    /// The value the player had in an entry that moved (still in the file as an orphan before DropRemoved deletes it):
-    /// the first of the given (section, key, section, key, ...) pairs that holds a bool; true when there is none.
-    private static bool Old(ConfigFile c, params string[] sectionAndKey)
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"ModSettings.Old(c={c})");
-        }
-
-        // OrphanedEntries is not a public member of every BepInEx 5 build (ConfigTools.DropRemoved reaches it the same
-        // way)
-        PropertyInfo orphans = AccessTools.Property(typeof(ConfigFile), "OrphanedEntries");
-        IDictionary dict = orphans != null ? orphans.GetValue(c, null) as IDictionary : null;
-        for (int i = 0; dict != null && i + 1 < sectionAndKey.Length; i += SectionKeyPair)
-        {
-            var def = new ConfigDefinition(sectionAndKey[i], sectionAndKey[i + 1]);
-            bool b;
-            if (dict.Contains(def) && bool.TryParse((dict[def] as string ?? "").Trim(), out b))
-            {
-                {
-                    bool old = b;
-                    if (RuleLog.IsOn())
-                    {
-                        ModLog.Verbose($"ModSettings.Old: returns {old} (line 84)");
-                    }
-
-                    return old;
-                }
-            }
-        }
-
-        {
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"ModSettings.Old: returns true (line 88) - inputs (c={c})");
-            }
-
-            return true;
-        }
-    }
-
     internal static void Bind(ConfigFile c)
     {
         if (RuleLog.IsOn())
@@ -158,16 +116,17 @@ internal static class ModSettings
             ModLog.Verbose($"ModSettings.BindGeneral: binding into {c.ConfigFilePath}");
         }
 
-        EnableMod = c.Bind("General", "Enable Mod", Old(c, "General", "Enable mod", "General", "EnableAll"),
+        EnableMod = c.Bind("General", "Enable Mod", KyMovedSettings.Old(c, true, "General", "Enable mod", "General",
+            "EnableAll"),
             ConfigOrder.First(
                 "Switches the whole mod on / off while playing. Off: pumped liquid only pours out visually, no water " +
                 "pumping, no pool menus or sign editing, fish and the jump boost are left to the game. Pools already " +
                 "in the world stay."));
-        DepositTar = c.Bind("General", "Tar Storage", Old(c, "General", "DepositTar"),
+        DepositTar = c.Bind("General", "Tar Storage", KyMovedSettings.Old(c, true, "General", "DepositTar"),
             "Pumped tar is poured into a real tar pool where the stream from the nozzle lands: it fills the lowest " +
             "basin around that point (a hole dug with the pickaxe, a dip enclosed by walls) up to its rim. The pool " +
             "slows players, is saved in the world and can be pumped again. Off = the tar only pours out visually.");
-        DepositWater = c.Bind("General", "Water Storage", Old(c, "General", "DepositWater"),
+        DepositWater = c.Bind("General", "Water Storage", KyMovedSettings.Old(c, true, "General", "DepositWater"),
             "Pumped water is poured into a real water pool where the stream from the nozzle lands (a hole, a moat, a " +
             "dip enclosed by walls), saved in the world and pumpable again. Water that lands in the sea or a lake " +
             "just joins it. Off = the water only pours out visually.");
@@ -183,7 +142,7 @@ internal static class ModSettings
             ModLog.Verbose($"ModSettings.BindEffects: binding into {c.ConfigFilePath}");
         }
 
-        EffectsEnable = c.Bind("General", "Enable Effects", Old(c, "Effects", "Enable"),
+        EffectsEnable = c.Bind("General", "Enable Effects", KyMovedSettings.Old(c, true, "Effects", "Enable"),
             "Sounds and moving water effects of this mod (the water splash, the water slug in the hoses). Off = " +
             "water pours silently and no slug is shown.");
         EffectsVolume = c.Bind("Effects", "EffectsVolume", DefaultEffectsVolume,
@@ -204,7 +163,7 @@ internal static class ModSettings
             ModLog.Verbose($"ModSettings.BindPools: binding into {c.ConfigFilePath}");
         }
 
-        PoolsEnable = c.Bind("General", "Enable Pools", Old(c, "Pools", "Enable"),
+        PoolsEnable = c.Bind("General", "Enable Pools", KyMovedSettings.Old(c, true, "Pools", "Enable"),
             "The pools: pumped liquid is poured into real pools, the pool sign menu, fish that stay in a water pool, " +
             "the jump out of a pool. Off = none of these; pools already in the world stay as they are.");
         MinWaterDepth = c.Bind("Pools", "MinWaterDepth", DefaultMinWaterDepth,
@@ -269,7 +228,7 @@ internal static class ModSettings
             ModLog.Verbose($"ModSettings.BindVisuals: binding into {c.ConfigFilePath}");
         }
 
-        VisualsEnable = c.Bind("General", "Enable Visuals", Old(c, "Visuals", "Enable"),
+        VisualsEnable = c.Bind("General", "Enable Visuals", KyMovedSettings.Old(c, true, "Visuals", "Enable"),
             "How pool water looks: uses the WaterDepthLook below. Off = pool water uses the built-in default look.");
         WaterDepthLook = c.Bind("Visuals", "WaterDepthLook", DefaultDepthLook,
             new ConfigDescription(

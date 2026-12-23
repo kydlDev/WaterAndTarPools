@@ -1,7 +1,6 @@
 // HeightWalls.cs - Wall-cell helpers of the height field (split out of HeightField, release gate G04). ...
 
 using System.Collections.Generic;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 

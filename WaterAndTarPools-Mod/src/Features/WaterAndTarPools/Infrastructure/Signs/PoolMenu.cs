@@ -8,7 +8,6 @@ using DrainTarPit;
 using KydlCore.Common;
 using KydlCore.Features.Hub.Contracts;
 using UnityEngine;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 

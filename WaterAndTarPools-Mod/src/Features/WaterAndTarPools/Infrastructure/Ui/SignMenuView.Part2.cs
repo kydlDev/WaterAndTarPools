@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using KydlCore.Common;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Signs;
 
 namespace WaterAndTarPools.Ui;

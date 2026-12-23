@@ -6,7 +6,6 @@ using DrainTarPit.Building;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Signs;
 
 namespace WaterAndTarPools.Visuals;

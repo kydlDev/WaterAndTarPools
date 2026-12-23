@@ -1,7 +1,6 @@
 // TarPoolPatches.cs - Harmony patches of TarPool (MIGRATION_DECISIONS A5: every patch lives in ...
 
 using HarmonyLib;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Drain;
 

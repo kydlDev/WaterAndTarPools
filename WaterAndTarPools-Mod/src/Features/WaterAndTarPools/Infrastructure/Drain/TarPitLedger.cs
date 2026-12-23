@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Core;
 using static DrainTarPit.Drain.TarPits;
 
 namespace WaterAndTarPools.Drain;

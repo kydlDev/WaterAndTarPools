@@ -4,7 +4,6 @@ using System;
 using System.IO;
 using BepInEx;
 using KydlCore.Common;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools;
 

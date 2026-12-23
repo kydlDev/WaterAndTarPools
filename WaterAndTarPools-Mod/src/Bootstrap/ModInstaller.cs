@@ -1,105 +1,47 @@
-// ModInstaller.cs - Composition root: the mod's KY hub page (title + settings tab) and its feature in the ...
+// ModInstaller.cs - The start and the end of the mod: its page in the F6 menu and its features.
 
+using System.Collections.Generic;
 using BepInEx.Configuration;
 using KydlCore.Common;
 using KydlCore.Core;
-using WaterAndTarPools.Core;
+using KydlCore.Features.Hub.Contracts;
 using WaterAndTarPools.Presentation.Hub.Registration;
 
 namespace WaterAndTarPools.Bootstrap;
 
 /// <summary>
-///     Composition root: the mod's KY hub page (title + settings tab) and its feature in the FeatureRegistry
-///     (MIGRATION_DECISIONS A4).
+///     Starts and stops the mod: its page in the F6 menu and its features (through KydlCore's KyModInstaller).
 /// </summary>
-internal sealed class ModInstaller
+internal sealed class ModInstaller : KyModInstaller
 {
-    private const double LogSeconds = 2d;
-
-    private readonly ConfigFile _config;
-
-    internal ModInstaller(ConfigFile config)
+    internal ModInstaller(ConfigFile config) : base(Plugin.ModGuid, "Water And Tar Pools", config)
     {
-        _config = config;
-        Features = new FeatureRegistry(line => ModLog.Verbose(line));
+        ModLog.Verbose($"ModInstaller: made for {Title}");
     }
 
-    internal static ModInstaller Current { get; private set; }
+    internal static ModInstaller Current => Find<ModInstaller>();
 
-    internal FeatureRegistry Features { get; }
-
-    internal bool Install()
+    /// <inheritdoc />
+    protected override IEnumerable<IFeature> CreateFeatures()
     {
-        Current = this;
-        bool page = HubTabs.RegisterModPage(_config);
-        bool added = true;
-        foreach (IFeature feature in new IFeature[] { new WaterAndTarPoolsFeature() })
-        {
-            OperationResponse<int> add = Features.Add(feature);
-            if (!add.IsSuccess)
-            {
-                added = false;
-                ModLog.Error("ModInstaller: " + add.Reason);
-            }
-        }
-
-        {
-            bool install = page && added && Refresh();
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"ModInstaller.Install: returns {install} (line 39)");
-            }
-
-            return install;
-        }
+        IFeature[] features = new IFeature[] { new WaterAndTarPoolsFeature() };
+        ModLog.Verbose($"ModInstaller.CreateFeatures: returns {features.Length} feature(s)");
+        return features;
     }
 
-    internal bool Refresh()
+    /// <inheritdoc />
+    protected override bool RegisterPage()
     {
-        OperationResponse<int> r = Features.Refresh();
-        if (r.Status == ResponseStatus.Failed)
-        {
-            ModLog.Warn("ModInstaller: " + r.Reason);
-        }
-        else
-        {
-            ModLog.Verbose("ModInstaller: refresh - " + r);
-        }
-
-        {
-            bool refreshResult = r.IsSuccess;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("ModInstaller.Refresh:54", LogSeconds,
-                    $"ModInstaller.Refresh: returns {refreshResult} (line 54)");
-            }
-
-            return refreshResult;
-        }
+        bool added = HubTabs.RegisterModPage(Config);
+        ModLog.Verbose($"ModInstaller.RegisterPage: returns {added}");
+        return added;
     }
 
-    internal bool Uninstall()
+    /// <inheritdoc />
+    protected override bool UnregisterPage()
     {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"ModInstaller.Uninstall: this is the current installer: {Current == this}");
-        }
-
-        OperationResponse<int> r = Features.StopAll();
         bool gone = HubTabs.UnregisterModPage();
-        if (Current == this)
-        {
-            Current = null;
-        }
-
-        {
-            bool uninstall = r.IsSuccess && gone;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"ModInstaller.Uninstall: returns {uninstall} (line 67)");
-            }
-
-            return uninstall;
-        }
+        ModLog.Verbose($"ModInstaller.UnregisterPage: returns {gone}");
+        return gone;
     }
 }

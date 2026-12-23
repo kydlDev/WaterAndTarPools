@@ -5,7 +5,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Drain;
 
 namespace WaterAndTarPools.Visuals;
@@ -258,7 +257,7 @@ internal static partial class PoolMesh
             dst[y * stride + x] = WindowMin(src, stride, new KeyValuePair<int, int>(from, to), rows ? y : x, rows);
         }
 
-        if (RuleLog.IsDue("PoolMesh.MinLine", LogSeconds))
+        if (RuleLog.Take("PoolMesh.MinLine", LogSeconds))
         {
             ModLog.Verbose($"PoolMesh.MinLine: y={y}, w={wr.Key}, r={wr.Value}");
         }
@@ -277,7 +276,7 @@ internal static partial class PoolMesh
             }
         }
 
-        if (RuleLog.IsDue("PoolMesh.WindowMin", LogSeconds))
+        if (RuleLog.Take("PoolMesh.WindowMin", LogSeconds))
         {
             ModLog.Verbose($"PoolMesh.WindowMin: returns {m} (line={line}, rows={rows})");
         }
@@ -368,7 +367,7 @@ internal static partial class PoolMesh
             }
         }
 
-        if (RuleLog.IsDue("PoolMesh.LowestSunkAround", LogSeconds))
+        if (RuleLog.Take("PoolMesh.LowestSunkAround", LogSeconds))
         {
             ModLog.Verbose($"PoolMesh.LowestSunkAround: returns {low} (x={x}, y={y})");
         }
@@ -423,7 +422,7 @@ internal static partial class PoolMesh
             }
         }
 
-        if (RuleLog.IsDue("PoolMesh.EdgeCell", LogSeconds))
+        if (RuleLog.Take("PoolMesh.EdgeCell", LogSeconds))
         {
             ModLog.Verbose($"PoolMesh.EdgeCell: {outcome} (x={x}, y={y}, level={level})");
         }
@@ -446,7 +445,7 @@ internal static partial class PoolMesh
             }
         }
 
-        if (RuleLog.IsDue("PoolMesh.DeepLevelAround", LogSeconds))
+        if (RuleLog.Take("PoolMesh.DeepLevelAround", LogSeconds))
         {
             ModLog.Verbose($"PoolMesh.DeepLevelAround: returns {level} (x={x}, y={y})");
         }
@@ -468,7 +467,7 @@ internal static partial class PoolMesh
             }
         }
 
-        if (RuleLog.IsDue("PoolMesh.TouchesLowerDry", LogSeconds))
+        if (RuleLog.Take("PoolMesh.TouchesLowerDry", LogSeconds))
         {
             ModLog.Verbose($"PoolMesh.TouchesLowerDry: returns {touches} (x={x}, y={y}, level={level})");
         }

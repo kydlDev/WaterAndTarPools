@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Visuals;
 
@@ -97,7 +96,7 @@ internal static partial class PoolMesh
                 }
             }
 
-            if (RuleLog.IsDue("Patch_PrebuildMesh.NextToLiquid", LogSeconds))
+            if (RuleLog.Take("Patch_PrebuildMesh.NextToLiquid", LogSeconds))
             {
                 RuleLog.Verbose($"Patch_PrebuildMesh.NextToLiquid: returns {near} (x={x}, y={y})");
             }
@@ -176,7 +175,7 @@ internal static partial class PoolMesh
     {
         internal static void Postfix(LiquidVolume __instance, int __0, int __1, bool __2, ref Vector3 __result)
         {
-            if (RuleLog.IsDue("Patch_CalcVertex.Postfix", LogSeconds))
+            if (RuleLog.Take("Patch_CalcVertex.Postfix", LogSeconds))
             {
                 ModLog.Verbose($"Patch_CalcVertex.Postfix(__instance={__instance}, __0={__0}, __1={__1}, __2={__2}, " +
                                $"__result={__result})");
@@ -184,7 +183,7 @@ internal static partial class PoolMesh
 
             if (__2 || !ReferenceEquals(_fixFor, __instance))
             {
-                if (RuleLog.IsDue("Patch_CalcVertex.Postfix:69", LogSeconds))
+                if (RuleLog.Take("Patch_CalcVertex.Postfix:69", LogSeconds))
                 {
                     ModLog.Verbose($"Patch_CalcVertex.Postfix: returns (line 173) - inputs (__instance={__instance}, " +
                                    $"__0={__0}, __1={__1}, __2={__2}, __result={__result})");
@@ -197,7 +196,7 @@ internal static partial class PoolMesh
             int i = __1 * (__instance.m_width + 1) + __0;
             if (f == null || i < 0 || i >= f.Length)
             {
-                if (RuleLog.IsDue("Patch_CalcVertex.Postfix:72", LogSeconds))
+                if (RuleLog.Take("Patch_CalcVertex.Postfix:72", LogSeconds))
                 {
                     ModLog.Verbose($"Patch_CalcVertex.Postfix: returns (line 187) - inputs (__instance={__instance}, " +
                                    $"__0={__0}, __1={__1}, __2={__2}, __result={__result})");

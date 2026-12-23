@@ -4,7 +4,6 @@ using System;
 using KydlCore.Common;
 using UnityEngine;
 using UnityEngine.Rendering;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Visuals;
 

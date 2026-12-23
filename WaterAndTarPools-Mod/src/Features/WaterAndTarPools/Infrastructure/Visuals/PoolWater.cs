@@ -9,7 +9,6 @@ using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;
 using UnityEngine.Rendering;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Signs;
 using Object = UnityEngine.Object;
 

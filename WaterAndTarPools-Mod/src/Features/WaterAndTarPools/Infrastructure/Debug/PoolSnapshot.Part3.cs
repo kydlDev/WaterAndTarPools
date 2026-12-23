@@ -1,7 +1,6 @@
 // PoolSnapshot.Part3.cs - more members of PoolSnapshot (class split: no class over 500 lines)
 
 using KydlCore.Common;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Debug;
 

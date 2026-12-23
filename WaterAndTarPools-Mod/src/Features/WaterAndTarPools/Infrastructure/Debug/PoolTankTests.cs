@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using BepInEx.Configuration;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Drain;
 using static WaterAndTarPools.Debug.PoolObserver;
 using static WaterAndTarPools.Debug.PoolSnapshot;

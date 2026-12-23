@@ -2,7 +2,6 @@
 // ...
 
 using HarmonyLib;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 

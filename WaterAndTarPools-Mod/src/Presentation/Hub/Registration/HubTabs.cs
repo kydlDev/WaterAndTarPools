@@ -3,7 +3,6 @@
 using BepInEx.Configuration;
 using KydlCore.Common;
 using KydlCore.Features.Hub.Contracts;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Signs;
 
 namespace WaterAndTarPools.Presentation.Hub.Registration;

@@ -9,7 +9,6 @@ using BepInEx;
 using KydlCore.Common;
 using UnityEngine;
 using UnityEngine.Rendering;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Visuals;
 

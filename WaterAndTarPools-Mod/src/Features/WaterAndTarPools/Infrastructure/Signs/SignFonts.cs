@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using KydlCore.Common;
 using TMPro;
 using UnityEngine;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
@@ -17,120 +16,6 @@ namespace WaterAndTarPools.Signs;
 internal static class SignFonts
 {
     private const double LogSeconds = 2d;
-
-    private static readonly Dictionary<string, TMP_FontAsset> ByName = new();
-    private static readonly List<string> Names = new();
-    private static int _reported;
-
-    private static string _emoji;
-    private static bool _emojiChecked;
-
-    /// T-56R (user: "force emoji display font to be their normal font"): the game's emoji font. Registered with
-    /// TextMeshPro so a &lt;font="..."&gt; tag around each emoji (SignStyle.Render) finds it, whatever font the name
-    /// uses. null = none loaded.
-    internal static string EmojiFont
-    {
-        get
-        {
-            if (_emojiChecked)
-            {
-                return _emoji;
-            }
-
-            _emojiChecked = true;
-            if (Names.Count == 0)
-            {
-                Refresh();
-            }
-
-            foreach (string n in new[] { "NotoEmoji-Regular SDF", "NotoEmoji-Light SDF" })
-            {
-                TMP_FontAsset f;
-                if (!ByName.TryGetValue(n, out f) || f == null)
-                {
-                    continue;
-                }
-
-                MaterialReferenceManager.AddFontAsset(f);
-                _emoji = n;
-                break;
-            }
-
-            ModLog.Verbose("SignFonts: emoji font for signs: " + (_emoji ?? "none found (emoji use the name's font)"));
-            return _emoji;
-        }
-    }
-
-    /// Every font name (sorted); "" (the sign's default font) is not in the list.
-    internal static IList<string> All()
-    {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Every("SignFonts.All", LogSeconds, $"SignFonts.All: cached names={Names.Count}");
-        }
-
-        if (Names.Count == 0)
-        {
-            Refresh();
-        }
-
-        {
-            List<string> allResult = Names;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("SignFonts.All:29", LogSeconds, $"SignFonts.All: returns {allResult} (line 29)");
-            }
-
-            return allResult;
-        }
-    }
-
-    internal static int Refresh()
-    {
-        ByName.Clear();
-        Names.Clear();
-        foreach (TMP_FontAsset f in Resources.FindObjectsOfTypeAll<TMP_FontAsset>())
-        {
-            if (f == null || string.IsNullOrEmpty(f.name) || ByName.ContainsKey(f.name))
-            {
-                continue;
-            }
-
-            ByName[f.name] = f;
-            Names.Add(f.name);
-        }
-
-        Names.Sort(StringComparer.OrdinalIgnoreCase);
-        ModLog.Verbose("SignFonts: " + Names.Count + " TextMeshPro font(s) loaded: " + string.Join(", ", Names));
-        if (_reported++ == 0)
-        {
-            ReportEmoji();
-        }
-
-        {
-            int refresh = Names.Count;
-            if (RuleLog.IsOn())
-            {
-                ModLog.Every("SignFonts.Refresh:43", LogSeconds, $"SignFonts.Refresh: returns {refresh} (line 43)");
-            }
-
-            return refresh;
-        }
-    }
-
-    /// Emoji on signs (user: "Valheim allows some emoji usage into signs"): what the game's TextMeshPro has for them,
-    /// for the debug log.
-    private static void ReportEmoji()
-    {
-        TMP_SpriteAsset sa = TMP_Settings.defaultSpriteAsset;
-        ModLog.Verbose("SignFonts: default sprite asset " +
-                       (sa != null
-                           ? "'" + sa.name + "' with " + SpriteCount(sa) + " sprite(s)"
-                           : "none") +
-                       ", emoji fallback sprite assets " + (TMP_Settings.emojiFallbackTextAssets != null
-                           ? TMP_Settings.emojiFallbackTextAssets.Count
-                           : 0));
-    }
 
     /// Puts the style's font and size on the text. `defFont` / `defMin` / `defMax` are the sign's own (kept from the
     /// prefab).
@@ -145,7 +30,7 @@ internal static class SignFonts
         string result = "no text object";
         if (text != null)
         {
-            TMP_FontAsset f = ResolveFont(style);
+            TMP_FontAsset f = KyFonts.Find(style.Font);
             text.font = f != null ? f : defFont;
             SetSize(text, style, defMin, defMax);
             string face = NeutralFace(text);
@@ -161,25 +46,6 @@ internal static class SignFonts
         }
 
         return result;
-    }
-
-    /// The font asset of the style's font name (the list is refreshed once when it is not known); null = none.
-    private static TMP_FontAsset ResolveFont(SignStyle style)
-    {
-        TMP_FontAsset f = null;
-        if (!string.IsNullOrEmpty(style.Font) && (!ByName.TryGetValue(style.Font, out f) || f == null))
-        {
-            Refresh();
-            ByName.TryGetValue(style.Font, out f);
-        }
-
-        if (RuleLog.IsOn())
-        {
-            ModLog.Every("SignFonts.ResolveFont", LogSeconds, $"SignFonts.ResolveFont: returns {f} " +
-                                                              $"(font={style.Font})");
-        }
-
-        return f;
     }
 
     /// Auto size between the sign's own limits, or the style's fixed size.
@@ -201,17 +67,6 @@ internal static class SignFonts
         {
             ModLog.Every("SignFonts.SetSize", LogSeconds, $"SignFonts.SetSize: auto={auto}, size={style.Size}");
         }
-    }
-
-    private static int SpriteCount(TMP_SpriteAsset sa)
-    {
-        int count = sa.spriteCharacterTable != null ? sa.spriteCharacterTable.Count : 0;
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"SignFonts.SpriteCount: returns {count} (asset={sa.name})");
-        }
-
-        return count;
     }
 
     private static string MissingFontNote(string font)

@@ -2,10 +2,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using KydlCore.Common;
 using KydlCore.Features.Hub.Contracts;
 using UnityEngine;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Ui;
 
 namespace WaterAndTarPools.Signs;
@@ -52,7 +52,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
         return Loc.T(key, args);
     }
 
-    public IList<string> Fonts => SignFonts.All();
+    public IList<string> Fonts => KyFonts.Names().ToList();
     public int MaxLetters => PoolSign.MaxName;
 
     public void Preview(string name, SignStyle style)

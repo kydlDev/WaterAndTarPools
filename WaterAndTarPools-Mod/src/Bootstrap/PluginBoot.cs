@@ -8,8 +8,8 @@ using System.Threading;
 using BepInEx.Logging;
 using HarmonyLib;
 using KydlCore.Common;
+using KydlCore.Integrations.Harmony;
 using UnityEngine;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Signs;
 
 namespace WaterAndTarPools;
@@ -40,12 +40,13 @@ internal static class PluginBoot
         RuleLog.DebugOn = () => ModSettings.DebugLog != null && ModSettings.DebugLog.Value;
         Loc.Register(WtpText.En); // the texts of the pool tab, the sign menu and the sign piece (English only)
         ModSettings.Bind(plugin.Config);
-        ModSync.ShareAdminOnly(plugin.Config); // network check + server-decided settings (KydlCore KyNetwork)
+        KyNetwork.ShareAdminOnly(ModSync.Sync,
+            plugin.Config); // network check + server-decided settings (KydlCore KyNetwork)
         // 1.3.0: section names, setting names, descriptions and drop-down values go into the translation table, so the
         // F6 page shows them in the player's language (the .cfg file stays English)
         KyConfigText.Register(plugin.Config);
         OldFiles.Carry();
-        Bundle = LoadBundle();
+        Bundle = KyBundles.Load(Plugin.BundleName);
         PluginHooks.HandSplashToDrainTarPit(Bundle);
         PluginHooks.WireHooks();
         // the pool sign is cloned from the game's sign, so it needs the vanilla prefabs (KydlCore 1.2.0: also runs when
@@ -53,7 +54,7 @@ internal static class PluginBoot
         KyPrefabs.WhenVanillaAvailable(RegisterSign);
         plugin.StartInstaller();
         var harmony = new Harmony(Plugin.ModGuid);
-        PatchInstaller.Apply(harmony, typeof(Plugin).Assembly);
+        KyPatches.ApplyAll(harmony);
         ModLog.Info("Hooked into DrainTarPit " + DrainTarPit.Plugin.ModVersion +
                     " (deposits, water colour, pool volume hooks, dtp ptest / meshdump / cleanpools)");
         return harmony;
@@ -117,52 +118,5 @@ internal static class PluginBoot
         _signRegistered = true;
         PoolSignPiece.Register();
         PoolSignPlacement.LogTargets();
-    }
-
-    /// This mod's water bundle: embedded resource, else a file next to the DLL. null = only the Game water style works
-    /// (logged).
-    private static AssetBundle LoadBundle()
-    {
-        Assembly asm = typeof(Plugin).Assembly;
-        foreach (string res in asm.GetManifestResourceNames())
-        {
-            if (res != Plugin.BundleName && !res.EndsWith("." + Plugin.BundleName))
-            {
-                continue;
-            }
-
-            using (Stream stream = asm.GetManifestResourceStream(res))
-            {
-                using (var ms = new MemoryStream())
-                {
-                    if (stream != null)
-                    {
-                        stream.CopyTo(ms);
-                    }
-
-                    var b = AssetBundle.LoadFromMemory(ms.ToArray());
-                    if (b != null)
-                    {
-                        ModLog.Info("Water bundle loaded from the DLL (" + b.GetAllAssetNames().Length + " assets)");
-                        return b;
-                    }
-                }
-            }
-        }
-
-        string file = Path.Combine(Path.GetDirectoryName(asm.Location) ?? "", Plugin.BundleName);
-        if (File.Exists(file))
-        {
-            var b = AssetBundle.LoadFromFile(file);
-            if (b != null)
-            {
-                ModLog.Info("Water bundle loaded from " + file);
-                return b;
-            }
-        }
-
-        ModLog.Error("Water bundle '" + Plugin.BundleName +
-                     "' not found: only the Game water style works (Tropical / Lake / Ashlands need it)");
-        return null;
     }
 }

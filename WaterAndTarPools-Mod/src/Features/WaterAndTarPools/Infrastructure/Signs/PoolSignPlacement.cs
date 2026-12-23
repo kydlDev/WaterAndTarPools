@@ -5,7 +5,6 @@ using System.Reflection;
 using HarmonyLib;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 

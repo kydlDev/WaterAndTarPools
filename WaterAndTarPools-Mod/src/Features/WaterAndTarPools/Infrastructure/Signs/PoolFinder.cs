@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 

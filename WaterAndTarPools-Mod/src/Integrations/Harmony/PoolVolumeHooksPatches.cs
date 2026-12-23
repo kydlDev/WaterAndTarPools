@@ -3,7 +3,6 @@
 using System;
 using HarmonyLib;
 using KydlCore.Common;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Debug;
 using static DrainTarPit.Drain.TarPits;
 using static WaterAndTarPools.Drain.TarPitWalls;

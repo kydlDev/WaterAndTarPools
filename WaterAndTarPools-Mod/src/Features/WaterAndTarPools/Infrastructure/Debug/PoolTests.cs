@@ -6,7 +6,6 @@ using System.Globalization;
 using System.IO;
 using DrainTarPit.Drain;
 using KydlCore.Common;
-using WaterAndTarPools.Core;
 using static WaterAndTarPools.Debug.PoolProbe;
 using static WaterAndTarPools.Debug.PoolRunTests;
 using static WaterAndTarPools.Debug.PoolTankTests;

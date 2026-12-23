@@ -6,7 +6,6 @@ using KydlCore.Common;
 using KydlCore.Ui;
 using UnityEngine;
 using UnityEngine.UIElements;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Signs;
 
 namespace WaterAndTarPools.Ui;

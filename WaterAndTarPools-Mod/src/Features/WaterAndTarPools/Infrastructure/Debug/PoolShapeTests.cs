@@ -6,7 +6,6 @@ using BepInEx.Configuration;
 using DrainTarPit.Drain;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Core;
 using WaterAndTarPools.Drain;
 using static WaterAndTarPools.Debug.PoolTankTests;
 using static WaterAndTarPools.Debug.PoolTestOut;

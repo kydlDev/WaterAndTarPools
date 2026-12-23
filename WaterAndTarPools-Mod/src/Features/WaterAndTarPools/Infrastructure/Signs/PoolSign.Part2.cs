@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Text;
 using KydlCore.Common;
 using UnityEngine;
-using WaterAndTarPools.Core;
 
 namespace WaterAndTarPools.Signs;
 
@@ -25,7 +24,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
         }
 
         string how = SignFonts.Apply(_text, style, _defFont, _defMin, _defMax);
-        _text.text = style.Render(name, SignFonts.EmojiFont);
+        _text.text = style.Render(name, KyFonts.Emoji);
         ModLog.Verbose("PoolSign: drawn '" + name + "' (" + how + ")");
     }
 
