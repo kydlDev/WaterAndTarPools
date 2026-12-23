@@ -3,6 +3,7 @@
 ## 2.0.3
 
 ### Changed
+- The code that starts the mod, adds its F6 page and reads the settings of older versions comes from KydlCore 1.3.0 instead of an own copy. Nothing changes while you play.
 - Needs KydlCore 1.3.0 or newer. KydlCore writes `config/WaterAndTarPools/translation/English.json` when the game starts; to translate the mod, copy it to `German.json`, `French.json` and so on and translate the right-hand side of each line.
 - Needs DrainTarPit 2.0.3 or newer.
 - Controller: the mod has no keys of its own (the pool sign is used with the game's normal use button), so nothing needed a new controller path.
