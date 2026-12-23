@@ -90,6 +90,45 @@ internal sealed class KyViewerOrbit
         return resetResult;
     }
 
+    /// Whether a drag has usable numbers.
+    private bool CanPan(float dx, float dy, float frameHeightPx)
+    {
+        bool numbers = !float.IsNaN(dx) && !float.IsNaN(dy);
+        bool height = frameHeightPx >= 1f && !float.IsInfinity(frameHeightPx);
+        if (!numbers)
+        {
+            Log("KyViewerOrbit: pan with NaN ignored");
+        }
+        else if (!height)
+        {
+            Log("KyViewerOrbit: pan ignored, frame height " + F(frameHeightPx) + " px is not usable");
+        }
+        else
+        {
+            // a normal drag
+        }
+
+        bool canPan = numbers && height;
+        if (UiLog.IsOn())
+        {
+            UiLog.Verbose($"KyViewerOrbit.CanPan: returns {canPan} (dx={dx}, dy={dy}, frameHeightPx={frameHeightPx})");
+        }
+
+        return canPan;
+    }
+
+    /// Whether that pan differs from the one now (rounding dust is not a change).
+    private bool MovesPan(float x, float y, float z)
+    {
+        bool moves = Math.Abs(x - PanX) > Tiny || Math.Abs(y - PanY) > Tiny || Math.Abs(z - PanZ) > Tiny;
+        if (UiLog.IsOn())
+        {
+            UiLog.Verbose($"KyViewerOrbit.MovesPan: returns {moves}");
+        }
+
+        return moves;
+    }
+
     /// A right-drag of dx / dy UI pixels (dx > 0 = right, dy > 0 = down) in a viewport `frameHeightPx` UI pixels high:
     /// the model follows the mouse (x PanSpeed), so the point under the mouse stays under it at the current zoom. The
     /// offset is kept within PanLimit (view heights). Expected outcome: returns whether the pan changed.
@@ -100,25 +139,11 @@ internal sealed class KyViewerOrbit
             UiLog.Verbose($"KyViewerOrbit.Pan(dx={dx}, dy={dy}, frameHeightPx={frameHeightPx})");
         }
 
-        if (float.IsNaN(dx) || float.IsNaN(dy))
+        if (!CanPan(dx, dy, frameHeightPx))
         {
-            Log("KyViewerOrbit: pan with NaN ignored");
             if (UiLog.IsOn())
             {
-                UiLog.Verbose($"KyViewerOrbit.Pan: returns false - inputs (dx={dx}, dy={dy}, " +
-                              $"frameHeightPx={frameHeightPx})");
-            }
-
-            return false;
-        }
-
-        if (!(frameHeightPx >= 1f) || float.IsInfinity(frameHeightPx))
-        {
-            Log("KyViewerOrbit: pan ignored, frame height " + F(frameHeightPx) + " px is not usable");
-            if (UiLog.IsOn())
-            {
-                UiLog.Verbose($"KyViewerOrbit.Pan: returns false - inputs (dx={dx}, dy={dy}, " +
-                              $"frameHeightPx={frameHeightPx})");
+                UiLog.Verbose("KyViewerOrbit.Pan: returns false (no usable drag)");
             }
 
             return false;
@@ -133,9 +158,7 @@ internal sealed class KyViewerOrbit
         float y = PanY + (-ry * dx + uy * dy) * k;
         float z = PanZ + (-rz * dx + uz * dy) * k;
         bool limited = KyViewerMath.ClampLength(ref x, ref y, ref z, _settings.PanLimit);
-        bool changed =
-            Math.Abs(x - PanX) > Tiny || Math.Abs(y - PanY) > Tiny ||
-            Math.Abs(z - PanZ) > Tiny; // rounding dust is not a change
+        bool changed = MovesPan(x, y, z);
         if (changed)
         {
             PanX = x;

@@ -233,6 +233,17 @@ internal static class KyViewerMath
         return ((float)cy, 0f, (float)-sy, (float)(sp * sy), (float)cp, (float)(sp * cy));
     }
 
+    private static bool AnyNaN(float x, float y, float z)
+    {
+        bool anyNaN = float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(z);
+        if (UiLog.IsOn())
+        {
+            UiLog.Verbose($"KyViewerMath.AnyNaN: returns {anyNaN}");
+        }
+
+        return anyNaN;
+    }
+
     /// A vector scaled down so its length is at most `limit` (the direction is kept). Returns whether it had to be
     /// shortened.
     internal static bool ClampLength(ref float x, ref float y, ref float z, float limit)
@@ -242,7 +253,7 @@ internal static class KyViewerMath
             UiLog.Verbose($"KyViewerMath.ClampLength(x={x}, y={y}, z={z}, limit={limit})");
         }
 
-        if (float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(z))
+        if (AnyNaN(x, y, z))
         {
             x = 0f;
             y = 0f;

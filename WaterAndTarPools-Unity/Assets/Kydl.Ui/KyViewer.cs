@@ -29,6 +29,8 @@ public sealed class KyViewer
     // Layers tried for the model (high, unnamed ones); the first that has no name in the game is used.
     private const int FirstLayer = 31;
     private const int LastLayer = 24;
+    private static readonly string ZoomInText = "+";
+    private static readonly string ZoomOutText = "-";
 
     private readonly VisualElement _buttons;
     private readonly Image _image;
@@ -57,7 +59,7 @@ public sealed class KyViewer
         {
             Root.style.justifyContent = Justify.Center;
             Root.style.alignItems = Align.Center;
-            _name = UiKit.TextLabel("", TextRole.SectionMuted);
+            _name = UiKit.TextLabel(string.Empty, TextRole.SectionMuted);
             Root.Add(_name);
             Root.Add(UiKit.TextLabel(options.Unavailable ?? "", TextRole.Note));
             UiLog.Verbose("KyViewer: no model maker, only the title is shown");
@@ -73,7 +75,7 @@ public sealed class KyViewer
         _image.style.right = 0;
         _image.style.bottom = 0;
         Root.Add(_image);
-        _name = Corner("", TextRole.Section);
+        _name = Corner(string.Empty, TextRole.Section);
         _name.style.top = Top6;
         Corner(options.Hint, TextRole.SmallNote).style.bottom = Bottom8;
         _buttons = new VisualElement { name = "kydl-viewport-buttons" };
@@ -81,8 +83,8 @@ public sealed class KyViewer
         _buttons.style.right = Top6;
         _buttons.style.bottom = Bottom4;
         _buttons.style.flexDirection = FlexDirection.Row;
-        _buttons.Add(UiControls.Button("+", () => Changed(_orbit.StepZoom(1f), "zoom in button")));
-        _buttons.Add(UiControls.Button("-", () => Changed(_orbit.StepZoom(-1f), "zoom out button")));
+        _buttons.Add(UiControls.Button(ZoomInText, () => Changed(_orbit.StepZoom(1f), "zoom in button")));
+        _buttons.Add(UiControls.Button(ZoomOutText, () => Changed(_orbit.StepZoom(-1f), "zoom out button")));
         _buttons.Add(UiControls.Button(options.ResetText ?? "Reset", () => Changed(_orbit.Reset(), "reset button")));
         Root.Add(_buttons);
         Listen();
@@ -440,7 +442,7 @@ public sealed class KyViewer
     private void Teardown()
     {
         _image.image = null;
-        _rig.Dispose();
+        _rig.Close();
         UiLog.Verbose("KyViewer: viewer closed, 3D scene of '" + _modelId + "' disposed");
     }
 
