@@ -19,8 +19,6 @@ internal static partial class PoolMesh
     internal static class Patch_PrebuildMesh
     {
         private const int Opaque = 255;
-        private const double LogSeconds = 2d;
-
         internal static void Prefix(LiquidVolume __instance, List<float> ___m_depths, List<float> ___m_heights)
         {
             if (RuleLog.IsOn())

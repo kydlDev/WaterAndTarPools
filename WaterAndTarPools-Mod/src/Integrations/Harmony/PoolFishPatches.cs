@@ -17,8 +17,6 @@ internal static partial class PoolFish
     [HarmonyPatch(typeof(Fish), "RandomizeWaypoint")]
     internal static class Patch_RandomizeWaypoint
     {
-        private const double LogSeconds = 2d;
-
         internal static bool Prefix(Fish __instance, float timeNow, ref bool __result)
         {
             try

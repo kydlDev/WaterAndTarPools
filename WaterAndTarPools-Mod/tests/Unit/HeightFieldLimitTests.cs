@@ -3,6 +3,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using WaterAndTarPools.Core;
 using WaterAndTarPools.Drain;
@@ -33,10 +34,9 @@ public class HeightFieldLimitTests
     }
 
     private static HeightField.Pass Flood(float[] h, float[] d, int w, int start, float amount,
-        HeightField.FloodStep step, bool overflow = true, float buried = float.NegativeInfinity)
+        HeightField.FloodStep step, HeightField.FillOptions options = null)
     {
-        var o = new HeightField.FillOptions { Overflow = overflow, Buried = buried };
-        return HeightField.FloodPass(d, h, w, start, o, ref amount, step);
+        return HeightField.FloodPass(d, h, w, start, options ?? new HeightField.FillOptions(), ref amount, step);
     }
 
     private static HeightField.FloodStep First(float cap = Uncapped)
@@ -54,7 +54,8 @@ public class HeightFieldLimitTests
         h[3 * 7 + 3] = 1f;
         h[3 * 7 + 4] = 0f;
 
-        HeightField.Pass p = Flood(h, d, w, 3 * 7 + 2, amount, First(), false);
+        HeightField.Pass p = Flood(h, d, w, 3 * 7 + 2, amount, First(),
+            new HeightField.FillOptions { Overflow = false });
 
         using (Assert.EnterMultipleScope())
         {
@@ -110,7 +111,7 @@ public class HeightFieldLimitTests
         float[] h = Ground(6, -5f), d = new float[h.Length];
         h[24] = 0f;
 
-        HeightField.Pass p = Flood(h, d, 6, 24, 1f, First(), true, -5f);
+        HeightField.Pass p = Flood(h, d, 6, 24, 1f, First(), new HeightField.FillOptions { Buried = -5f });
 
         using (Assert.EnterMultipleScope())
         {
@@ -125,7 +126,8 @@ public class HeightFieldLimitTests
         float[] h = Ground(6, -5f), d = new float[h.Length];
         h[24] = 0f;
 
-        HeightField.Pass p = Flood(h, d, 6, 24, 0.01f, new HeightField.FloodStep(true, true, Uncapped), true, -5f);
+        HeightField.Pass p = Flood(h, d, 6, 24, 0.01f, new HeightField.FloodStep(true, true, Uncapped),
+            new HeightField.FillOptions { Buried = -5f });
 
         using (Assert.EnterMultipleScope())
         {
@@ -204,44 +206,41 @@ public class HeightFieldLimitTests
     // the lowest level at which liquid at `low` reaches the border: every cell relaxed until nothing changes
     private static float SlowRim(float[] h, float[] d, int w, int low, out int inside)
     {
-        int stride = w + 1;
         float[] key = Ground(w, float.PositiveInfinity);
         key[low] = h[low] + d[low];
-        bool again = true;
-        while (again)
+        while (RelaxAll(h, d, key, w))
         {
-            again = false;
-            for (int i = 0; i < h.Length; i++)
+            // once more: a cell got a lower way in
+        }
+
+        int stride = w + 1;
+        float rim = key.Where((_, i) => Border(i % stride, i / stride, w)).Min();
+        inside = key.Count(k => k < rim - 1e-4f);
+        return rim;
+    }
+
+    private static bool RelaxAll(float[] h, float[] d, float[] key, int w)
+    {
+        bool changed = false;
+        for (int i = 0; i < h.Length; i++)
+        {
+            float lip = Border(i % (w + 1), i / (w + 1), w) ? HeightField.MinSpillDepth : 0f;
+            float through = Math.Max(Neighbours(i, w).Min(n => key[n]), h[i] + d[i] + lip);
+            if (through < key[i])
             {
-                int x = i % stride, y = i / stride;
-                float own = h[i] + d[i] + (Border(x, y, w) ? HeightField.MinSpillDepth : 0f);
-                int left = x > 0 ? i - 1 : i, right = x < w ? i + 1 : i;
-                int up = y > 0 ? i - stride : i, down = y < w ? i + stride : i;
-                foreach (int n in new[] { left, right, up, down })
-                {
-                    float through = Math.Max(key[n], own);
-                    if (n != i && through < key[i])
-                    {
-                        key[i] = through;
-                        again = true;
-                    }
-                }
+                key[i] = through;
+                changed = true;
             }
         }
 
-        float rim = float.PositiveInfinity;
-        for (int i = 0; i < h.Length; i++)
-        {
-            rim = Border(i % stride, i / stride, w) ? Math.Min(rim, key[i]) : rim;
-        }
+        return changed;
+    }
 
-        inside = 0;
-        for (int i = 0; i < h.Length; i++)
-        {
-            inside += key[i] < rim - 1e-4f ? 1 : 0;
-        }
-
-        return rim;
+    private static IEnumerable<int> Neighbours(int i, int w)
+    {
+        int stride = w + 1, x = i % stride, y = i / stride;
+        int[] cells = { x > 0 ? i - 1 : i, x < w ? i + 1 : i, y > 0 ? i - stride : i, y < w ? i + stride : i };
+        return cells.Where(n => n != i);
     }
 
     private static bool Border(int x, int y, int w)

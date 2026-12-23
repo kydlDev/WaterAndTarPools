@@ -16,8 +16,6 @@ internal static partial class PoolJump
     [HarmonyPatch(typeof(Player), nameof(Player.SetControls))]
     internal static class Patch_SetControls
     {
-        private const double LogSeconds = 2d;
-
         internal static void Prefix(Player __instance, bool jump)
         {
             if (!jump)

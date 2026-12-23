@@ -35,8 +35,6 @@ internal static partial class PoolWater
     [HarmonyPatch(typeof(LiquidVolume), "OnDestroy")]
     internal static class Patch_OnDestroy
     {
-        private const double LogSeconds = 2d;
-
         internal static void Prefix(LiquidVolume __instance)
         {
             if (RuleLog.IsOn())

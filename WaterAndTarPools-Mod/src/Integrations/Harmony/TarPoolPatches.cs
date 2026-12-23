@@ -14,8 +14,6 @@ internal static partial class TarPool
     [HarmonyPatch(typeof(ZNetScene), "Awake")]
     internal static class Patch_ZNetSceneAwake
     {
-        private const double LogSeconds = 2d;
-
         internal static void Postfix(ZNetScene __instance)
         {
             if (RuleLog.IsOn())

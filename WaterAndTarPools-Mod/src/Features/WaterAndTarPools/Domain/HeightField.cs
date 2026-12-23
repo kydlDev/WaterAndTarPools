@@ -90,12 +90,11 @@ internal static partial class HeightField
         BasinSearch s)
     {
         int w = g.W, stride = w + 1, cx = at.Key % stride, cy = at.Key / stride;
-        int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
         for (int j = 0; j < StraightNeighbours; j++)
         {
             // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign visits
             // the same cells in another order
-            int x = cx + ox[j], y = cy + oy[j];
+            int x = cx + FloodOx[j], y = cy + FloodOy[j];
             if (!InGrid(x, y, w))
             {
                 continue;
@@ -169,13 +168,12 @@ internal static partial class HeightField
     private static int LowerNeighbour(IList<float> d, IList<float> h, GridSpec g, int cur)
     {
         int w = g.W, stride = w + 1, cx = cur % stride, cy = cur / stride, next = cur;
-        int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
         float best = h[cur] + d[cur];
         for (int k = 0; k < StraightNeighbours; k++)
         {
             // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign visits
             // the same cells in another order
-            int x = cx + ox[k], y = cy + oy[k];
+            int x = cx + FloodOx[k], y = cy + FloodOy[k];
             bool inside = x >= 1 && y >= 1 && x <= w - 1 && y <= w - 1;
             int i = y * stride + x;
             if (!inside || h[i] <= g.Buried)

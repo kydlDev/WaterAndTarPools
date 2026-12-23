@@ -1,0 +1,69 @@
+{
+  "name": "tar-2000-nine-pools",
+  "description": "2000 m3 of tar poured into nine stone tanks with the real pour code: many pools do not slow the game down",
+  "timeout": 120,
+  "steps": [
+    {
+      "do": "hook",
+      "name": "waterandtarpools.arena",
+      "label": "start on the arena spot",
+      "contains": "arena at"
+    },
+    {
+      "do": "hook",
+      "name": "waterandtarpools.tarload.start",
+      "args": {
+        "tanks": 9,
+        "volume": 2000
+      },
+      "contains": "started"
+    },
+    {
+      "do": "wait",
+      "until": {
+        "check": "hook",
+        "name": "waterandtarpools.tarload.done",
+        "expect": true
+      },
+      "timeout": 100
+    },
+    {
+      "do": "hook",
+      "name": "waterandtarpools.tarload.result",
+      "contains": "poured",
+      "label": "the numbers"
+    },
+    {
+      "do": "hook",
+      "name": "waterandtarpools.tarload.pools",
+      "min": 9,
+      "label": "every tank made a pool"
+    },
+    {
+      "do": "hook",
+      "name": "waterandtarpools.tarload.extraMicroseconds",
+      "max": 3000,
+      "label": "a frame takes at most 3 ms longer"
+    },
+    {
+      "do": "hook",
+      "name": "waterandtarpools.tarload.clear",
+      "contains": "cleared"
+    },
+    {
+      "do": "console",
+      "command": "killall"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "hook",
+      "name": "kc.errorsThisTest",
+      "expect": "errors 0"
+    },
+    {
+      "check": "noErrors",
+      "source": "WaterAndTarPools"
+    }
+  ]
+}
