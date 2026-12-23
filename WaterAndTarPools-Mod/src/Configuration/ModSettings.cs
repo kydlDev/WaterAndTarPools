@@ -1,10 +1,7 @@
 // ModSettings.cs - The WaterAndTarPools config (T-069, user's config review 2026-10-21) and its fixed ...
 
-using System.Collections;
-using System.Reflection;
 using BepInEx.Configuration;
 using DrainTarPit;
-using HarmonyLib;
 using KydlCore.Common;
 using WaterAndTarPools.Drain;
 using WaterAndTarPools.Signs;
@@ -116,7 +113,7 @@ internal static class ModSettings
         }
 
         EnableMod = c.Bind("General", "Enable Mod", KyMovedSettings.Old(c, true, "General", "Enable mod", "General",
-            "EnableAll"),
+                "EnableAll"),
             ConfigOrder.First(
                 "Switches the whole mod on / off while playing. Off: pumped liquid only pours out visually, no water " +
                 "pumping, no pool menus or sign editing, fish and the jump boost are left to the game. Pools already " +

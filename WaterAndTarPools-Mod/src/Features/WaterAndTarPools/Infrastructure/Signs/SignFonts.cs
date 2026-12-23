@@ -1,7 +1,5 @@
 // SignFonts.cs - T-023 (user: "font (drop-down based on all fonts loaded into the game)"): the ...
 
-using System;
-using System.Collections.Generic;
 using KydlCore.Common;
 using TMPro;
 using UnityEngine;
