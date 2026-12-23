@@ -120,13 +120,6 @@ public sealed class Plugin : BaseUnityPlugin, IDisposable
 
         _installer = new ModInstaller(Config);
         bool installed = _installer.Install();
-        Config.SettingChanged += (s, e) =>
-        {
-            if (_installer != null)
-            {
-                _installer.Refresh();
-            }
-        };
         ModLog.Verbose("Plugin: ModInstaller " + (installed ? "installed" : "reported a problem"));
     }
 
