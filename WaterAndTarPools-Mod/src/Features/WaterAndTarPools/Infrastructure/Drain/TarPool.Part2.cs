@@ -68,7 +68,7 @@ internal static partial class TarPool
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("TarPool.FindVanillaTarVolume:520", Number2,
+                    ModLog.Every("TarPool.FindVanillaTarVolume:520", LogSeconds,
                         $"TarPool.FindVanillaTarVolume: returns {p} (line 520) - inputs (scene={scene})");
                 }
 
@@ -124,7 +124,7 @@ internal static partial class TarPool
 
     private static IEnumerator DepositAfter(float delay, Vector3 land, float volume, PumpLiquid liquid)
     {
-        yield return new WaitForSeconds(Mathf.Clamp(delay, 0f, Number3));
+        yield return new WaitForSeconds(Mathf.Clamp(delay, 0f, MaxDelay));
         try
         {
             if (liquid == PumpLiquid.Water)
@@ -164,7 +164,7 @@ internal static partial class TarPool
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPool.FindVolume", Number2, $"TarPool.FindVolume(p={p}, liquid={liquid})");
+            ModLog.Every("TarPool.FindVolume", LogSeconds, $"TarPool.FindVolume(p={p}, liquid={liquid})");
         }
 
         return PoolTarget.Find(p, liquid);
@@ -177,7 +177,7 @@ internal static partial class TarPool
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPool.Spawn:368", Number2,
+                ModLog.Every("TarPool.Spawn:368", LogSeconds,
                     $"TarPool.Spawn: returns null (line 745) - inputs (land={land}, liquid={liquid})");
             }
 
@@ -191,7 +191,7 @@ internal static partial class TarPool
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPool.Spawn:372", Number2,
+                ModLog.Every("TarPool.Spawn:372", LogSeconds,
                     $"TarPool.Spawn: returns null (line 759) - inputs (land={land}, liquid={liquid})");
             }
 
@@ -217,7 +217,7 @@ internal static partial class TarPool
     internal static bool Continue(LiquidVolume from, Vector3 edge, float volume, int hop, Vector3 origin,
         Vector3 prevAt)
     {
-        bool tooSmall = from == null || volume < Number0p05 || hop > MaxRunoffHops;
+        bool tooSmall = from == null || volume < MinRunoffVolume || hop > MaxRunoffHops;
         bool handed = false;
         if (!tooSmall && ZNetScene.instance != null && ModSettings.PoolRunoff.Value)
         {
@@ -233,7 +233,7 @@ internal static partial class TarPool
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPool.Continue:405", Number2,
+            ModLog.Every("TarPool.Continue:405", LogSeconds,
                 $"TarPool.Continue: returns {handed} (from={from}, edge={edge}, volume={volume}, hop={hop})");
         }
 
@@ -247,7 +247,7 @@ internal static partial class TarPool
         PumpLiquid liquid = TarPits.LiquidOf(from);
         Vector3 o = from.transform.position;
         var dir = new Vector3(edge.x - o.x, 0f, edge.z - o.z);
-        bool ok = dir.sqrMagnitude >= Number0p01;
+        bool ok = dir.sqrMagnitude >= MinDirectionSquare;
         LiquidVolume target = null;
         Vector3 into = edge;
         if (ok)
@@ -278,7 +278,7 @@ internal static partial class TarPool
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPool.HandOver", Number2,
+            ModLog.Every("TarPool.HandOver", LogSeconds,
                 $"TarPool.HandOver: returns {ok} (volume={volume}, hop={hop}, into={into})");
         }
 
@@ -296,7 +296,7 @@ internal static partial class TarPool
             if (plv != null)
             {
                 float half = plv.m_width * plv.m_scale * 0.5f;
-                target = Spawn(edge + dir * Mathf.Max(Number3, half - Number4),
+                target = Spawn(edge + dir * Mathf.Max(MinTargetDistance, half - EdgeInset),
                     liquid); // the new grid covers the edge point with 4 m to spare
                 RunoffCleanup.MarkRunoff(target); // removed again if it keeps (almost) nothing
             }
@@ -304,7 +304,7 @@ internal static partial class TarPool
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPool.RunoffTarget", Number2, $"TarPool.RunoffTarget: returns {target} (into={into})");
+            ModLog.Every("TarPool.RunoffTarget", LogSeconds, $"TarPool.RunoffTarget: returns {target} (into={into})");
         }
 
         return target;

@@ -24,9 +24,9 @@ Add-on for **DrainTarPit** (required). With it, everything your hand pump moves 
 
 Press **E** on the sign to name the pool and style the name: any font of the game, size, bold / italic / underline / strike / upper case, alignment, letter spacing, a colour, a colour per letter (paint, rainbow, gradient) and emoji. Save a preferred style and reuse it on the next sign. Everyone sees the same sign.
 
-## Pools tab (F6)
+## Named pools tab (F6)
 
-Press **F6** to open the KY hub, the one menu of all KydlDev mods, and pick **WaterAndTarPools > Pools**.
+Press **F6** to open the KY hub, the one menu of all KydlDev mods, and pick **Water And Tar Pools > Named pools** (the tab `Pools` next to it holds the settings).
 
 - Every pool with a named sign in the world, with its position and the closest portal.
 - Pick **your own water style per pool** - only you see it, saved on your PC for each world.

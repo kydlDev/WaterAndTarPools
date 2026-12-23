@@ -21,7 +21,7 @@ public sealed partial class SignStyle
             RuleLog.Verbose($"SignStyle.Channel(hex={hex}, k={k})");
         }
 
-        return Convert.ToInt32(hex.Substring(1 + k * Number22, Number23), HexBase);
+        return Convert.ToInt32(hex.Substring(1 + k * HexDigits, HexDigits), HexBase);
     }
 
     private static string Mix(string a, string b, float t)
@@ -32,7 +32,7 @@ public sealed partial class SignStyle
         }
 
         var sb = new StringBuilder("#");
-        for (int k = 0; k < Number3; k++)
+        for (int k = 0; k < ColourParts; k++)
         {
             sb.Append(((int)Math.Round(Channel(a, k) + (Channel(b, k) - Channel(a, k)) * t)).ToString("X2"));
         }
@@ -56,7 +56,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.IsEmoji", Number2, $"SignStyle.IsEmoji(letter={letter})");
+            RuleLog.Every("SignStyle.IsEmoji", LogSeconds, $"SignStyle.IsEmoji(letter={letter})");
         }
 
         int cp = CodePointOf(letter);
@@ -64,7 +64,7 @@ public sealed partial class SignStyle
         bool emoji = cp > 0 && (cp >= EmojiPlane || symbol || letter.IndexOf('\uFE0F') >= 0);
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.IsEmoji:1", Number2, $"SignStyle.IsEmoji: returns {emoji} (cp={cp})");
+            RuleLog.Every("SignStyle.IsEmoji:1", LogSeconds, $"SignStyle.IsEmoji: returns {emoji} (cp={cp})");
         }
 
         return emoji;
@@ -77,7 +77,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Render", Number2, $"SignStyle.Render(name={name})");
+            RuleLog.Every("SignStyle.Render", LogSeconds, $"SignStyle.Render(name={name})");
         }
 
         return Render(name, null);
@@ -87,14 +87,14 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Render", Number2, $"SignStyle.Render(name={name}, emojiFont={emojiFont})");
+            RuleLog.Every("SignStyle.Render", LogSeconds, $"SignStyle.Render(name={name}, emojiFont={emojiFont})");
         }
 
         var sb = new StringBuilder();
         sb.Append("<align=").Append(AlignWord()).Append('>');
         if (Spacing != 0f)
         {
-            sb.Append("<cspace=").Append((Spacing / Number100).ToString("0.###", CultureInfo.InvariantCulture))
+            sb.Append("<cspace=").Append((Spacing / SpacingUnits).ToString("0.###", CultureInfo.InvariantCulture))
                 .Append("em>");
         }
 
@@ -121,7 +121,7 @@ public sealed partial class SignStyle
         string toString = sb.ToString();
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Render:569", Number2, $"SignStyle.Render: returns {toString} (line 569)");
+            RuleLog.Every("SignStyle.Render:569", LogSeconds, $"SignStyle.Render: returns {toString} (line 569)");
         }
 
         return toString;
@@ -152,7 +152,8 @@ public sealed partial class SignStyle
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.AppendOpenTags", Number2, $"SignStyle.AppendOpenTags: {sb.Length} chars so far");
+            RuleLog.Every("SignStyle.AppendOpenTags", LogSeconds, $"SignStyle.AppendOpenTags: {sb.Length} chars so " +
+                $"far");
         }
     }
 
@@ -181,7 +182,8 @@ public sealed partial class SignStyle
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.AppendCloseTags", Number2, $"SignStyle.AppendCloseTags: {sb.Length} chars so far");
+            RuleLog.Every("SignStyle.AppendCloseTags", LogSeconds, $"SignStyle.AppendCloseTags: {sb.Length} chars so " +
+                $"far");
         }
     }
 
@@ -200,7 +202,7 @@ public sealed partial class SignStyle
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.AppendLetter", Number2, $"SignStyle.AppendLetter: {letter} at {index}");
+            RuleLog.Every("SignStyle.AppendLetter", LogSeconds, $"SignStyle.AppendLetter: {letter} at {index}");
         }
     }
 
@@ -211,7 +213,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.RenderForUi", Number2, $"SignStyle.RenderForUi(name={name})");
+            RuleLog.Every("SignStyle.RenderForUi", LogSeconds, $"SignStyle.RenderForUi(name={name})");
         }
 
         var sb = new StringBuilder();
@@ -228,7 +230,7 @@ public sealed partial class SignStyle
         string toString = sb.ToString();
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.RenderForUi:648", Number2,
+            RuleLog.Every("SignStyle.RenderForUi:648", LogSeconds,
                 $"SignStyle.RenderForUi: returns {toString} (line 648)");
         }
 
@@ -245,7 +247,8 @@ public sealed partial class SignStyle
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.CodePointOf", Number2, $"SignStyle.CodePointOf: returns {cp} (letter={letter})");
+            RuleLog.Every("SignStyle.CodePointOf", LogSeconds, $"SignStyle.CodePointOf: returns {cp} " +
+                $"(letter={letter})");
         }
 
         return cp;
@@ -269,7 +272,7 @@ public sealed partial class SignStyle
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.AlignWord", Number2, $"SignStyle.AlignWord: returns {word} (align={Align})");
+            RuleLog.Every("SignStyle.AlignWord", LogSeconds, $"SignStyle.AlignWord: returns {word} (align={Align})");
         }
 
         return word;
@@ -294,7 +297,8 @@ public sealed partial class SignStyle
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.SafeLetter", Number2, $"SignStyle.SafeLetter: returns {result} (letter={letter})");
+            RuleLog.Every("SignStyle.SafeLetter", LogSeconds, $"SignStyle.SafeLetter: returns {result} " +
+                $"(letter={letter})");
         }
 
         return result;
@@ -304,14 +308,14 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Safe", Number2, $"SignStyle.Safe(letter={letter})");
+            RuleLog.Every("SignStyle.Safe", LogSeconds, $"SignStyle.Safe(letter={letter})");
         }
 
         if (letter == "<")
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Safe:246", Number2,
+                RuleLog.Every("SignStyle.Safe:246", LogSeconds,
                     $"SignStyle.Safe: returns \"<noparse><</noparse>\" (line 667) - inputs (letter={letter})");
             }
 
@@ -322,7 +326,7 @@ public sealed partial class SignStyle
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Safe:247", Number2,
+                RuleLog.Every("SignStyle.Safe:247", LogSeconds,
                     $"SignStyle.Safe: returns \"<noparse>></noparse>\" (line 678) - inputs (letter={letter})");
             }
 
@@ -333,7 +337,7 @@ public sealed partial class SignStyle
             string safe = letter;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Safe:688", Number2, $"SignStyle.Safe: returns {safe} (line 688)");
+                RuleLog.Every("SignStyle.Safe:688", LogSeconds, $"SignStyle.Safe: returns {safe} (line 688)");
             }
 
             return safe;
@@ -345,7 +349,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.ToString", Number2, $"SignStyle.ToString(): tick={Environment.TickCount}");
+            RuleLog.Every("SignStyle.ToString", LogSeconds, $"SignStyle.ToString(): tick={Environment.TickCount}");
         }
 
         return Serialize();

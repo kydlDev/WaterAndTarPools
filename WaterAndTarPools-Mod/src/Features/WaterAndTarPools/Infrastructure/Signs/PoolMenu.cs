@@ -20,8 +20,8 @@ namespace WaterAndTarPools.Signs;
 /// </summary>
 internal static class PoolMenu
 {
-    private const double Number2 = 2d;
-    private const float Number10 = 10f;
+    private const double LogSeconds = 2d;
+    private const float AnswerTimeout = 10f;
 
     internal const string TabId = "pools";
 
@@ -38,7 +38,8 @@ internal static class PoolMenu
 
     private static string DefaultStyle => PoolStyles.Default.ToString();
     private static string[] Styles => Enum.GetNames(typeof(WaterStyleOption));
-    private static bool Waiting => PoolRegistry.Version == 0 && Time.unscaledTime - PoolRegistry.RequestedAt < Number10;
+    private static bool Waiting =>
+        PoolRegistry.Version == 0 && Time.unscaledTime - PoolRegistry.RequestedAt < AnswerTimeout;
 
     /// Once, from Plugin.Awake: adds the tab and asks the server for the pool list whenever the tab is opened.
     internal static void Register()
@@ -86,7 +87,7 @@ internal static class PoolMenu
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMenu.StyleName", Number2, $"PoolMenu.StyleName(s={s})");
+            ModLog.Every("PoolMenu.StyleName", LogSeconds, $"PoolMenu.StyleName(s={s})");
         }
 
         return s.Length == 0 ? Loc.T("wtp_ui_style_notset") : Loc.T("wtp_ui_style_" + s.ToLowerInvariant());
@@ -96,7 +97,7 @@ internal static class PoolMenu
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMenu.Choices", Number2,
+            ModLog.Every("PoolMenu.Choices", LogSeconds,
                 $"PoolMenu.Choices(withEmpty={withEmpty}, emptyText={emptyText})");
         }
 
@@ -115,7 +116,7 @@ internal static class PoolMenu
             List<KyChoice> choices = list;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolMenu.Choices:103", Number2, $"PoolMenu.Choices: returns {choices} (line 103)");
+                ModLog.Every("PoolMenu.Choices:103", LogSeconds, $"PoolMenu.Choices: returns {choices} (line 103)");
             }
 
             return choices;
@@ -167,7 +168,8 @@ internal static class PoolMenu
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMenu.PageState", Number2, $"PoolMenu.PageState: returns {state} ({pools.Count} pool(s))");
+            ModLog.Every("PoolMenu.PageState", LogSeconds, $"PoolMenu.PageState: returns {state} ({pools.Count} " +
+                $"pool(s))");
         }
 
         return state.ToString();
@@ -189,7 +191,7 @@ internal static class PoolMenu
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMenu.AddWorldSection", Number2,
+            ModLog.Every("PoolMenu.AddWorldSection", LogSeconds,
                 $"PoolMenu.AddWorldSection: admin={IsAdmin}, style={WorldStyle}");
         }
     }
@@ -224,7 +226,7 @@ internal static class PoolMenu
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMenu.PoolRows", Number2, $"PoolMenu.PoolRows: returns {rows.Count} row(s)");
+            ModLog.Every("PoolMenu.PoolRows", LogSeconds, $"PoolMenu.PoolRows: returns {rows.Count} row(s)");
         }
 
         return rows;

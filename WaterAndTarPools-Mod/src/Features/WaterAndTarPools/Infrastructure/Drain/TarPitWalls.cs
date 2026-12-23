@@ -18,11 +18,11 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static partial class TarPitWalls
 {
-    private const double Number22 = 2d;
-    private const float Number0p02 = 0.02f;
-    private const float Number0p6 = 0.6f;
-    private const float Number60 = 60f;
-    private const float Number0p01 = 0.01f;
+    private const double LogSeconds = 2d;
+    private const float MinWallRise = 0.02f;
+    private const float MaxGapUnderWall = 0.6f;
+    private const float WallWarnSeconds = 60f;
+    private const float HeightTolerance = 0.01f;
     private const float Epsilon0p001 = 0.001f;
 
     // --- walls: built pieces hold the tar like terrain
@@ -96,7 +96,7 @@ internal static partial class TarPitWalls
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitWalls.FixMissedHeights:43", Number22,
+            ModLog.Every("TarPitWalls.FixMissedHeights:43", LogSeconds,
                 $"TarPitWalls.FixMissedHeights: usable={usable} (v={v})");
         }
     }
@@ -159,7 +159,7 @@ internal static partial class TarPitWalls
             {
                 foreach (KeyValuePair<int, float> m in Missed)
                 {
-                    if (Mathf.Abs(m.Value - h[m.Key]) <= Number0p01)
+                    if (Mathf.Abs(m.Value - h[m.Key]) <= HeightTolerance)
                     {
                         continue;
                     }
@@ -198,7 +198,7 @@ internal static partial class TarPitWalls
             WallMemo memoOf = m;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallMemo.MemoOf:179", Number22, $"WallMemo.MemoOf: returns {memoOf} (line 179)");
+                ModLog.Every("WallMemo.MemoOf:179", LogSeconds, $"WallMemo.MemoOf: returns {memoOf} (line 179)");
             }
 
             return memoOf;
@@ -247,7 +247,7 @@ internal static partial class TarPitWalls
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.ReadCells", Number22, $"WallMemo.ReadCells: width={width}, cnt={cnt}");
+            ModLog.Every("WallMemo.ReadCells", LogSeconds, $"WallMemo.ReadCells: width={width}, cnt={cnt}");
         }
     }
 
@@ -257,7 +257,7 @@ internal static partial class TarPitWalls
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.UpdateMemo", Number22, $"WallMemo.UpdateMemo(v={v}, memo={memo}, now={now})");
+            ModLog.Every("WallMemo.UpdateMemo", LogSeconds, $"WallMemo.UpdateMemo(v={v}, memo={memo}, now={now})");
         }
 
         bool same = SameCells(memo.Cells, now);
@@ -281,7 +281,7 @@ internal static partial class TarPitWalls
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.UpdateMemo:148", Number22,
+            ModLog.Every("WallMemo.UpdateMemo:148", LogSeconds,
                 $"WallMemo.UpdateMemo: same={same}, written={writable} (v={v}, cells={now.Count})");
         }
     }
@@ -293,7 +293,7 @@ internal static partial class TarPitWalls
         foreach (KeyValuePair<int, float> kv in now)
         {
             float was;
-            same = same && old.TryGetValue(kv.Key, out was) && Mathf.Abs(was - kv.Value) <= Number0p01;
+            same = same && old.TryGetValue(kv.Key, out was) && Mathf.Abs(was - kv.Value) <= HeightTolerance;
             if (!same)
             {
                 break;
@@ -302,7 +302,7 @@ internal static partial class TarPitWalls
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.SameCells", Number22, $"WallMemo.SameCells: returns {same} (cells={now.Count})");
+            ModLog.Every("WallMemo.SameCells", LogSeconds, $"WallMemo.SameCells: returns {same} (cells={now.Count})");
         }
 
         return same;
@@ -312,7 +312,7 @@ internal static partial class TarPitWalls
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.IsWallCollider", Number22, $"WallMemo.IsWallCollider(c={c})");
+            ModLog.Every("WallMemo.IsWallCollider", LogSeconds, $"WallMemo.IsWallCollider(c={c})");
         }
 
         bool ok;
@@ -321,7 +321,7 @@ internal static partial class TarPitWalls
             bool isWallCollider = ok;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallMemo.IsWallCollider:162", Number22,
+                ModLog.Every("WallMemo.IsWallCollider:162", LogSeconds,
                     $"WallMemo.IsWallCollider: returns {isWallCollider} (line 300)");
             }
 
@@ -336,7 +336,7 @@ internal static partial class TarPitWalls
             bool isWallColliderResult = ok;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallMemo.IsWallCollider:166", Number22,
+                ModLog.Every("WallMemo.IsWallCollider:166", LogSeconds,
                     $"WallMemo.IsWallCollider: returns {isWallColliderResult} (line 315)");
             }
 
@@ -354,7 +354,7 @@ internal static partial class TarPitWalls
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.ApplyWalls:171", Number22,
+            ModLog.Every("WallMemo.ApplyWalls:171", LogSeconds,
                 $"WallMemo.ApplyWalls: applicable={applicable} (v={v})");
         }
     }
@@ -380,7 +380,7 @@ internal static partial class TarPitWalls
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.ApplyWallsTo", Number22, $"WallMemo.ApplyWallsTo: ready={ready} (v={v})");
+            ModLog.Every("WallMemo.ApplyWallsTo", LogSeconds, $"WallMemo.ApplyWallsTo: ready={ready} (v={v})");
         }
     }
 
@@ -400,14 +400,14 @@ internal static partial class TarPitWalls
             QueryTriggerInteraction.Ignore);
         if (cnt >= WallCols.Length && Time.time >= _nextWallWarn)
         {
-            _nextWallWarn = Time.time + Number60;
+            _nextWallWarn = Time.time + WallWarnSeconds;
             ModLog.Warn("Pit " + v.name + ": more than " + WallCols.Length +
                         " colliders around the pool - some walls may not be seen");
         }
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.CountWallColliders", Number22,
+            ModLog.Every("WallMemo.CountWallColliders", LogSeconds,
                 $"WallMemo.CountWallColliders: returns {cnt} (pool {v.name})");
         }
 
@@ -431,7 +431,7 @@ internal static partial class TarPitWalls
         grid.Z0 = o.z + w * sc * toCorner;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallMemo.GridOf", Number22, $"WallMemo.GridOf: returns w={w}, scale={sc} (pool {v.name})");
+            ModLog.Every("WallMemo.GridOf", LogSeconds, $"WallMemo.GridOf: returns w={w}, scale={sc} (pool {v.name})");
         }
 
         return grid;
@@ -439,13 +439,12 @@ internal static partial class TarPitWalls
 
     private sealed class HitHeight : IComparer<RaycastHit>
     {
-        private const double Number2 = 2d;
 
         public int Compare(RaycastHit a, RaycastHit b)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("HitHeight.Compare", Number2, $"HitHeight.Compare(a={a}, b={b})");
+                ModLog.Every("HitHeight.Compare", LogSeconds, $"HitHeight.Compare(a={a}, b={b})");
             }
 
             return a.point.y.CompareTo(b.point.y);

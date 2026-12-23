@@ -18,14 +18,14 @@ internal static partial class PoolMesh
     [HarmonyPatch(typeof(LiquidVolume), "PrebuildMesh")]
     internal static class Patch_PrebuildMesh
     {
-        private const int Number255 = 255;
-        private const double Number22 = 2d;
+        private const int Opaque = 255;
+        private const double LogSeconds = 2d;
 
         internal static void Prefix(LiquidVolume __instance, List<float> ___m_depths, List<float> ___m_heights)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_PrebuildMesh.Prefix", Number22,
+                ModLog.Every("Patch_PrebuildMesh.Prefix", LogSeconds,
                     $"Patch_PrebuildMesh.Prefix(__instance={__instance}, ___m_depths={___m_depths}, " +
                     $"___m_heights={___m_heights})");
             }
@@ -35,7 +35,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_PrebuildMesh.Prefix:24", Number22,
+                    ModLog.Every("Patch_PrebuildMesh.Prefix:24", LogSeconds,
                         $"Patch_PrebuildMesh.Prefix: returns (line 34) - inputs (__instance={__instance}, " +
                         $"___m_depths={___m_depths}, ___m_heights={___m_heights})");
                 }
@@ -69,10 +69,10 @@ internal static partial class PoolMesh
                 for (int x = 0; x < stride; x++)
                 {
                     int i = y * stride + x;
-                    if (d[i] < DrawDepth && c[i].a != Number255 && NextToLiquid(d, x, y, w))
+                    if (d[i] < DrawDepth && c[i].a != Opaque && NextToLiquid(d, x, y, w))
                     {
                         Color32 col = c[i];
-                        col.a = Number255;
+                        col.a = Opaque;
                         c[i] = col;
                     }
                 }
@@ -80,7 +80,7 @@ internal static partial class PoolMesh
 
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("Patch_PrebuildMesh.SolidifyEdge", Number22, $"Patch_PrebuildMesh.SolidifyEdge: w={w}");
+                RuleLog.Every("Patch_PrebuildMesh.SolidifyEdge", LogSeconds, $"Patch_PrebuildMesh.SolidifyEdge: w={w}");
             }
         }
 
@@ -100,7 +100,7 @@ internal static partial class PoolMesh
 
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("Patch_PrebuildMesh.NextToLiquid", Number22,
+                RuleLog.Every("Patch_PrebuildMesh.NextToLiquid", LogSeconds,
                     $"Patch_PrebuildMesh.NextToLiquid: returns {near} (x={x}, y={y})");
             }
 
@@ -115,7 +115,7 @@ internal static partial class PoolMesh
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_PrebuildMesh.Postfix", Number22,
+                ModLog.Every("Patch_PrebuildMesh.Postfix", LogSeconds,
                     $"Patch_PrebuildMesh.Postfix(__instance={__instance}, ___m_depths={___m_depths}, " +
                     $"___m_tempColors={___m_tempColors})");
             }
@@ -124,7 +124,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_PrebuildMesh.Postfix:35", Number22,
+                    ModLog.Every("Patch_PrebuildMesh.Postfix:35", LogSeconds,
                         $"Patch_PrebuildMesh.Postfix: returns (line 76) - inputs (__instance={__instance}, " +
                         $"___m_depths={___m_depths}, ___m_tempColors={___m_tempColors})");
                 }
@@ -141,7 +141,7 @@ internal static partial class PoolMesh
                 {
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("Patch_PrebuildMesh.Postfix:40", Number22,
+                        ModLog.Every("Patch_PrebuildMesh.Postfix:40", LogSeconds,
                             $"Patch_PrebuildMesh.Postfix: returns (line 93) - inputs (__instance={__instance}, " +
                             $"___m_depths={___m_depths}, ___m_tempColors={___m_tempColors})");
                     }
@@ -176,13 +176,12 @@ internal static partial class PoolMesh
     [HarmonyPatch(typeof(LiquidVolume), "CalcVertex")]
     internal static class Patch_CalcVertex
     {
-        private const double Number2Local = 2d;
 
         internal static void Postfix(LiquidVolume __instance, int __0, int __1, bool __2, ref Vector3 __result)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_CalcVertex.Postfix", Number2Local,
+                ModLog.Every("Patch_CalcVertex.Postfix", LogSeconds,
                     $"Patch_CalcVertex.Postfix(__instance={__instance}, __0={__0}, __1={__1}, __2={__2}, " +
                     $"__result={__result})");
             }
@@ -191,7 +190,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_CalcVertex.Postfix:69", Number2Local,
+                    ModLog.Every("Patch_CalcVertex.Postfix:69", LogSeconds,
                         $"Patch_CalcVertex.Postfix: returns (line 173) - inputs (__instance={__instance}, __0={__0}, " +
                         $"__1={__1}, __2={__2}, __result={__result})");
                 }
@@ -205,7 +204,7 @@ internal static partial class PoolMesh
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_CalcVertex.Postfix:72", Number2Local,
+                    ModLog.Every("Patch_CalcVertex.Postfix:72", LogSeconds,
                         $"Patch_CalcVertex.Postfix: returns (line 187) - inputs (__instance={__instance}, __0={__0}, " +
                         $"__1={__1}, __2={__2}, __result={__result})");
                 }

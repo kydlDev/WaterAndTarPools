@@ -20,10 +20,10 @@ namespace WaterAndTarPools.Signs;
 /// </summary>
 internal static class PoolRegistry
 {
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
     private const float NeverRequested = -100f;
-    private const int Number100000 = 100000;
-    private const float Number100 = 100f;
+    private const int MaxListSteps = 100000;
+    private const float LongAgo = 100f;
 
     internal const string RpcListReq = "DTP_PoolListReq",
         RpcList = "DTP_PoolList",
@@ -51,7 +51,7 @@ internal static class PoolRegistry
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Entry.Tick:49", Number2,
+                ModLog.Every("Entry.Tick:49", LogSeconds,
                     $"Entry.Tick: returns (line 49) - when rpc == null || rpc == _registeredOn: rpc={rpc}, " +
                     $"_registeredOn={_registeredOn}");
             }
@@ -65,7 +65,7 @@ internal static class PoolRegistry
         rpc.Register<string>(RpcSetWorldStyle, OnSetWorldStyle);
         _portalPrefabs = null;
         Cache.Clear();
-        _cacheAt = -Number100;
+        _cacheAt = -LongAgo;
         ModLog.Verbose("PoolRegistry: RPCs registered for this session (" +
                        (ZNet.instance != null && ZNet.instance.IsServer() ? "server" : "client") + ")");
     }
@@ -252,7 +252,7 @@ internal static class PoolRegistry
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Entry.All", Number2, $"Entry.All(prefab={prefab})");
+            ModLog.Every("Entry.All", LogSeconds, $"Entry.All(prefab={prefab})");
         }
 
         var list = new List<ZDO>();
@@ -261,14 +261,14 @@ internal static class PoolRegistry
             List<ZDO> all = list;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Entry.All:139", Number2, $"Entry.All: returns {all} (line 139)");
+                ModLog.Every("Entry.All:139", LogSeconds, $"Entry.All: returns {all} (line 139)");
             }
 
             return all;
         }
 
         int index = 0, guard = 0;
-        while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(prefab, list, ref index) && guard++ < Number100000)
+        while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(prefab, list, ref index) && guard++ < MaxListSteps)
         {
             // the call fills the list one slice at a time
         }
@@ -277,7 +277,7 @@ internal static class PoolRegistry
             List<ZDO> allResult = list;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Entry.All:142", Number2, $"Entry.All: returns {allResult} (line 142)");
+                ModLog.Every("Entry.All:142", LogSeconds, $"Entry.All: returns {allResult} (line 142)");
             }
 
             return allResult;
@@ -289,7 +289,7 @@ internal static class PoolRegistry
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Entry.PortalPrefabs", Number2,
+            ModLog.Every("Entry.PortalPrefabs", LogSeconds,
                 $"PoolRegistry.PortalPrefabs: cached={_portalPrefabs != null}");
         }
 
@@ -298,7 +298,7 @@ internal static class PoolRegistry
             List<string> portalPrefabs = _portalPrefabs;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Entry.PortalPrefabs:149", Number2,
+                ModLog.Every("Entry.PortalPrefabs:149", LogSeconds,
                     $"Entry.PortalPrefabs: returns {portalPrefabs} (line 149)");
             }
 
@@ -321,7 +321,7 @@ internal static class PoolRegistry
             List<string> portalPrefabsResult = _portalPrefabs;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Entry.PortalPrefabs:154", Number2,
+                ModLog.Every("Entry.PortalPrefabs:154", LogSeconds,
                     $"Entry.PortalPrefabs: returns {portalPrefabsResult} (line 154)");
             }
 

@@ -11,8 +11,7 @@ internal static partial class HeightField
     /// Binary min-heap of (key, cell); System.Collections.Generic.PriorityQueue does not exist in net48.
     private sealed class MinHeap
     {
-        private const double Number2 = 2d;
-        private const int Number22Local = 2;
+        private const int GrowFactor = 2;
 
         private float[] _k;
         private int[] _v;
@@ -21,7 +20,7 @@ internal static partial class HeightField
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("MinHeap.MinHeap", Number2, $"MinHeap.MinHeap(cap={cap})");
+                RuleLog.Every("MinHeap.MinHeap", LogSeconds, $"MinHeap.MinHeap(cap={cap})");
             }
 
             _k = new float[cap];
@@ -34,13 +33,13 @@ internal static partial class HeightField
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("MinHeap.Push", Number2, $"MinHeap.Push(k={k}, v={v})");
+                RuleLog.Every("MinHeap.Push", LogSeconds, $"MinHeap.Push(k={k}, v={v})");
             }
 
             if (Count == _k.Length)
             {
-                Array.Resize(ref _k, Count * Number22Local);
-                Array.Resize(ref _v, Count * Number22Local);
+                Array.Resize(ref _k, Count * GrowFactor);
+                Array.Resize(ref _v, Count * GrowFactor);
             }
 
             int i = Count++;
@@ -65,7 +64,7 @@ internal static partial class HeightField
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("MinHeap.Pop", Number2, $"MinHeap.Pop: entries before the pop={Count}");
+                RuleLog.Every("MinHeap.Pop", LogSeconds, $"MinHeap.Pop: entries before the pop={Count}");
             }
 
             key = _k[0];
@@ -102,7 +101,7 @@ internal static partial class HeightField
                 int popResult = top;
                 if (RuleLog.IsOn())
                 {
-                    RuleLog.Every("MinHeap.Pop:96", Number2, $"MinHeap.Pop: returns {popResult} (line 96)");
+                    RuleLog.Every("MinHeap.Pop:96", LogSeconds, $"MinHeap.Pop: returns {popResult} (line 96)");
                 }
 
                 return popResult;

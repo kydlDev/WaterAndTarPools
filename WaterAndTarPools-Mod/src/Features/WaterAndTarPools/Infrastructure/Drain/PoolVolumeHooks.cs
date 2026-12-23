@@ -20,7 +20,7 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static partial class PoolVolumeHooks
 {
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
 
     /// Subscribes to DrainTarPit's volume events. Returns the number of handlers added.
     internal static int Install()
@@ -49,7 +49,7 @@ internal static partial class PoolVolumeHooks
         LiquidVolume v = e.Volume;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolVolumeHooks.Update", Number2, $"PoolVolumeHooks.Update(v={v})");
+            ModLog.Every("PoolVolumeHooks.Update", LogSeconds, $"PoolVolumeHooks.Update(v={v})");
         }
 
         if (PendingDeposits.Count > 0)

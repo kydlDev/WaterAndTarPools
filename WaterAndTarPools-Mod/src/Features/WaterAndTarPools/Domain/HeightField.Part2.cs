@@ -35,7 +35,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Pass.FloodPass", Number22,
+            RuleLog.Every("Pass.FloodPass", LogSeconds,
                 $"Pass.FloodPass(d={d}, h={h}, w={w}, start={start}, o={o}, remaining={remaining}, step={step})");
         }
 
@@ -63,7 +63,7 @@ internal static partial class HeightField
         Conclude(st, ref p, ref remaining, thinSpill && p.Spill < 0 && st.Level - h[cur] < MinSpillDepth, maxDepth);
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Pass.FloodPass:done", Number22, $"Pass.FloodPass: returns {p} (remaining={remaining})");
+            RuleLog.Every("Pass.FloodPass:done", LogSeconds, $"Pass.FloodPass: returns {p} (remaining={remaining})");
         }
 
         return p;
@@ -80,7 +80,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Pass.RunFlood", Number22, $"Pass.RunFlood: steps={steps}, rem={st.Rem}, level={st.Level}");
+            RuleLog.Every("Pass.RunFlood", LogSeconds, $"Pass.RunFlood: steps={steps}, rem={st.Rem}, level={st.Level}");
         }
     }
 
@@ -105,7 +105,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Pass.Conclude", Number22, $"Pass.Conclude: thin={thin}, remaining={remaining}");
+            RuleLog.Every("Pass.Conclude", LogSeconds, $"Pass.Conclude: thin={thin}, remaining={remaining}");
         }
     }
 
@@ -113,11 +113,11 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.AddNeighbours", Number22, $"HeightField.AddNeighbours(c={c})");
+            RuleLog.Every("HeightField.AddNeighbours", LogSeconds, $"HeightField.AddNeighbours(c={c})");
         }
 
         int cx = c % st.Stride, cy = c / st.Stride;
-        for (int k = 0; k < Number4; k++)
+        for (int k = 0; k < StraightNeighbours; k++)
         {
             // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign visits
             // the same cells in another order
@@ -150,7 +150,7 @@ internal static partial class HeightField
         surface = fs;
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.LowestFrontier", Number22,
+            RuleLog.Every("HeightField.LowestFrontier", LogSeconds,
                 $"HeightField.LowestFrontier: returns {fk} (surface={fs}, frontier={st.Frontier.Count})");
         }
 
@@ -191,7 +191,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.FloodStepOnce", Number22,
+            RuleLog.Every("HeightField.FloodStepOnce", LogSeconds,
                 $"HeightField.FloodStepOnce: returns {go} (level={st.Level}, rem={st.Rem}, need={need}, cap={cap})");
         }
 
@@ -239,7 +239,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.TakeFrontierCell", Number22,
+            RuleLog.Every("HeightField.TakeFrontierCell", LogSeconds,
                 $"HeightField.TakeFrontierCell: returns {go} (cell={f}, surface={fs}, spill={p.Spill})");
         }
 
@@ -251,7 +251,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.SettleEnd", Number22,
+            RuleLog.Every("HeightField.SettleEnd", LogSeconds,
                 $"HeightField.SettleEnd(edge={st.Edge}, capped={st.Capped}, rem={st.Rem}, levelCap={levelCap})");
         }
 
@@ -299,7 +299,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.WriteDepths", Number22,
+            RuleLog.Every("HeightField.WriteDepths", LogSeconds,
                 $"HeightField.WriteDepths(region={st.Region.Count}, level={st.Level}, remaining={remaining})");
         }
 
@@ -361,7 +361,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("RaiseResult.RaiseCells", Number22,
+            RuleLog.Every("RaiseResult.RaiseCells", LogSeconds,
                 $"RaiseResult.RaiseCells: returns {r} (raised={r.Raised}, displaced cells={r.DisplacedCells})");
         }
 
@@ -375,7 +375,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.RaiseOne", Number22, $"HeightField.RaiseOne(i={i}, top={top}, n={n})");
+            RuleLog.Every("HeightField.RaiseOne", LogSeconds, $"HeightField.RaiseOne(i={i}, top={top}, n={n})");
         }
 
         if (i >= 0 && i < n && top > h[i] + WallMinRise)
@@ -404,7 +404,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.BaseHeight", Number22, $"HeightField.BaseHeight: returns {baseH} (i={i})");
+            RuleLog.Every("HeightField.BaseHeight", LogSeconds, $"HeightField.BaseHeight: returns {baseH} (i={i})");
         }
 
         return baseH;
@@ -433,7 +433,7 @@ internal static partial class HeightField
             InFrontier = inFrontier;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("FloodState.FloodState", Number22, $"FloodState.FloodState(w={w}, buried={buried})");
+                RuleLog.Every("FloodState.FloodState", LogSeconds, $"FloodState.FloodState(w={w}, buried={buried})");
             }
         }
     }
@@ -453,7 +453,7 @@ internal static partial class HeightField
             Push = push;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("RaiseTarget.RaiseTarget", Number22, $"RaiseTarget.RaiseTarget(walls={walls.Count})");
+                RuleLog.Every("RaiseTarget.RaiseTarget", LogSeconds, $"RaiseTarget.RaiseTarget(walls={walls.Count})");
             }
         }
     }

@@ -20,13 +20,17 @@ namespace WaterAndTarPools.Debug;
 /// </summary>
 internal static class PoolShapes
 {
-    private const int Number22 = 2;
-    private const int Number5 = 5;
-    private const int Number4 = 4;
+    private const int LedgeHalfWidth = 2;
+    private const int LedgeNear = 2;
+    private const int GapAt = 2;
+    private const int BlockFar = 5;
+    private const int IslandNear = 4;
 
-    private const double Number2 = 2d;
-    private const int Number6 = 6;
-    private const int Number3 = 3;
+    private const double LogSeconds = 2d;
+    private const int IslandFar = 6;
+    private const int LedgeFar = 6;
+    private const int BlockNear = 3;
+    private const int GapEvery = 3;
 
     internal static readonly string[] All = { "closed", "gap", "mixed", "pillars", "island", "inside" };
 
@@ -44,7 +48,7 @@ internal static class PoolShapes
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapes.Height", Number2, $"PoolShapes.Height(t={t}, dx={dx}, dy={dy})");
+            ModLog.Every("PoolShapes.Height", LogSeconds, $"PoolShapes.Height(t={t}, dx={dx}, dy={dy})");
         }
 
         float outside = t.Floor - 0.5f;
@@ -54,7 +58,7 @@ internal static class PoolShapes
         float height = special ?? (inTank ? t.Floor : RingOrOutside(inRing, t.Top, outside));
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapes.Height:done", Number2,
+            ModLog.Every("PoolShapes.Height:done", LogSeconds,
                 $"PoolShapes.Height: returns {height} (shape={t.Shape}, special={special}, inTank={inTank})");
         }
 
@@ -90,7 +94,7 @@ internal static class PoolShapes
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapes.ShapeHeight", Number2,
+            ModLog.Every("PoolShapes.ShapeHeight", LogSeconds,
                 $"PoolShapes.ShapeHeight: returns {height} (shape={t.Shape}, dx={dx}, dy={dy}, ax={ax})");
         }
 
@@ -103,7 +107,7 @@ internal static class PoolShapes
         float? gap = inRing && dx > t.R && ay <= 1 ? t.Floor + gapFraction * (t.Top - t.Floor) : null;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapes.GapHeight", Number2, $"PoolShapes.GapHeight: returns {gap} (dx={dx}, ay={ay})");
+            ModLog.Every("PoolShapes.GapHeight", LogSeconds, $"PoolShapes.GapHeight: returns {gap} (dx={dx}, ay={ay})");
         }
 
         return gap;
@@ -112,10 +116,10 @@ internal static class PoolShapes
     private static float IslandHeight(PoolTankTests.Tank t, int dx, int ay)
     {
         const float perCell = 0.02f; // 2 cm per cell down
-        float island = dx >= Number4 && dx <= Number6 && ay <= 1 ? t.Top : t.Floor - perCell * dx;
+        float island = dx >= IslandNear && dx <= IslandFar && ay <= 1 ? t.Top : t.Floor - perCell * dx;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapes.IslandHeight", Number2,
+            ModLog.Every("PoolShapes.IslandHeight", LogSeconds,
                 $"PoolShapes.IslandHeight: returns {island} (dx={dx}, ay={ay})");
         }
 
@@ -136,7 +140,7 @@ internal static class PoolShapes
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapes.MixedRingHeight", Number2,
+            ModLog.Every("PoolShapes.MixedRingHeight", LogSeconds,
                 $"PoolShapes.MixedRingHeight: returns {height} (dx={dx}, dy={dy}, sx={sx}, sy={sy})");
         }
 
@@ -147,10 +151,10 @@ internal static class PoolShapes
     private static float PillarHeight(PoolTankTests.Tank t, int dx, int dy)
     {
         int along = Mathf.Abs(dx) >= Mathf.Abs(dy) ? dy + 1000 : dx + 1000; // position along the side
-        float height = along % Number3 == Number22 ? t.Floor : t.Top;
+        float height = along % GapEvery == GapAt ? t.Floor : t.Top;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapes.PillarHeight", Number2,
+            ModLog.Every("PoolShapes.PillarHeight", LogSeconds,
                 $"PoolShapes.PillarHeight: returns {height} (dx={dx}, dy={dy}, along={along})");
         }
 
@@ -161,11 +165,11 @@ internal static class PoolShapes
     private static float? InsideHeight(PoolTankTests.Tank t, int dx, int ay, bool inTank)
     {
         float? height = null;
-        if (inTank && dx >= Number3 && dx <= Number5 && ay <= 1)
+        if (inTank && dx >= BlockNear && dx <= BlockFar && ay <= 1)
         {
             height = t.Top;
         }
-        else if (inTank && dx >= -Number6 && dx <= -Number22 && ay <= Number22)
+        else if (inTank && dx >= -LedgeFar && dx <= -LedgeNear && ay <= LedgeHalfWidth)
         {
             const float stepUp = 0.2f;
             height = t.Floor + stepUp;
@@ -177,7 +181,7 @@ internal static class PoolShapes
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapes.InsideHeight", Number2,
+            ModLog.Every("PoolShapes.InsideHeight", LogSeconds,
                 $"PoolShapes.InsideHeight: returns {height} (dx={dx}, ay={ay}, inTank={inTank})");
         }
 
@@ -292,7 +296,7 @@ internal static class PoolShapes
         bool obstacle = false;
         if (t.Shape == "island")
         {
-            obstacle = dx >= Number4 && dx <= Number6 && ay <= 1;
+            obstacle = dx >= IslandNear && dx <= IslandFar && ay <= 1;
         }
         else if (t.Shape == "inside")
         {

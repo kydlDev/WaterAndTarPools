@@ -17,7 +17,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.Draw:169", Number2,
+                ModLog.Every("BoardMat.Draw:169", LogSeconds,
                     $"BoardMat.Draw: returns (line 455) - inputs (name={name}, style={style})");
             }
 
@@ -35,7 +35,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSign.Preview", Number2, $"PoolSign.Preview(name={name}, style={style})");
+            ModLog.Every("PoolSign.Preview", LogSeconds, $"PoolSign.Preview(name={name}, style={style})");
         }
 
         _previewName = name;
@@ -49,7 +49,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.EndPreview:180", Number2,
+                ModLog.Every("BoardMat.EndPreview:180", LogSeconds,
                     $"BoardMat.EndPreview: returns (line 483) - when _previewStyle == null: " +
                     $"_previewStyle={_previewStyle}");
             }
@@ -94,14 +94,14 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("BoardMat.Clean", Number2, $"BoardMat.Clean(name={name})");
+            ModLog.Every("BoardMat.Clean", LogSeconds, $"BoardMat.Clean(name={name})");
         }
 
         if (string.IsNullOrEmpty(name))
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.Clean:207", Number2,
+                ModLog.Every("BoardMat.Clean:207", LogSeconds,
                     $"BoardMat.Clean: returns \"\" (line 535) - inputs (name={name})");
             }
 
@@ -127,7 +127,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
             string concat = string.Concat(letters);
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.Clean:560", Number2, $"BoardMat.Clean: returns {concat} (line 560)");
+                ModLog.Every("BoardMat.Clean:560", LogSeconds, $"BoardMat.Clean: returns {concat} (line 560)");
             }
 
             return concat;
@@ -182,13 +182,13 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSign.Pool", Number2, $"PoolSign.Pool(): tick={Environment.TickCount}");
+            ModLog.Every("PoolSign.Pool", LogSeconds, $"PoolSign.Pool(): tick={Environment.TickCount}");
         }
 
         LookForPool();
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSign.Pool:615", Number2, $"PoolSign.Pool: returns {_pool} (line 615)");
+            ModLog.Every("PoolSign.Pool:615", LogSeconds, $"PoolSign.Pool: returns {_pool} (line 615)");
         }
 
         return _pool;
@@ -199,7 +199,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
         string note = dist > 0f ? ", " + dist.ToString("0.0") + " m away" : ", under the sign";
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSign.DistanceNote", Number2, $"PoolSign.DistanceNote: returns {note} (dist={dist})");
+            ModLog.Every("PoolSign.DistanceNote", LogSeconds, $"PoolSign.DistanceNote: returns {note} (dist={dist})");
         }
 
         return note;
@@ -209,7 +209,7 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("BoardMat.PoolLabel", Number2, $"PoolSign.PoolLabel: pool known={_pool != null}");
+            ModLog.Every("BoardMat.PoolLabel", LogSeconds, $"PoolSign.PoolLabel: pool known={_pool != null}");
         }
 
         LiquidVolume v = _pool;
@@ -220,7 +220,8 @@ public partial class PoolSign : MonoBehaviour, Hoverable, Interactable
                   DistanceNote(_poolDist);
             if (RuleLog.IsOn())
             {
-                ModLog.Every("BoardMat.PoolLabel:633", Number2, $"BoardMat.PoolLabel: returns {poolLabel} (line 633)");
+                ModLog.Every("BoardMat.PoolLabel:633", LogSeconds, $"BoardMat.PoolLabel: returns {poolLabel} (line " +
+                    $"633)");
             }
 
             return poolLabel;

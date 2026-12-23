@@ -20,7 +20,7 @@ internal static partial class PoolTankTests
     {
         LiquidVolume v = c.V;
         float t0 = Time.time;
-        while (!PoolDebug.Ready(v) && Time.time < t0 + Number15 && !Cancel)
+        while (!PoolDebug.Ready(v) && Time.time < t0 + ReadyTimeout && !Cancel)
         {
             yield return null;
         }
@@ -29,11 +29,11 @@ internal static partial class PoolTankTests
         {
             t0 = Time.time;
             Snap st = null;
-            while (Time.time < t0 + Number6 && !Cancel)
+            while (Time.time < t0 + SettleTimeout && !Cancel)
             {
                 yield return new WaitForSeconds(0.5f);
                 st = Take(v, c.T);
-                if (HeightsWithin(st, c.T, new KeyValuePair<float, float>(Number0p01, Number0p012)))
+                if (HeightsWithin(st, c.T, new KeyValuePair<float, float>(HeightTolerance, HeightTolerance)))
                 {
                     break;
                 }
@@ -90,18 +90,18 @@ internal static partial class PoolTankTests
         Vector3 land;
         if (!Crosshair(out land))
         {
-            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * Number12;
+            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * BuildDistance;
         }
 
-        radius = Mathf.Clamp(radius, Number3, Number30);
+        radius = Mathf.Clamp(radius, MinTankRadius, MaxTankRadius);
         var tank = new Tank { R = radius, Floor = -1f };
-        tank.Top = tank.Floor + Mathf.Clamp(wallH, 1f, Number10);
+        tank.Top = tank.Floor + Mathf.Clamp(wallH, 1f, MaxWallHeight);
         var c = new TankCtx { T = tank, Land = land, Radius = radius, V = TarPoolDebug.SpawnForTest(land) };
         if (c.V != null)
         {
             LiquidVolume v = c.V;
             Synth[v] = tank;
-            Out("=== TANK " + label + ": R " + radius + " cells (" + F2((Number2 * radius + 1) * v.m_scale) +
+            Out("=== TANK " + label + ": R " + radius + " cells (" + F2((RadiusSides * radius + 1) * v.m_scale) +
                 " m square), walls " + F2(tank.Top - tank.Floor) + " m high, " + strokes + " strokes of " +
                 F2(DrainTarPit.ModSettings.VolumePerStroke.Value) +
                 " m3, mode " + (inject ? "inject (even spread, no FloodPass)" : "flood (the real FloodPass)") +
@@ -151,7 +151,7 @@ internal static partial class PoolTankTests
             F(tank.Floor) + "), wall " + F(valid ? st.RingH : float.NaN) + " (want " + F(tank.Top) +
             "); snapshot " + SnapshotText(st) + "; observer=" + TarPoolDiagnostics.DescribeVolume(c.V));
         string failure = null;
-        if (!HeightsWithin(st, tank, new KeyValuePair<float, float>(Number0p01, Number0p01)))
+        if (!HeightsWithin(st, tank, new KeyValuePair<float, float>(HeightTolerance, HeightTolerance)))
         {
             failure = label + ": FAILED - synthetic tank grid/heights were not valid and applied; " +
                       TarPoolDiagnostics.DescribeVolume(c.V);
@@ -221,10 +221,10 @@ internal static partial class PoolTankTests
         float areaIn = (2 * c.Radius + 1) * (2 * c.Radius + 1) * v.m_scale * v.m_scale;
         float kept = endPour.Total / Mathf.Max(0.01f, r.Poured), levelRise = endPour.Level - floorY;
         string text = label + ": poured " + F2(r.Poured) + " m3 -> after the last stroke " + F2(endPour.Total) +
-                      " in the pool (" + F2(kept * Number100) + " %), final " + F2(fin.Total) + " (" +
-                      F2(fin.Total / Mathf.Max(Number0p01, r.Poured) * Number1002) + " %); level " +
+                      " in the pool (" + F2(kept * Percent) + " %), final " + F2(fin.Total) + " (" +
+                      F2(fin.Total / Mathf.Max(HeightTolerance, r.Poured) * Percent) + " %); level " +
                       "rise " + F2(levelRise) + " m (expected " + F2(r.Poured / areaIn) + ", " +
-                      F2(levelRise / Mathf.Max(Epsilon0p001, r.Poured / areaIn) * Number1002) +
+                      F2(levelRise / Mathf.Max(Epsilon0p001, r.Poured / areaIn) * Percent) +
                       " %), final level rise " + F2(fin.Level - floorY) + ", max level rise " +
                       F2(r.MaxLevel - floorY) + "; ";
         if (RuleLog.IsOn())
@@ -298,7 +298,7 @@ internal static partial class PoolTankTests
 
     private static void RestoreSettings(SavedSettings saved)
     {
-        ModSettings.PoolShedFilm.Value = saved.Shed > Number0p5;
+        ModSettings.PoolShedFilm.Value = saved.Shed > SwitchOnAbove;
         DrainTarPit.ModSettings.PitFlowBoost.Value = saved.Boost;
         ModSettings.WaterFlow.Value = saved.Flow;
         ModSettings.PoolOverflow.Value = saved.Overflow;

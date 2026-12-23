@@ -16,7 +16,7 @@ internal static class WtpText
         {
             "wtp_piece_sign_desc",
             "A sign post for a pool. Build it on a pool (or within 5 m of one): a pool the pump made or a tar pit. " +
-            "Give the pool a name (E). Named pools are listed in the Pools tab of the KY hub (F6)."
+            "Give the pool a name (E). Named pools are listed in the Named pools tab of the KY hub (F6)."
         },
         { "wtp_sign_edit", "Edit sign" },
         { "wtp_sign_need_pool", "A pool sign has to stand on a pool or within {0} m of one (pump pool or tar pit)" },
@@ -65,7 +65,7 @@ internal static class WtpText
             "wtp_ui_pools_note",
             "Pools with a named pool sign, anywhere in the world. Your style choice is only on your screen."
         },
-        { "wtp_ui_pools_title", "Pools" },
+        { "wtp_ui_pools_title", "Named pools" },
         { "wtp_ui_pref", "Preferred style" },
         { "wtp_ui_pref_failed", "Saving the preferred style failed (see the log)." },
         { "wtp_ui_pref_none", "No preferred style saved yet." },

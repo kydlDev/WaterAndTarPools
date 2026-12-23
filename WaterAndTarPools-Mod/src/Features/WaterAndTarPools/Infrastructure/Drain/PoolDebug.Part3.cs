@@ -17,7 +17,7 @@ internal static partial class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.Lock", Number2, $"PoolDebug.Lock(v={v})");
+            ModLog.Every("PoolDebug.Lock", LogSeconds, $"PoolDebug.Lock(v={v})");
         }
 
         return Hold(v);
@@ -27,7 +27,7 @@ internal static partial class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.DepthList", Number2, $"PoolDebug.DepthList(v={v})");
+            ModLog.Every("PoolDebug.DepthList", LogSeconds, $"PoolDebug.DepthList(v={v})");
         }
 
         return Depths(v);
@@ -37,7 +37,7 @@ internal static partial class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.HeightList", Number2, $"PoolDebug.HeightList(v={v})");
+            ModLog.Every("PoolDebug.HeightList", LogSeconds, $"PoolDebug.HeightList(v={v})");
         }
 
         return Heights(v);
@@ -47,7 +47,7 @@ internal static partial class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.Ready", Number2, $"PoolDebug.Ready(v={v})");
+            ModLog.Every("PoolDebug.Ready", LogSeconds, $"PoolDebug.Ready(v={v})");
         }
 
         return HeightsReady(v);
@@ -57,7 +57,7 @@ internal static partial class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.MarkChanged", Number2, $"PoolDebug.MarkChanged(v={v})");
+            ModLog.Every("PoolDebug.MarkChanged", LogSeconds, $"PoolDebug.MarkChanged(v={v})");
         }
 
         FDirty.SetValue(v, true);

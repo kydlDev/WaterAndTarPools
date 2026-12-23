@@ -19,7 +19,7 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static class TarPitLedger
 {
-    private const double Number22 = 2d;
+    private const double LogSeconds = 2d;
 
     internal const float
         Tolerance = 0.001f; // m3: per-stroke accounting must balance to this (float rounding of ~10^4 cells)
@@ -33,7 +33,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Book.Of", Number22, $"Book.Of(v={v})");
+            ModLog.Every("Book.Of", LogSeconds, $"Book.Of(v={v})");
         }
 
         Book b;
@@ -46,7 +46,7 @@ internal static class TarPitLedger
             Book ofResult = b;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Book.Of:45", Number22, $"Book.Of: returns {ofResult} (line 45)");
+                ModLog.Every("Book.Of:45", LogSeconds, $"Book.Of: returns {ofResult} (line 45)");
             }
 
             return ofResult;
@@ -57,7 +57,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Book.Active", Number22, $"Book.Active(v={v})");
+            ModLog.Every("Book.Active", LogSeconds, $"Book.Active(v={v})");
         }
 
         Book b;
@@ -65,7 +65,7 @@ internal static class TarPitLedger
             bool activeResult = v != null && Books.TryGetValue(v, out b) && Time.time - b.LastDeposit < ActiveSeconds;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Book.Active:64", Number22, $"Book.Active: returns {activeResult} (line 64)");
+                ModLog.Every("Book.Active:64", LogSeconds, $"Book.Active: returns {activeResult} (line 64)");
             }
 
             return activeResult;
@@ -76,7 +76,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitLedger.F", Number22, $"TarPitLedger.F(x={x})");
+            ModLog.Every("TarPitLedger.F", LogSeconds, $"TarPitLedger.F(x={x})");
         }
 
         return x.ToString("0.000", CultureInfo.InvariantCulture);
@@ -86,7 +86,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitLedger.Id", Number22, $"TarPitLedger.Id(v={v})");
+            ModLog.Every("TarPitLedger.Id", LogSeconds, $"TarPitLedger.Id(v={v})");
         }
 
         return "poolId=" + v.GetInstanceID() + " @ " + v.transform.position.ToString("0.0");
@@ -113,7 +113,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Book.Checkpoint", Number22,
+            ModLog.Every("Book.Checkpoint", LogSeconds,
                 $"Book.Checkpoint(v={v}, stage={stage}, before={before}, after={after}, note={note})");
         }
 
@@ -133,7 +133,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("StrokeAmounts.Stroke", Number22, $"StrokeAmounts.Stroke(v={v}, s={s}, r={r})");
+            ModLog.Every("StrokeAmounts.Stroke", LogSeconds, $"StrokeAmounts.Stroke(v={v}, s={s}, r={r})");
         }
 
         int hop = s.Hop;
@@ -207,7 +207,7 @@ internal static class TarPitLedger
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("StrokeAmounts.Tick", Number22, $"StrokeAmounts.Tick(v={v})");
+            ModLog.Every("StrokeAmounts.Tick", LogSeconds, $"StrokeAmounts.Tick(v={v})");
         }
 
         Book b;
@@ -216,7 +216,7 @@ internal static class TarPitLedger
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("StrokeAmounts.Tick:210", Number22,
+                ModLog.Every("StrokeAmounts.Tick:210", LogSeconds,
                     $"StrokeAmounts.Tick: returns (line 210) - inputs (v={v})");
             }
 
@@ -370,13 +370,12 @@ internal static class TarPitLedger
     /// </summary>
     internal readonly record struct StrokeAmounts
     {
-        private const double Number2 = 2d;
 
         internal StrokeAmounts(int hop, float poured, float cell2, float nextPool, float edgeDiscarded, float measured)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("StrokeAmounts.StrokeAmounts", Number2,
+                ModLog.Every("StrokeAmounts.StrokeAmounts", LogSeconds,
                     $"StrokeAmounts.StrokeAmounts(hop={hop}, poured={poured}, cell2={cell2}, nextPool={nextPool}, " +
                     $"edgeDiscarded={edgeDiscarded}, measured={measured})");
             }

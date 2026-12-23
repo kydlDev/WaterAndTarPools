@@ -33,7 +33,7 @@ public sealed class Plugin : BaseUnityPlugin, IDisposable
     internal const string ModVersion = "2.0.3";
     internal const string BundleName = "waterandtarpools";
 
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
 
     private Harmony _harmony;
     private ModInstaller _installer;
@@ -57,7 +57,7 @@ public sealed class Plugin : BaseUnityPlugin, IDisposable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Plugin.Update", Number2, $"Plugin.Update: pools on={ModSettings.PoolsOn}");
+            ModLog.Every("Plugin.Update", LogSeconds, $"Plugin.Update: pools on={ModSettings.PoolsOn}");
         }
 
         PluginBoot.DrainDeferred();
@@ -68,7 +68,7 @@ public sealed class Plugin : BaseUnityPlugin, IDisposable
             PoolSignMenu.Shut("mod switched off");
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Plugin.Update:returns", Number2,
+                ModLog.Every("Plugin.Update:returns", LogSeconds,
                     $"Plugin.Update: returns - pools are off (PoolsOn={ModSettings.PoolsOn})");
             }
 
@@ -135,7 +135,7 @@ public sealed class Plugin : BaseUnityPlugin, IDisposable
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Plugin.RunCoroutine", Number2, $"Plugin.RunCoroutine(routine={routine})");
+            ModLog.Every("Plugin.RunCoroutine", LogSeconds, $"Plugin.RunCoroutine(routine={routine})");
         }
 
         StartCoroutine(routine);

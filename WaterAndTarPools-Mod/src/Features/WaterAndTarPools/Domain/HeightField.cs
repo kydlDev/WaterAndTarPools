@@ -16,13 +16,12 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static partial class HeightField
 {
-    private const int Number42 = 4;
+    private const int StraightNeighbours = 4;
 
-    private const double Number22 = 2d;
-    private const int Number4 = 4;
+    private const double LogSeconds = 2d;
     private const float Epsilon7 = 1e-7f;
     private const float Epsilon6 = 1e-6f;
-    private const int Number8 = 8;
+    private const int FirstPasses = 8;
     private const float Epsilon0p0005 = 0.0005f;
     private const float Epsilon0p0001 = 1e-4f;
 
@@ -45,7 +44,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.IsBorder", Number22, $"HeightField.IsBorder(x={x}, y={y}, w={w})");
+            RuleLog.Every("HeightField.IsBorder", LogSeconds, $"HeightField.IsBorder(x={x}, y={y}, w={w})");
         }
 
         return x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1;
@@ -80,7 +79,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Basin.PopToBorder", Number22,
+            RuleLog.Every("Basin.PopToBorder", LogSeconds,
                 $"Basin.PopToBorder: returns {popped.Count} cell(s), rim={b.Rim}");
         }
 
@@ -92,7 +91,7 @@ internal static partial class HeightField
     {
         int w = g.W, stride = w + 1, cx = at.Key % stride, cy = at.Key / stride;
         int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
-        for (int j = 0; j < Number4; j++)
+        for (int j = 0; j < StraightNeighbours; j++)
         {
             // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign visits
             // the same cells in another order
@@ -119,7 +118,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Basin.RelaxNeighbours", Number22,
+            RuleLog.Every("Basin.RelaxNeighbours", LogSeconds,
                 $"Basin.RelaxNeighbours(cell={at.Key}, key={at.Value}, w={w})");
         }
     }
@@ -128,7 +127,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Basin.FindBasin", Number22,
+            RuleLog.Every("Basin.FindBasin", LogSeconds,
                 $"Basin.FindBasin(d={d}, h={h}, w={w}, low={low}, buried={buried})");
         }
 
@@ -159,7 +158,7 @@ internal static partial class HeightField
             Basin findBasin = b;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("Basin.FindBasin:122", Number22, $"Basin.FindBasin: returns {findBasin} (line 122)");
+                RuleLog.Every("Basin.FindBasin:122", LogSeconds, $"Basin.FindBasin: returns {findBasin} (line 122)");
             }
 
             return findBasin;
@@ -172,7 +171,7 @@ internal static partial class HeightField
         int w = g.W, stride = w + 1, cx = cur % stride, cy = cur / stride, next = cur;
         int[] ox = { 1, -1, 0, 0 }, oy = { 0, 0, 1, -1 };
         float best = h[cur] + d[cur];
-        for (int k = 0; k < Number4; k++)
+        for (int k = 0; k < StraightNeighbours; k++)
         {
             // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign visits
             // the same cells in another order
@@ -194,7 +193,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Basin.LowerNeighbour", Number22,
+            RuleLog.Every("Basin.LowerNeighbour", LogSeconds,
                 $"Basin.LowerNeighbour: returns {next} (from {cur}, best={best})");
         }
 
@@ -207,12 +206,12 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Basin.Descend", Number22,
+            RuleLog.Every("Basin.Descend", LogSeconds,
                 $"Basin.Descend(d={d}, h={h}, w={w}, start={start}, buried={buried})");
         }
 
         int stride = w + 1, cur = start;
-        for (int step = 0; step < Number4 * stride; step++)
+        for (int step = 0; step < StraightNeighbours * stride; step++)
         {
             int next = LowerNeighbour(d, h, new GridSpec(w, buried), cur);
             if (next == cur)
@@ -227,7 +226,7 @@ internal static partial class HeightField
             int descend = cur;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("Basin.Descend:180", Number22, $"Basin.Descend: returns {descend} (line 180)");
+                RuleLog.Every("Basin.Descend:180", LogSeconds, $"Basin.Descend: returns {descend} (line 180)");
             }
 
             return descend;
@@ -245,7 +244,7 @@ internal static partial class HeightField
             Buried = buried;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("GridSpec.GridSpec", Number22, $"GridSpec.GridSpec(w={w}, buried={buried})");
+                RuleLog.Every("GridSpec.GridSpec", LogSeconds, $"GridSpec.GridSpec(w={w}, buried={buried})");
             }
         }
     }
@@ -263,7 +262,7 @@ internal static partial class HeightField
             Heap = heap;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("BasinSearch.BasinSearch", Number22, $"BasinSearch.BasinSearch(cells={key.Length})");
+                RuleLog.Every("BasinSearch.BasinSearch", LogSeconds, $"BasinSearch.BasinSearch(cells={key.Length})");
             }
         }
     }
@@ -334,13 +333,12 @@ internal static partial class HeightField
     /// </summary>
     internal readonly record struct FloodStep
     {
-        private const double Number2 = 2d;
 
         internal FloodStep(bool isSpill, bool dropThin, float levelCap)
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("FloodStep.FloodStep", Number2,
+                RuleLog.Every("FloodStep.FloodStep", LogSeconds,
                     $"FloodStep.FloodStep(isSpill={isSpill}, dropThin={dropThin}, levelCap={levelCap})");
             }
 

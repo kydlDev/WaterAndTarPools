@@ -35,7 +35,8 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.PushAway", Number22, $"HeightField.PushAway: cell {i} stay={stay}, move={move}");
+            RuleLog.Every("HeightField.PushAway", LogSeconds, $"HeightField.PushAway: cell {i} stay={stay}, " +
+                $"move={move}");
         }
     }
 
@@ -45,7 +46,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.DisplaceOne", Number22, $"HeightField.DisplaceOne(i={i}, amt={amt}, w={w})");
+            RuleLog.Every("HeightField.DisplaceOne", LogSeconds, $"HeightField.DisplaceOne(i={i}, amt={amt}, w={w})");
         }
 
         RaiseResult r = t.R;
@@ -74,7 +75,7 @@ internal static partial class HeightField
     private static int OpenNeighbours(bool[] isWall, int w, int i)
     {
         int stride = w + 1, cx = i % stride, cy = i / stride, free = 0;
-        for (int k = 0; k < Number4; k++)
+        for (int k = 0; k < StraightNeighbours; k++)
         {
             int x = cx + FloodOx[k], y = cy + FloodOy[k];
             if (InGrid(x, y, w) && !isWall[y * stride + x])
@@ -85,7 +86,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.OpenNeighbours", Number22,
+            RuleLog.Every("HeightField.OpenNeighbours", LogSeconds,
                 $"HeightField.OpenNeighbours: returns {free} (i={i})");
         }
 
@@ -96,7 +97,7 @@ internal static partial class HeightField
     private static void ShareToNeighbours(IList<float> d, bool[] isWall, int w, KeyValuePair<int, float> at)
     {
         int stride = w + 1, cx = at.Key % stride, cy = at.Key / stride;
-        for (int k = 0; k < Number4; k++)
+        for (int k = 0; k < StraightNeighbours; k++)
         {
             int x = cx + FloodOx[k], y = cy + FloodOy[k];
             if (InGrid(x, y, w) && !isWall[y * stride + x])
@@ -107,7 +108,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.ShareToNeighbours", Number22,
+            RuleLog.Every("HeightField.ShareToNeighbours", LogSeconds,
                 $"HeightField.ShareToNeighbours: cell {at.Key} share={at.Value}");
         }
     }
@@ -131,7 +132,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.PlaceFar", Number22, $"HeightField.PlaceFar: cell {i} amt={amt}, to={to}");
+            RuleLog.Every("HeightField.PlaceFar", LogSeconds, $"HeightField.PlaceFar: cell {i} amt={amt}, to={to}");
         }
     }
 
@@ -139,7 +140,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.F", Number22, $"HeightField.F(v={v})");
+            RuleLog.Every("HeightField.F", LogSeconds, $"HeightField.F(v={v})");
         }
 
         return v.ToString("0.000", CultureInfo.InvariantCulture);

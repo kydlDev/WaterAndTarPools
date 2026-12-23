@@ -66,7 +66,7 @@ public sealed partial class SignMenuView
         {
             Style.Letters[sel[k]] =
                 "#" + ColorUtility.ToHtmlStringRGB(
-                    Color.HSVToRGB(sel.Count == 1 ? 0f : k / (float)sel.Count, Number0p85, 1f));
+                    Color.HSVToRGB(sel.Count == 1 ? 0f : k / (float)sel.Count, RainbowSaturation, 1f));
         }
 
         RebuildLetters();

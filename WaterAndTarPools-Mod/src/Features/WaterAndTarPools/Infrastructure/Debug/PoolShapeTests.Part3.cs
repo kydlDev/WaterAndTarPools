@@ -193,7 +193,7 @@ internal static partial class PoolShapeTests
         }
 
         why.AddRange(n.Basin ? BasinWhy(n) : OpenWhy(n));
-        if (n.OnObstacle > Number0p01)
+        if (n.OnObstacle > HeightTolerance)
         {
             why.Add(F2(n.OnObstacle) + " m3 stands on the obstacle (it should flow around it)");
         }
@@ -211,17 +211,17 @@ internal static partial class PoolShapeTests
     {
         var why = new List<string>();
         bool overflowing = full && n.Rim;
-        if (overflowing && n.B.RimRemoved < Number0p8 * over)
+        if (overflowing && n.B.RimRemoved < RimShare * over)
         {
             why.Add("rim switch on: only " + F2(n.B.RimRemoved) + " m3 removed at the rim, want about " + F2(over));
         }
 
-        if (overflowing && n.B.Thin > Number0p1 * over)
+        if (overflowing && n.B.Thin > ThinShare * over)
         {
             why.Add("rim switch on: " + F2(n.B.Thin) + " m3 still ran over the rim");
         }
 
-        if (!n.Rim && n.B.RimRemoved > Number0p01)
+        if (!n.Rim && n.B.RimRemoved > HeightTolerance)
         {
             why.Add("rim switch off: " + F2(n.B.RimRemoved) + " m3 removed at the rim");
         }
@@ -241,12 +241,12 @@ internal static partial class PoolShapeTests
         const float tolerance = 0.05f;
         float want = Mathf.Min(n.P, n.Cap), over = Mathf.Max(0f, n.P - n.Cap);
         bool full = n.P > n.Cap;
-        if (Mathf.Abs(n.InTank - want) > Mathf.Max(Number0p5, tolerance * n.Cap))
+        if (Mathf.Abs(n.InTank - want) > Mathf.Max(MinVolumeTolerance, tolerance * n.Cap))
         {
             why.Add("in tank " + F2(n.InTank) + " m3, want " + F2(want));
         }
 
-        if (full && Mathf.Abs(n.Level - n.RimLevel) > Number0p05)
+        if (full && Mathf.Abs(n.Level - n.RimLevel) > LevelTolerance)
         {
             why.Add("level " + F2(n.Level) + ", want the rim " + F2(n.RimLevel));
         }
@@ -265,12 +265,12 @@ internal static partial class PoolShapeTests
     private static List<string> OpenWhy(ShapeNumbers n)
     {
         var why = new List<string>();
-        if (n.InTank > Number0p15 * n.P)
+        if (n.InTank > StrayShare * n.P)
         {
             why.Add("no basin, yet " + F2(n.InTank) + " m3 stayed around the landing point");
         }
 
-        if (n.B.RimRemoved > Number0p01)
+        if (n.B.RimRemoved > HeightTolerance)
         {
             why.Add("not enclosed, yet " + F2(n.B.RimRemoved) + " m3 removed at a 'rim'");
         }

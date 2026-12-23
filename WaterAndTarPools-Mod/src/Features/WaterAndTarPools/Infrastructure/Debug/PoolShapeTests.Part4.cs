@@ -25,7 +25,7 @@ internal static partial class PoolShapeTests
             ok = h != null && h.Count >= n;
             for (int i = 0; ok && i < n; i++)
             {
-                ok = !(Mathf.Abs(h[i] - PoolShapes.Height(tank, i % stride - c, i / stride - c)) > Number0p01);
+                ok = !(Mathf.Abs(h[i] - PoolShapes.Height(tank, i % stride - c, i / stride - c)) > HeightTolerance);
             }
         }
 
@@ -58,7 +58,7 @@ internal static partial class PoolShapeTests
         Out(EnvLine(v.transform.position));
         Out(ConfigLine());
         TarPitLedger.Of(v).LastDeposit = Time.time; // book the wall passes of this pool
-        for (int k = 0; k < Number42; k++)
+        for (int k = 0; k < StraightNeighbours; k++)
         {
             Inject(v, tank, DrainTarPit.ModSettings.VolumePerStroke.Value);
         }
@@ -206,12 +206,12 @@ internal static partial class PoolShapeTests
             why.Add("no open cell anywhere, yet nothing was reported as staying");
         }
 
-        if (kind == "submerged" && onBlock <= Number0p01)
+        if (kind == "submerged" && onBlock <= HeightTolerance)
         {
             why.Add("the water above the submerged piece was pushed away");
         }
 
-        if ((kind == "open" || kind == "thick") && w.FirstPushed <= Number0p01)
+        if ((kind == "open" || kind == "thick") && w.FirstPushed <= HeightTolerance)
         {
             why.Add("the piece displaced nothing");
         }
@@ -230,7 +230,7 @@ internal static partial class PoolShapeTests
     {
         string kind = w.Kind;
         var why = new List<string>();
-        if (Mathf.Abs(a.Key) > Number0p02)
+        if (Mathf.Abs(a.Key) > DepthTolerance)
         {
             why.Add("the wall pass changed the total by " + F(a.Key) + " m3");
         }
@@ -238,17 +238,17 @@ internal static partial class PoolShapeTests
         // full: the whole grid is a piece and a 4 cm film lies on it - no basin anywhere. The game's own simulation of
         // that film drifts after the pass (T-17R: -0.21 m3 in 6 s, the only DRIFT in a log with a 60 s real-pool hold
         // and 20 enclosed runs), so only the wall pass is judged (user, D-026).
-        if (kind != "full" && Mathf.Abs(a.Value - w.Before) > Number0p02)
+        if (kind != "full" && Mathf.Abs(a.Value - w.Before) > DepthTolerance)
         {
             why.Add("total changed " + F(a.Value - w.Before) + " m3");
         }
 
-        if (m.Key > Number0p02)
+        if (m.Key > DepthTolerance)
         {
             why.Add(F2(m.Key) + " m3 moved again after the first pass (should settle)");
         }
 
-        if (b.WallRepeat > Number0p02)
+        if (b.WallRepeat > DepthTolerance)
         {
             why.Add(F2(b.WallRepeat) + " m3 moved again from the same cells");
         }

@@ -17,7 +17,7 @@ internal static partial class PoolFish
     [HarmonyPatch(typeof(Fish), "RandomizeWaypoint")]
     internal static class Patch_RandomizeWaypoint
     {
-        private const double Number25 = 2d;
+        private const double LogSeconds = 2d;
 
         internal static bool Prefix(Fish __instance, float timeNow, ref bool __result)
         {
@@ -29,7 +29,7 @@ internal static partial class PoolFish
                 {
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("Patch_RandomizeWaypoint.Prefix:25", Number25,
+                        ModLog.Every("Patch_RandomizeWaypoint.Prefix:25", LogSeconds,
                             $"Patch_RandomizeWaypoint.Prefix: returns true (line 25) - inputs " +
                             $"(__instance={__instance}, timeNow={timeNow}, __result={__result})");
                     }
@@ -42,7 +42,7 @@ internal static partial class PoolFish
                 {
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("Patch_RandomizeWaypoint.Prefix:28", Number25,
+                        ModLog.Every("Patch_RandomizeWaypoint.Prefix:28", LogSeconds,
                             $"Patch_RandomizeWaypoint.Prefix: returns false (line 28) - inputs " +
                             $"(__instance={__instance}, timeNow={timeNow}, __result={__result})");
                     }
@@ -71,8 +71,7 @@ internal static partial class PoolFish
     [HarmonyPatch(typeof(Fish), nameof(Fish.CustomFixedUpdate))]
     internal static class Patch_FixedUpdate
     {
-        private const double Number24 = 2d;
-        private const float Number100002 = 10000f;
+        private const float DryLevel = 10000f;
 
         internal static void Prefix(Fish __instance)
         {
@@ -82,7 +81,7 @@ internal static partial class PoolFish
                 {
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("Patch_FixedUpdate.Prefix:42", Number24,
+                        ModLog.Every("Patch_FixedUpdate.Prefix:42", LogSeconds,
                             $"Patch_FixedUpdate.Prefix: returns (line 42) - inputs (__instance={__instance})");
                     }
 
@@ -131,7 +130,7 @@ internal static partial class PoolFish
 
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_FixedUpdate.Drive", Number24,
+                ModLog.Every("Patch_FixedUpdate.Drive", LogSeconds,
                     $"Patch_FixedUpdate.Drive: fish={fish.name}, inPool={st.InPool}, surface={st.Surface}");
             }
         }
@@ -168,7 +167,7 @@ internal static partial class PoolFish
 
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_FixedUpdate.Recheck", Number24,
+                ModLog.Every("Patch_FixedUpdate.Recheck", LogSeconds,
                     $"Patch_FixedUpdate.Recheck: fish={fish.name}, inPool={inPool}, misses={st.Misses}");
             }
         }
@@ -179,12 +178,12 @@ internal static partial class PoolFish
             bool release = !inPool && st.InPool && Mathf.Approximately(InWater(fish), st.Surface);
             if (release)
             {
-                InWater(fish) = -Number100002; // our level, not the game's: out of water again
+                InWater(fish) = -DryLevel; // our level, not the game's: out of water again
             }
 
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_FixedUpdate.ReleaseWater", Number24,
+                ModLog.Every("Patch_FixedUpdate.ReleaseWater", LogSeconds,
                     $"Patch_FixedUpdate.ReleaseWater: fish={fish.name}, release={release}, inPool={inPool}");
             }
         }
@@ -202,7 +201,7 @@ internal static partial class PoolFish
 
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_FixedUpdate.Announce", Number24,
+                ModLog.Every("Patch_FixedUpdate.Announce", LogSeconds,
                     $"Patch_FixedUpdate.Announce: fish={fish.name}, inPool={inPool}, was={st.InPool}");
             }
         }
@@ -227,7 +226,7 @@ internal static partial class PoolFish
 
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_FixedUpdate.Postfix:76", Number24,
+                    ModLog.Every("Patch_FixedUpdate.Postfix:76", LogSeconds,
                         $"Patch_FixedUpdate.Postfix: track={track} (__instance={__instance})");
                 }
             }
@@ -256,7 +255,6 @@ internal static partial class PoolFish
     [HarmonyPatch(typeof(Fish), nameof(Fish.SetLiquidLevel))]
     internal static class Patch_SetLiquidLevel
     {
-        private const double Number23Local = 2d;
 
         internal static void Prefix(Fish __instance, ref float level, LiquidType type, ref Component liquidObj)
         {
@@ -276,7 +274,7 @@ internal static partial class PoolFish
 
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_SetLiquidLevel.Prefix:96", Number23Local,
+                    ModLog.Every("Patch_SetLiquidLevel.Prefix:96", LogSeconds,
                         $"Patch_SetLiquidLevel.Prefix: ours={ours}, ownTrigger={ownTrigger}, level={level}, " +
                         $"type={type}, liquidObj={liquidObj}");
                 }
@@ -294,13 +292,12 @@ internal static partial class PoolFish
     [HarmonyPatch(typeof(Fish), "SwimDirection")]
     internal static class Patch_SwimDirection
     {
-        private const double Number22Local = 2d;
 
         internal static void Prefix(Fish __instance, ref bool avoidLand)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Patch_SwimDirection.Prefix", Number22Local,
+                ModLog.Every("Patch_SwimDirection.Prefix", LogSeconds,
                     $"Patch_SwimDirection.Prefix(__instance={__instance}, avoidLand={avoidLand})");
             }
 
@@ -308,7 +305,7 @@ internal static partial class PoolFish
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Patch_SwimDirection.Prefix:110", Number22Local,
+                    ModLog.Every("Patch_SwimDirection.Prefix:110", LogSeconds,
                         $"Patch_SwimDirection.Prefix: returns (line 110) - inputs (__instance={__instance}, " +
                         $"avoidLand={avoidLand})");
                 }
@@ -328,8 +325,7 @@ internal static partial class PoolFish
     [HarmonyPatch(typeof(Fish), "GetWaterLevel")]
     internal static class Patch_GetWaterLevel
     {
-        private const float Number10000Local = 10000f;
-        private const double Number2Local = 2d;
+        private const float DryLevel = 10000f;
 
         internal static void Postfix(Fish __instance, Vector3 point, ref float __result)
         {
@@ -339,7 +335,7 @@ internal static partial class PoolFish
                 {
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("Patch_GetWaterLevel.Postfix:123", Number2Local,
+                        ModLog.Every("Patch_GetWaterLevel.Postfix:123", LogSeconds,
                             $"Patch_GetWaterLevel.Postfix: returns (line 123) - inputs (__instance={__instance}, " +
                             $"point={point}, __result={__result})");
                     }
@@ -352,7 +348,7 @@ internal static partial class PoolFish
                 {
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("Patch_GetWaterLevel.Postfix:125", Number2Local,
+                        ModLog.Every("Patch_GetWaterLevel.Postfix:125", LogSeconds,
                             $"Patch_GetWaterLevel.Postfix: returns (line 125) - inputs (__instance={__instance}, " +
                             $"point={point}, __result={__result})");
                     }
@@ -373,7 +369,7 @@ internal static partial class PoolFish
 
                 __result = wet
                     ? surface
-                    : -Number10000Local; // outside the pool's water = dry (the fish does not swim there)
+                    : -DryLevel; // outside the pool's water = dry (the fish does not swim there)
             }
             catch (Exception e)
             {

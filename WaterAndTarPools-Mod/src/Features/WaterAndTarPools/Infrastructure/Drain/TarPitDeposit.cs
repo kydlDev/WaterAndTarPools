@@ -19,10 +19,10 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static partial class TarPitDeposit
 {
-    private const float Number1p01 = 1.01f;
+    private const float VolumeSlack = 1.01f;
 
-    private const double Number2 = 2d;
-    private const float Number0p01 = 0.01f;
+    private const double LogSeconds = 2d;
+    private const float ShownVolume = 0.01f;
     private const float Epsilon0p001 = 0.001f;
 
     private const float RegisterWaitSeconds = 3f;
@@ -71,7 +71,7 @@ internal static partial class TarPitDeposit
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("Dep.RequestDeposit:46", Number2,
+                    ModLog.Every("Dep.RequestDeposit:46", LogSeconds,
                         $"Dep.RequestDeposit: returns (line 46) - inputs (v={v}, at={at}, volume={volume}, " +
                         $"hop={hop}, origin={origin})");
                 }
@@ -140,7 +140,7 @@ internal static partial class TarPitDeposit
             origin = at;
         }
 
-        volume = Mathf.Min(volume, DrainTarPit.ModSettings.VolumePerStroke.Value * Number1p01 + Epsilon0p001);
+        volume = Mathf.Min(volume, DrainTarPit.ModSettings.VolumePerStroke.Value * VolumeSlack + Epsilon0p001);
 
         // a pool that runs over into the next one sends its request in the same moment as the player's (and chains of
         // them in one frame): only the player's own pours are rate limited
@@ -155,7 +155,7 @@ internal static partial class TarPitDeposit
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPitDeposit.OnDepositRequest:175", Number2,
+                ModLog.Every("TarPitDeposit.OnDepositRequest:175", LogSeconds,
                     $"TarPitDeposit.OnDepositRequest: returns, throttled (v={v}, sender={sender}, pkg={pkg})");
             }
 
@@ -269,7 +269,7 @@ internal static partial class TarPitDeposit
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Dep.DepositLocal:106", Number2,
+            ModLog.Every("Dep.DepositLocal:106", LogSeconds,
                 $"Dep.DepositLocal: usable={usable}, queued={queued} (v={v}, volume={volume}, hop={hop})");
         }
     }
@@ -286,7 +286,7 @@ internal static partial class TarPitDeposit
         q.Add(dep);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Dep.DepositLocal:112", Number2,
+            ModLog.Every("Dep.DepositLocal:112", LogSeconds,
                 $"Dep.QueueDeposit: queued until the heights are ready (v={v}, volume={dep.Volume}, queued={q.Count})");
         }
     }
@@ -318,7 +318,8 @@ internal static partial class TarPitDeposit
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Dep.PourNow", Number2, $"Dep.PourNow: {dep.Volume} m3 at {dep.At}, grid usable={r != null}");
+            ModLog.Every("Dep.PourNow", LogSeconds, $"Dep.PourNow: {dep.Volume} m3 at {dep.At}, grid " +
+                $"usable={r != null}");
         }
     }
 
@@ -379,7 +380,7 @@ internal static partial class TarPitDeposit
 
     private static string RimNote(DepositNumbers nb)
     {
-        string note = nb.RimRemoved > Number0p01
+        string note = nb.RimRemoved > ShownVolume
             ? ", " + nb.RimRemoved.ToString("0.00") + " m3 removed at the rim"
             : "";
         if (RuleLog.IsOn())
@@ -392,7 +393,7 @@ internal static partial class TarPitDeposit
 
     private static string OverflowNote(DepositNumbers nb)
     {
-        string note = nb.Overflow > Number0p01
+        string note = nb.Overflow > ShownVolume
             ? ", " + nb.Overflow.ToString("0.00") + " m3 ran over the rim (not tracked)"
             : "";
         if (RuleLog.IsOn())
@@ -407,7 +408,7 @@ internal static partial class TarPitDeposit
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Dep.FlushDeposits", Number2, $"Dep.FlushDeposits(v={v})");
+            ModLog.Every("Dep.FlushDeposits", LogSeconds, $"Dep.FlushDeposits(v={v})");
         }
 
         List<Dep> q;
@@ -415,7 +416,7 @@ internal static partial class TarPitDeposit
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Dep.FlushDeposits:148", Number2,
+                ModLog.Every("Dep.FlushDeposits:148", LogSeconds,
                     $"Dep.FlushDeposits: returns (line 148) - inputs (v={v})");
             }
 
@@ -436,7 +437,7 @@ internal static partial class TarPitDeposit
             ModLog.Verbose($"TarPitDeposit.RunoffText(runoff={runoff}, continued={continued})");
         }
 
-        if (runoff <= Number0p01)
+        if (runoff <= ShownVolume)
         {
             const string runoffText = "";
             if (RuleLog.IsOn())

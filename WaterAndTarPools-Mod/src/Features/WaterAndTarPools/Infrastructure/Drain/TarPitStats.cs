@@ -17,7 +17,7 @@ namespace WaterAndTarPools.Drain;
 internal static class TarPitStats
 {
     private const float Epsilon0p001 = 0.001f;
-    private const double Number22 = 2d;
+    private const double LogSeconds = 2d;
     internal static readonly Dictionary<LiquidVolume, Budget> Budgets = new();
 
     // --- numbers for the live editor (WaterEditor)
@@ -32,7 +32,7 @@ internal static class TarPitStats
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Budget.BudgetOf", Number22, $"Budget.BudgetOf(v={v})");
+            ModLog.Every("Budget.BudgetOf", LogSeconds, $"Budget.BudgetOf(v={v})");
         }
 
         Budget b;
@@ -45,7 +45,7 @@ internal static class TarPitStats
             Budget budgetOf = b;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Budget.BudgetOf:41", Number22, $"Budget.BudgetOf: returns {budgetOf} (line 41)");
+                ModLog.Every("Budget.BudgetOf:41", LogSeconds, $"Budget.BudgetOf: returns {budgetOf} (line 41)");
             }
 
             return budgetOf;
@@ -187,7 +187,6 @@ internal static class TarPitStats
     // in the pool, and the other numbers say why.
     internal sealed class Budget
     {
-        private const double Number2 = 2d;
 
         internal float Poured,
             Stayed,
@@ -210,7 +209,7 @@ internal static class TarPitStats
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Budget.Clone", Number2, $"Budget.Clone(): tick={Environment.TickCount}");
+                ModLog.Every("Budget.Clone", LogSeconds, $"Budget.Clone(): tick={Environment.TickCount}");
             }
 
             return (Budget)MemberwiseClone();

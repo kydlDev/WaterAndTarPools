@@ -40,7 +40,8 @@ internal static partial class TarPitDeposit
         bool owner = nv != null && nv.IsValid() && nv.IsOwner();
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Dep.CanFlush", Number2, $"Dep.CanFlush: returns {queued && owner} (v={v}, queued={queued})");
+            ModLog.Every("Dep.CanFlush", LogSeconds, $"Dep.CanFlush: returns {queued && owner} (v={v}, " +
+                $"queued={queued})");
         }
 
         return queued && owner;

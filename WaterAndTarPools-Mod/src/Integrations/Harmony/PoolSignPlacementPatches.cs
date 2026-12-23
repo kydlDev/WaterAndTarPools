@@ -12,13 +12,13 @@ namespace WaterAndTarPools.Signs;
 [HarmonyPatch(typeof(Player), "UpdatePlacementGhost")]
 internal static class Patch_PoolSignGhost
 {
-    private const double Number22 = 2d;
+    private const double LogSeconds = 2d;
 
     internal static void Postfix(Player __instance)
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Patch_PoolSignGhost.Postfix", Number22,
+            RuleLog.Every("Patch_PoolSignGhost.Postfix", LogSeconds,
                 $"Patch_PoolSignGhost.Postfix(__instance={__instance})");
         }
 
@@ -29,13 +29,14 @@ internal static class Patch_PoolSignGhost
 [HarmonyPatch(typeof(Player), "TryPlacePiece")]
 internal static class Patch_PoolSignPlace
 {
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
+
 
     internal static void Prefix(Player __instance, Piece __0)
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("Patch_PoolSignPlace.Prefix", Number2,
+            RuleLog.Every("Patch_PoolSignPlace.Prefix", LogSeconds,
                 $"Patch_PoolSignPlace.Prefix(__instance={__instance}, __0={__0})");
         }
 

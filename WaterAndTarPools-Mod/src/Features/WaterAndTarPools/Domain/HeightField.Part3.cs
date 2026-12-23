@@ -16,7 +16,7 @@ internal static partial class HeightField
         int cell = cx + cy * stride;
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.ClampStart", Number22,
+            RuleLog.Every("HeightField.ClampStart", LogSeconds,
                 $"HeightField.ClampStart: returns {cell} (start={start}, w={w})");
         }
 
@@ -30,7 +30,7 @@ internal static partial class HeightField
         string text = "pool: floor " + F(pool.Floor) + ", rim " + rim + ", " + pool.Cells + " cells, " + kind;
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.DescribePool", Number22, $"HeightField.DescribePool: returns '{text}'");
+            RuleLog.Every("HeightField.DescribePool", LogSeconds, $"HeightField.DescribePool: returns '{text}'");
         }
 
         return text;
@@ -51,7 +51,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.SpillLoop", Number22,
+            RuleLog.Every("HeightField.SpillLoop", LogSeconds,
                 $"HeightField.SpillLoop: returns {run.Left} (passes={job.R.Passes})");
         }
 
@@ -70,7 +70,7 @@ internal static partial class HeightField
             new FloodStep(pass > 0, run.Outside, capAtRim && !run.Outside ? pool.Rim : float.PositiveInfinity));
         r.Passes++;
         AccountPass(r, p, pass, run.Outside, capAtRim);
-        if (pass < Number8)
+        if (pass < FirstPasses)
         {
             DescribePass(job.Path, p, pass, run.Outside);
         }
@@ -79,7 +79,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.SpillStep", Number22,
+            RuleLog.Every("HeightField.SpillStep", LogSeconds,
                 $"HeightField.SpillStep: returns {go} (pass={pass}, left={run.Left}, outside={run.Outside})");
         }
 
@@ -94,7 +94,7 @@ internal static partial class HeightField
         FillResult r = job.R;
         Basin pool = job.Pool;
         bool external = run.Outside || pool.Inside == null || !pool.Inside[p.Spill];
-        if (pass < Number8)
+        if (pass < FirstPasses)
         {
             job.Path.Append(external ? ", runs over the RIM" : ", runs over an inner lip");
         }
@@ -122,7 +122,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.CrossLip", Number22,
+            RuleLog.Every("HeightField.CrossLip", LogSeconds,
                 $"HeightField.CrossLip: returns {go} (pass={pass}, external={external}, left={run.Left})");
         }
 
@@ -138,7 +138,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("FillResult.Fill", Number22,
+            RuleLog.Every("FillResult.Fill", LogSeconds,
                 $"FillResult.Fill(d={d}, h={h}, w={w}, start={start}, volume={volume}, o={o})");
         }
 
@@ -154,7 +154,7 @@ internal static partial class HeightField
                 r.Path = "no reachable cell near the landing point";
                 if (RuleLog.IsOn())
                 {
-                    RuleLog.Every("FillResult.Fill:236", Number22, $"FillResult.Fill: returns {r} (no usable cell)");
+                    RuleLog.Every("FillResult.Fill:236", LogSeconds, $"FillResult.Fill: returns {r} (no usable cell)");
                 }
 
                 return r;
@@ -178,7 +178,7 @@ internal static partial class HeightField
         r.Path = path.ToString();
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("FillResult.Fill:356", Number22,
+            RuleLog.Every("FillResult.Fill:356", LogSeconds,
                 $"FillResult.Fill: returns {r} (passes={r.Passes}, left={left}, path={r.Path})");
         }
 
@@ -190,9 +190,9 @@ internal static partial class HeightField
     {
         int stride = w + 1;
         int best = -1, bd = int.MaxValue, cx0 = cur % stride, cy0 = cur / stride;
-        for (int dy = -Number4; dy <= Number42; dy++)
+        for (int dy = -StraightNeighbours; dy <= StraightNeighbours; dy++)
         {
-            for (int dx = -Number4; dx <= Number42; dx++)
+            for (int dx = -StraightNeighbours; dx <= StraightNeighbours; dx++)
             {
                 // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
                 // visits the same cells in another order
@@ -209,7 +209,7 @@ internal static partial class HeightField
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.NearestUsableCell", Number22,
+            RuleLog.Every("HeightField.NearestUsableCell", LogSeconds,
                 $"HeightField.NearestUsableCell: returns {best} (cur={cur}, buried={buried})");
         }
 
@@ -221,7 +221,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.AccountPass", Number22,
+            RuleLog.Every("HeightField.AccountPass", LogSeconds,
                 $"HeightField.AccountPass(pass={pass}, outside={outside}, capAtRim={capAtRim}, added={p.Added})");
         }
 
@@ -261,7 +261,7 @@ internal static partial class HeightField
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightField.DescribePass", Number22,
+            RuleLog.Every("HeightField.DescribePass", LogSeconds,
                 $"HeightField.DescribePass(pass={pass}, outside={outside}, region={p.Region})");
         }
 
@@ -298,7 +298,7 @@ internal static partial class HeightField
             Path = path;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SpillJob.SpillJob", Number22, $"SpillJob.SpillJob(poolCells={pool.Cells})");
+                RuleLog.Every("SpillJob.SpillJob", LogSeconds, $"SpillJob.SpillJob(poolCells={pool.Cells})");
             }
         }
     }

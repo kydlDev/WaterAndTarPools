@@ -16,8 +16,8 @@ namespace WaterAndTarPools.Drain;
 internal static class PoolFilms
 {
     private const float Epsilon0p0005 = 0.0005f;
-    private const int Number8 = 8;
-    private const double Number2 = 2d;
+    private const int AllNeighbours = 8;
+    private const double LogSeconds = 2d;
 
     internal const float ShedInterval = 0.15f; // s between passes
 
@@ -47,7 +47,7 @@ internal static class PoolFilms
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFilms.ShedAllowed", Number2, $"PoolFilms.ShedAllowed: returns {allowed} (v={v})");
+            ModLog.Every("PoolFilms.ShedAllowed", LogSeconds, $"PoolFilms.ShedAllowed: returns {allowed} (v={v})");
         }
 
         return allowed;
@@ -57,7 +57,7 @@ internal static class PoolFilms
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFilms.ShedFilms", Number2, $"PoolFilms.ShedFilms(v={v}, dt={dt})");
+            ModLog.Every("PoolFilms.ShedFilms", LogSeconds, $"PoolFilms.ShedFilms(v={v}, dt={dt})");
         }
 
         int w = v.m_width, n = (w + 1) * (w + 1);
@@ -66,7 +66,7 @@ internal static class PoolFilms
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolFilms.ShedFilms:30", Number2,
+                ModLog.Every("PoolFilms.ShedFilms:30", LogSeconds,
                     $"PoolFilms.ShedFilms: returns, not allowed or grid not ready (v={v}, dt={dt}, n={n})");
             }
 
@@ -103,7 +103,7 @@ internal static class PoolFilms
         bool ready = d != null && h != null && d.Count >= n && h.Count >= n;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFilms.GridReady", Number2, $"PoolFilms.GridReady: returns {ready} (v={v}, n={n})");
+            ModLog.Every("PoolFilms.GridReady", LogSeconds, $"PoolFilms.GridReady: returns {ready} (v={v}, n={n})");
         }
 
         return ready;
@@ -128,7 +128,7 @@ internal static class PoolFilms
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFilms.ShedAll", Number2,
+            ModLog.Every("PoolFilms.ShedAll", LogSeconds,
                 $"PoolFilms.ShedAll: edge={tally.Edge}, evap={tally.Evap}, w={w}");
         }
     }
@@ -173,7 +173,7 @@ internal static class PoolFilms
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFilms.ShedCell", Number2,
+            ModLog.Every("PoolFilms.ShedCell", LogSeconds,
                 $"PoolFilms.ShedCell(x={x}, y={y}, depth={di}, changed={tally.Changed})");
         }
     }
@@ -184,7 +184,7 @@ internal static class PoolFilms
         float bs = h[i] + d[i] - 0.004f;
         int best = -1;
         deeper = false;
-        for (int k = 0; k < Number8; k++)
+        for (int k = 0; k < AllNeighbours; k++)
         {
             int j = i + Ny[k] * stride + Nx[k];
             if (d[j] >= film)
@@ -202,7 +202,7 @@ internal static class PoolFilms
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFilms.LowestNeighbour", Number2,
+            ModLog.Every("PoolFilms.LowestNeighbour", LogSeconds,
                 $"PoolFilms.LowestNeighbour: returns {best} (cell={i}, deeper={deeper})");
         }
 
@@ -229,7 +229,7 @@ internal static class PoolFilms
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolFilms.RecordShed", Number2,
+            ModLog.Every("PoolFilms.RecordShed", LogSeconds,
                 $"PoolFilms.RecordShed(edge={edgeSum}, evap={evapSum}, v={v})");
         }
     }
@@ -245,7 +245,7 @@ internal static class PoolFilms
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("ShedTally.ShedTally", Number2, $"ShedTally.ShedTally: edge={Edge}, evap={Evap}");
+                ModLog.Every("ShedTally.ShedTally", LogSeconds, $"ShedTally.ShedTally: edge={Edge}, evap={Evap}");
             }
         }
     }

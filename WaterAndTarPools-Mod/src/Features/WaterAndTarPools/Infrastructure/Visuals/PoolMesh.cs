@@ -31,12 +31,11 @@ namespace WaterAndTarPools.Visuals;
 /// </summary>
 internal static partial class PoolMesh
 {
-    private const float Number0p12 = 0.1f;
+    private const float MinLift = 0.1f;
 
     private const float Epsilon0p001 = 0.001f;
-    private const float Number0p1 = 0.1f;
-    private const double Number2 = 2d;
-    private const int Number24 = 24;
+    private const double LogSeconds = 2d;
+    private const int MaxReach = 24;
 
     // 2026-10-20 (user screenshots of a NEW, empty pool built inside an old runoff pool's grid: a thin sheet on the
     // outer wall faces): a film thinner than this is drawn like dry ground (hidden). The game draws every wet point at
@@ -74,7 +73,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.MarkPumpPool", Number2, $"PoolMesh.MarkPumpPool(v={v})");
+            ModLog.Every("PoolMesh.MarkPumpPool", LogSeconds, $"PoolMesh.MarkPumpPool(v={v})");
         }
 
         if (v != null && v.m_liquidType == LiquidType.Tar)
@@ -87,7 +86,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.Forget", Number2, $"PoolMesh.Forget(v={v})");
+            ModLog.Every("PoolMesh.Forget", LogSeconds, $"PoolMesh.Forget(v={v})");
         }
 
         byte b;
@@ -101,7 +100,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.Refresh", Number2,
+            ModLog.Every("PoolMesh.Refresh", LogSeconds,
                 $"PoolMesh.Refresh: fix setting present={ModSettings.PoolMeshFix != null}");
         }
 
@@ -112,7 +111,7 @@ internal static partial class PoolMesh
 
         if (ModSettings.PoolMeshReach != null)
         {
-            _reach = Mathf.Clamp(ModSettings.PoolMeshReach.Value, 1, Number24);
+            _reach = Mathf.Clamp(ModSettings.PoolMeshReach.Value, 1, MaxReach);
         }
 
         PoolDebug.MarkMeshDirty(LiquidType.Water); // the pools rebuild their mesh with the new setting
@@ -126,7 +125,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.Explain", Number2, $"PoolMesh.Explain(v={v}, d={d}, h={h})");
+            ModLog.Every("PoolMesh.Explain", LogSeconds, $"PoolMesh.Explain(v={v}, d={d}, h={h})");
         }
 
         Build(v, d, h);
@@ -135,7 +134,7 @@ internal static partial class PoolMesh
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolMesh.Explain:74", Number2,
+                ModLog.Every("PoolMesh.Explain:74", LogSeconds,
                     $"PoolMesh.Explain: returns an empty array (line 122) - inputs (v={v}, d={d}, h={h})");
             }
 
@@ -148,7 +147,7 @@ internal static partial class PoolMesh
             float[] explain = copy;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolMesh.Explain:134", Number2, $"PoolMesh.Explain: returns {explain} (line 134)");
+                ModLog.Every("PoolMesh.Explain:134", LogSeconds, $"PoolMesh.Explain: returns {explain} (line 134)");
             }
 
             return explain;
@@ -159,7 +158,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.Build", Number2, $"PoolMesh.Build(v={v}, d={d}, h={h})");
+            ModLog.Every("PoolMesh.Build", LogSeconds, $"PoolMesh.Build(v={v}, d={d}, h={h})");
         }
 
         int w = v.m_width, stride = w + 1, n = stride * stride;
@@ -169,7 +168,7 @@ internal static partial class PoolMesh
             _fixFor = null;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolMesh.Build:84", Number2,
+                ModLog.Every("PoolMesh.Build:84", LogSeconds,
                     $"PoolMesh.Build: returns (grid data not ready) - inputs (v={v}, d={d}, h={h})");
             }
 
@@ -223,12 +222,12 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.SeedSurface", Number2, $"PoolMesh.SeedSurface(n={n})");
+            ModLog.Every("PoolMesh.SeedSurface", LogSeconds, $"PoolMesh.SeedSurface(n={n})");
         }
 
         for (int i = 0; i < n; i++)
         {
-            float lift = d[i] > Number0p1 ? d[i] : Number0p12;
+            float lift = d[i] > MinLift ? d[i] : MinLift;
             a[i] = d[i] >= DrawDepth ? h[i] + lift : float.PositiveInfinity;
         }
     }
@@ -238,7 +237,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.MinAcross", Number2, $"PoolMesh.MinAcross(w={w}, r={r}, rows={rows})");
+            ModLog.Every("PoolMesh.MinAcross", LogSeconds, $"PoolMesh.MinAcross(w={w}, r={r}, rows={rows})");
         }
 
         for (int y = 0; y < stride; y++)
@@ -261,7 +260,7 @@ internal static partial class PoolMesh
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.MinLine", Number2, $"PoolMesh.MinLine: y={y}, w={wr.Key}, r={wr.Value}");
+            ModLog.Every("PoolMesh.MinLine", LogSeconds, $"PoolMesh.MinLine: y={y}, w={wr.Key}, r={wr.Value}");
         }
     }
 
@@ -280,7 +279,8 @@ internal static partial class PoolMesh
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.WindowMin", Number2, $"PoolMesh.WindowMin: returns {m} (line={line}, rows={rows})");
+            ModLog.Every("PoolMesh.WindowMin", LogSeconds, $"PoolMesh.WindowMin: returns {m} (line={line}, " +
+                $"rows={rows})");
         }
 
         return m;
@@ -299,7 +299,7 @@ internal static partial class PoolMesh
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.LowestGround", Number2, $"PoolMesh.LowestGround: returns {lowest} (n={n})");
+            ModLog.Every("PoolMesh.LowestGround", LogSeconds, $"PoolMesh.LowestGround: returns {lowest} (n={n})");
         }
 
         return lowest;
@@ -311,7 +311,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.ClassifyDry", Number2, $"PoolMesh.ClassifyDry(n={n}, hidden={hidden})");
+            ModLog.Every("PoolMesh.ClassifyDry", LogSeconds, $"PoolMesh.ClassifyDry(n={n}, hidden={hidden})");
         }
 
         for (int i = 0; i < n; i++)
@@ -335,7 +335,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.SinkNextToOutside", Number2, $"PoolMesh.SinkNextToOutside(w={w})");
+            ModLog.Every("PoolMesh.SinkNextToOutside", LogSeconds, $"PoolMesh.SinkNextToOutside(w={w})");
         }
 
         for (int y = 0; y < stride; y++)
@@ -371,7 +371,7 @@ internal static partial class PoolMesh
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.LowestSunkAround", Number2,
+            ModLog.Every("PoolMesh.LowestSunkAround", LogSeconds,
                 $"PoolMesh.LowestSunkAround: returns {low} (x={x}, y={y})");
         }
 
@@ -383,7 +383,7 @@ internal static partial class PoolMesh
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.EdgeSurface", Number2, $"PoolMesh.EdgeSurface(w={w})");
+            ModLog.Every("PoolMesh.EdgeSurface", LogSeconds, $"PoolMesh.EdgeSurface(w={w})");
         }
 
         for (int y = 0; y < stride; y++)
@@ -427,7 +427,7 @@ internal static partial class PoolMesh
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.EdgeCell", Number2,
+            ModLog.Every("PoolMesh.EdgeCell", LogSeconds,
                 $"PoolMesh.EdgeCell: {outcome} (x={x}, y={y}, level={level})");
         }
     }
@@ -451,7 +451,7 @@ internal static partial class PoolMesh
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.DeepLevelAround", Number2,
+            ModLog.Every("PoolMesh.DeepLevelAround", LogSeconds,
                 $"PoolMesh.DeepLevelAround: returns {level} (x={x}, y={y})");
         }
 
@@ -474,7 +474,7 @@ internal static partial class PoolMesh
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolMesh.TouchesLowerDry", Number2,
+            ModLog.Every("PoolMesh.TouchesLowerDry", LogSeconds,
                 $"PoolMesh.TouchesLowerDry: returns {touches} (x={x}, y={y}, level={level})");
         }
 

@@ -17,8 +17,8 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static class TarPoolDiagnostics
 {
-    private const double Number2 = 2d;
-    private const int Number512 = 512;
+    private const double LogSeconds = 2d;
+    private const int MaxGridWidth = 512;
     private const int IdxEdgeMargin = 2, IdxNext = 3; // landing checks: index 2 = edge safety margin
 
     /// Test-log explanation of every loaded water-volume candidate at a landing point. Each candidate is a separate log
@@ -124,11 +124,11 @@ internal static class TarPoolDiagnostics
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.HasUsableGridGeometry", Number2,
+            ModLog.Every("TarPoolDiagnostics.HasUsableGridGeometry", LogSeconds,
                 $"TarPoolDiagnostics.HasUsableGridGeometry(v={v})");
         }
 
-        return v != null && v.m_width > 0 && v.m_width <= Number512 && ScaleIsUsable(v.m_scale);
+        return v != null && v.m_width > 0 && v.m_width <= MaxGridWidth && ScaleIsUsable(v.m_scale);
     }
 
     private static bool ScaleIsUsable(float scale)
@@ -136,7 +136,7 @@ internal static class TarPoolDiagnostics
         bool usable = scale > 0f && !float.IsNaN(scale) && !float.IsInfinity(scale);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.ScaleIsUsable", Number2,
+            ModLog.Every("TarPoolDiagnostics.ScaleIsUsable", LogSeconds,
                 $"TarPoolDiagnostics.ScaleIsUsable: returns {usable} (scale={scale})");
         }
 
@@ -177,13 +177,13 @@ internal static class TarPoolDiagnostics
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.DescribeVolume", Number2, $"TarPoolDiagnostics.DescribeVolume(v={v})");
+            ModLog.Every("TarPoolDiagnostics.DescribeVolume", LogSeconds, $"TarPoolDiagnostics.DescribeVolume(v={v})");
         }
 
         string text = v == null ? "pool=<none/destroyed>" : DescribeLive(v);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.DescribeVolume:70", Number2,
+            ModLog.Every("TarPoolDiagnostics.DescribeVolume:70", LogSeconds,
                 $"TarPoolDiagnostics.DescribeVolume: returns {text} (v={v})");
         }
 
@@ -212,7 +212,7 @@ internal static class TarPoolDiagnostics
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.ReadGrid", Number2,
+            ModLog.Every("TarPoolDiagnostics.ReadGrid", LogSeconds,
                 $"TarPoolDiagnostics.ReadGrid: returns ready={g.Ready}, depths={g.Depths}, heights={g.Heights}");
         }
 
@@ -224,7 +224,7 @@ internal static class TarPoolDiagnostics
         string text = count < 0 ? "null" : count.ToString(CultureInfo.InvariantCulture);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.CountText", Number2, $"TarPoolDiagnostics.CountText: returns {text}");
+            ModLog.Every("TarPoolDiagnostics.CountText", LogSeconds, $"TarPoolDiagnostics.CountText: returns {text}");
         }
 
         return text;
@@ -248,7 +248,7 @@ internal static class TarPoolDiagnostics
                       (g.Error != null ? " gridError=" + g.Error : "");
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.DescribeLive", Number2,
+            ModLog.Every("TarPoolDiagnostics.DescribeLive", LogSeconds,
                 $"TarPoolDiagnostics.DescribeLive: returns {text.Length} chars (valid={valid})");
         }
 
@@ -259,13 +259,13 @@ internal static class TarPoolDiagnostics
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.GridIsValid", Number2, $"TarPoolDiagnostics.GridIsValid(v={v})");
+            ModLog.Every("TarPoolDiagnostics.GridIsValid", LogSeconds, $"TarPoolDiagnostics.GridIsValid(v={v})");
         }
 
         bool valid = HasUsableGridGeometry(v) && CellsPresent(v);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.GridIsValid:108", Number2,
+            ModLog.Every("TarPoolDiagnostics.GridIsValid:108", LogSeconds,
                 $"TarPoolDiagnostics.GridIsValid: returns {valid} (v={v})");
         }
 
@@ -291,7 +291,7 @@ internal static class TarPoolDiagnostics
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.CellsPresent", Number2,
+            ModLog.Every("TarPoolDiagnostics.CellsPresent", LogSeconds,
                 $"TarPoolDiagnostics.CellsPresent: returns {present} (expected={expected})");
         }
 
@@ -310,7 +310,7 @@ internal static class TarPoolDiagnostics
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPoolDiagnostics.CountsCover", Number2,
+            ModLog.Every("TarPoolDiagnostics.CountsCover", LogSeconds,
                 $"TarPoolDiagnostics.CountsCover: returns {covers} (expected={expected})");
         }
 

@@ -18,7 +18,7 @@ namespace WaterAndTarPools.Signs;
 /// </summary>
 internal sealed class PoolSignMenu : ISignMenuHost
 {
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
 
     private const string WindowId = "poolsign";
     private const float MaxDistance = 6f;
@@ -46,7 +46,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSignMenu.T", Number2, $"PoolSignMenu.T(key={key})");
+            ModLog.Every("PoolSignMenu.T", LogSeconds, $"PoolSignMenu.T(key={key})");
         }
 
         return Loc.T(key, args);
@@ -59,7 +59,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSignMenu.Preview", Number2, $"PoolSignMenu.Preview(name={name}, style={style})");
+            ModLog.Every("PoolSignMenu.Preview", LogSeconds, $"PoolSignMenu.Preview(name={name}, style={style})");
         }
 
         if (_sign != null)
@@ -72,7 +72,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSignMenu.SavePreferred", Number2, $"PoolSignMenu.SavePreferred(style={style})");
+            ModLog.Every("PoolSignMenu.SavePreferred", LogSeconds, $"PoolSignMenu.SavePreferred(style={style})");
         }
 
         return SignPrefs.Save(style);
@@ -96,7 +96,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolSignMenu.Save:77", Number2,
+                    ModLog.Every("PoolSignMenu.Save:77", LogSeconds,
                         $"PoolSignMenu.Save: returns (line 76) - inputs (name={name}, style={style})");
                 }
 
@@ -129,14 +129,14 @@ internal sealed class PoolSignMenu : ISignMenuHost
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSignMenu.Shut", Number2, $"PoolSignMenu.Shut(why={why})");
+            ModLog.Every("PoolSignMenu.Shut", LogSeconds, $"PoolSignMenu.Shut(why={why})");
         }
 
         if (_open == null)
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolSignMenu.Shut:37", Number2,
+                ModLog.Every("PoolSignMenu.Shut:37", LogSeconds,
                     $"PoolSignMenu.Shut: returns 0 (line 116) - inputs (why={why})");
             }
 
@@ -147,7 +147,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolSignMenu.Shut:39", Number2,
+                ModLog.Every("PoolSignMenu.Shut:39", LogSeconds,
                     $"PoolSignMenu.Shut: returns 1 (line 127) - inputs (why={why})");
             }
 
@@ -194,7 +194,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSignMenu.Tick", Number2, $"PoolSignMenu.Tick: menu open={_open != null}");
+            ModLog.Every("PoolSignMenu.Tick", LogSeconds, $"PoolSignMenu.Tick: menu open={_open != null}");
         }
 
         PoolSignMenu m = _open;
@@ -202,7 +202,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolSignMenu.Tick:61", Number2,
+                ModLog.Every("PoolSignMenu.Tick:61", LogSeconds,
                     $"PoolSignMenu.Tick: returns (line 182) - when m == null: m={m}");
             }
 
@@ -215,7 +215,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolSignMenu.Tick:62", Number2,
+                    ModLog.Every("PoolSignMenu.Tick:62", LogSeconds,
                         $"PoolSignMenu.Tick: returns (line 195) - when m._sign == null: m._sign={m._sign}");
                 }
 
@@ -235,7 +235,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSignMenu.Closed", Number2, $"PoolSignMenu.Closed: sign present={_sign != null}");
+            ModLog.Every("PoolSignMenu.Closed", LogSeconds, $"PoolSignMenu.Closed: sign present={_sign != null}");
         }
 
         if (_sign != null)
@@ -258,7 +258,7 @@ internal sealed class PoolSignMenu : ISignMenuHost
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSignMenu.Release", Number2, $"PoolSignMenu.Release: released={mine}");
+            ModLog.Every("PoolSignMenu.Release", LogSeconds, $"PoolSignMenu.Release: released={mine}");
         }
     }
 }

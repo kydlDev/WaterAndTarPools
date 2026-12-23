@@ -18,7 +18,7 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static class RunoffCleanup
 {
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
 
     internal const string
         ZRunoff = "DTP_runoff",
@@ -35,7 +35,7 @@ internal static class RunoffCleanup
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffCleanup.MarkRunoff", Number2, $"RunoffCleanup.MarkRunoff(v={v})");
+            ModLog.Every("RunoffCleanup.MarkRunoff", LogSeconds, $"RunoffCleanup.MarkRunoff(v={v})");
         }
 
         ZNetView nv = v != null ? Nview(v) : null;
@@ -43,7 +43,7 @@ internal static class RunoffCleanup
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("RunoffCleanup.MarkRunoff:34", Number2,
+                ModLog.Every("RunoffCleanup.MarkRunoff:34", LogSeconds,
                     $"RunoffCleanup.MarkRunoff: returns (line 43) - inputs (v={v})");
             }
 
@@ -59,7 +59,7 @@ internal static class RunoffCleanup
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffCleanup.Touched", Number2, $"RunoffCleanup.Touched(v={v})");
+            ModLog.Every("RunoffCleanup.Touched", LogSeconds, $"RunoffCleanup.Touched(v={v})");
         }
 
         if (v != null)
@@ -72,7 +72,7 @@ internal static class RunoffCleanup
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffCleanup.Forget", Number2, $"RunoffCleanup.Forget(v={v})");
+            ModLog.Every("RunoffCleanup.Forget", LogSeconds, $"RunoffCleanup.Forget(v={v})");
         }
 
         LastTouched.Remove(v);
@@ -87,7 +87,7 @@ internal static class RunoffCleanup
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("RunoffCleanup.Tick:78", Number2,
+                ModLog.Every("RunoffCleanup.Tick:78", LogSeconds,
                     $"RunoffCleanup.Tick: returns, not due (v={v}, volume={volume})");
             }
 
@@ -126,7 +126,7 @@ internal static class RunoffCleanup
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffCleanup.DueForRemoval", Number2,
+            ModLog.Every("RunoffCleanup.DueForRemoval", LogSeconds,
                 $"RunoffCleanup.DueForRemoval: returns {due} (v={v}, waiting={waiting}, volume={volume})");
         }
 
@@ -140,7 +140,7 @@ internal static class RunoffCleanup
         bool owned = !notMine && nv.GetZDO() != null && ZdoKeys.Bool(nv.GetZDO(), ZRunoff, ZRunoffOld);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffCleanup.IsOwnedRunoff", Number2,
+            ModLog.Every("RunoffCleanup.IsOwnedRunoff", LogSeconds,
                 $"RunoffCleanup.IsOwnedRunoff: returns {owned} (v={v})");
         }
 
@@ -163,7 +163,7 @@ internal static class RunoffCleanup
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffCleanup.GraceOver", Number2,
+            ModLog.Every("RunoffCleanup.GraceOver", LogSeconds,
                 $"RunoffCleanup.GraceOver: returns {over} (v={v}, now={now})");
         }
 

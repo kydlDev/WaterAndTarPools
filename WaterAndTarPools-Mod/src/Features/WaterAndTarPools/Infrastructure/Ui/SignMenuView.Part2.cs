@@ -75,7 +75,7 @@ public sealed partial class SignMenuView
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.AddEmoji", Number2, $"SignMenuView.AddEmoji(em={em})");
+            ModLog.Every("SignMenuView.AddEmoji", LogSeconds, $"SignMenuView.AddEmoji(em={em})");
         }
 
         if (SignStyle.SplitLetters(Name).Count >= _host.MaxLetters)
@@ -84,7 +84,7 @@ public sealed partial class SignMenuView
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("SignMenuView.AddEmoji:228", Number2,
+                    ModLog.Every("SignMenuView.AddEmoji:228", LogSeconds,
                         $"SignMenuView.AddEmoji: returns (line 514) - inputs (em={em})");
                 }
 

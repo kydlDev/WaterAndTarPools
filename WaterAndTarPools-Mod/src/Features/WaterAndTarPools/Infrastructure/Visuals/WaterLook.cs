@@ -23,7 +23,7 @@ namespace WaterAndTarPools.Visuals;
 /// </summary>
 internal static class WaterLook
 {
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
     private const int Components = 4; // numbers of a color / vector / tiling line
     private const int FirstValue = 2; // the first number of a line comes after the key and the property name
     private const int FloatLine = 3; // "float NAME v"
@@ -42,7 +42,7 @@ internal static class WaterLook
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.F", Number2, $"WaterLook.F(v={v})");
+            ModLog.Every("WaterLook.F", LogSeconds, $"WaterLook.F(v={v})");
         }
 
         return v.ToString("R", Inv);
@@ -53,7 +53,7 @@ internal static class WaterLook
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.Dump", Number2, $"WaterLook.Dump(m={m})");
+            ModLog.Every("WaterLook.Dump", LogSeconds, $"WaterLook.Dump(m={m})");
         }
 
         var sb = new StringBuilder();
@@ -61,7 +61,8 @@ internal static class WaterLook
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WaterLook.Dump:52", Number2, $"WaterLook.Dump: returns \"\" (line 52) - inputs (m={m})");
+                ModLog.Every("WaterLook.Dump:52", LogSeconds, $"WaterLook.Dump: returns \"\" (line 52) - inputs " +
+                    $"(m={m})");
             }
 
             return "";
@@ -87,7 +88,7 @@ internal static class WaterLook
             string dump = sb.ToString();
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WaterLook.Dump:102", Number2, $"WaterLook.Dump: returns {dump} (line 102)");
+                ModLog.Every("WaterLook.Dump:102", LogSeconds, $"WaterLook.Dump: returns {dump} (line 102)");
             }
 
             return dump;
@@ -121,7 +122,7 @@ internal static class WaterLook
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.AppendProperty", Number2, $"WaterLook.AppendProperty: {name} (index {i})");
+            ModLog.Every("WaterLook.AppendProperty", LogSeconds, $"WaterLook.AppendProperty: {name} (index {i})");
         }
     }
 
@@ -156,7 +157,7 @@ internal static class WaterLook
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("WaterLook.BuiltInLines:138", Number2,
+                    ModLog.Every("WaterLook.BuiltInLines:138", LogSeconds,
                         "WaterLook.BuiltInLines: returns rd.ReadToEnd().Split(new[] { '\n' }, " +
                         "StringSplitOptions.None) (line 138)");
                 }
@@ -193,7 +194,8 @@ internal static class WaterLook
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WaterLook.Apply:168", Number2, $"WaterLook.Apply: returns 0 (line 168) - inputs (m={m})");
+                ModLog.Every("WaterLook.Apply:168", LogSeconds, $"WaterLook.Apply: returns 0 (line 168) - inputs " +
+                    $"(m={m})");
             }
 
             return 0;
@@ -250,7 +252,7 @@ internal static class WaterLook
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.ApplyLine", Number2, $"WaterLook.ApplyLine: returns {applied} (line '{line}')");
+            ModLog.Every("WaterLook.ApplyLine", LogSeconds, $"WaterLook.ApplyLine: returns {applied} (line '{line}')");
         }
 
         return applied;
@@ -261,7 +263,7 @@ internal static class WaterLook
         bool known = p.Length >= minLength && m.HasProperty(p[1]);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.Known", Number2,
+            ModLog.Every("WaterLook.Known", LogSeconds,
                 $"WaterLook.Known: returns {known} (key={p[0]}, minLength={minLength})");
         }
 
@@ -278,7 +280,7 @@ internal static class WaterLook
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.ApplyFloat", Number2, $"WaterLook.ApplyFloat: returns {done} (name={p[1]})");
+            ModLog.Every("WaterLook.ApplyFloat", LogSeconds, $"WaterLook.ApplyFloat: returns {done} (name={p[1]})");
         }
 
         return done;
@@ -294,7 +296,7 @@ internal static class WaterLook
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.ApplyColor", Number2, $"WaterLook.ApplyColor: returns {done} (name={p[1]})");
+            ModLog.Every("WaterLook.ApplyColor", LogSeconds, $"WaterLook.ApplyColor: returns {done} (name={p[1]})");
         }
 
         return done;
@@ -310,7 +312,7 @@ internal static class WaterLook
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.ApplyVector", Number2, $"WaterLook.ApplyVector: returns {done} (name={p[1]})");
+            ModLog.Every("WaterLook.ApplyVector", LogSeconds, $"WaterLook.ApplyVector: returns {done} (name={p[1]})");
         }
 
         return done;
@@ -328,7 +330,7 @@ internal static class WaterLook
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.ApplyTiling", Number2, $"WaterLook.ApplyTiling: returns {done} (name={p[1]})");
+            ModLog.Every("WaterLook.ApplyTiling", LogSeconds, $"WaterLook.ApplyTiling: returns {done} (name={p[1]})");
         }
 
         return done;
@@ -369,7 +371,7 @@ internal static class WaterLook
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.ApplyParts", Number2, $"WaterLook.ApplyParts: returns {done} (key={p[0]})");
+            ModLog.Every("WaterLook.ApplyParts", LogSeconds, $"WaterLook.ApplyParts: returns {done} (key={p[0]})");
         }
 
         return done;
@@ -386,7 +388,7 @@ internal static class WaterLook
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.ParseVector", Number2, $"WaterLook.ParseVector: returns {v} (key={p[0]})");
+            ModLog.Every("WaterLook.ParseVector", LogSeconds, $"WaterLook.ParseVector: returns {v} (key={p[0]})");
         }
 
         return v;
@@ -413,7 +415,7 @@ internal static class WaterLook
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.ApplyDepth", Number2, $"WaterLook.ApplyDepth: returns {done} (depth={text})");
+            ModLog.Every("WaterLook.ApplyDepth", LogSeconds, $"WaterLook.ApplyDepth: returns {done} (depth={text})");
         }
 
         return done;
@@ -423,7 +425,7 @@ internal static class WaterLook
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WaterLook.Parse", Number2, $"WaterLook.Parse(s={s})");
+            ModLog.Every("WaterLook.Parse", LogSeconds, $"WaterLook.Parse(s={s})");
         }
 
         return float.Parse(s, NumberStyles.Float, Inv);

@@ -14,13 +14,13 @@ internal static partial class PoolWater
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolWater.GameWater", Number2,
+            ModLog.Every("PoolWater.GameWater", LogSeconds,
                 $"PoolWater.GameWater: vanilla material cached={_vanilla != null}");
         }
 
         if (_vanilla == null && Time.unscaledTime >= _nextSearch)
         {
-            _nextSearch = Time.unscaledTime + Number22;
+            _nextSearch = Time.unscaledTime + SearchSeconds;
             _vanilla = BuildVanilla();
             if (_vanilla != null)
             {
@@ -48,7 +48,7 @@ internal static partial class PoolWater
                 Material gameWater = _vanilla;
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolWater.GameWater:475", Number2,
+                    ModLog.Every("PoolWater.GameWater:475", LogSeconds,
                         $"PoolWater.GameWater: returns {gameWater} (line 475)");
                 }
 
@@ -60,7 +60,7 @@ internal static partial class PoolWater
             Material gameWaterResult = _clear;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolWater.GameWater:249", Number2,
+                ModLog.Every("PoolWater.GameWater:249", LogSeconds,
                     $"PoolWater.GameWater: returns {gameWaterResult} (line 487)");
             }
 
@@ -73,7 +73,7 @@ internal static partial class PoolWater
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolWater.FeedTime", Number2,
+            ModLog.Every("PoolWater.FeedTime", LogSeconds,
                 $"PoolWater.FeedTime: vanilla cached={_vanilla != null}, frame {Time.frameCount}");
         }
 
@@ -81,7 +81,7 @@ internal static partial class PoolWater
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolWater.FeedTime:256", Number2,
+                ModLog.Every("PoolWater.FeedTime:256", LogSeconds,
                     $"PoolWater.FeedTime: returns (line 508) - when _vanilla == null || Time.frameCount == " +
                     $"_timeFrame: _vanilla={_vanilla}, Time.frameCount={Time.frameCount}, _timeFrame={_timeFrame}");
             }
@@ -102,7 +102,7 @@ internal static partial class PoolWater
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolWater.FeedTime:259", Number2,
+                ModLog.Every("PoolWater.FeedTime:259", LogSeconds,
                     $"PoolWater.FeedTime: _WaterTime not readable, Time.time used: {e.GetType().FullName}: " +
                     $"{e.Message}");
             }
@@ -117,7 +117,7 @@ internal static partial class PoolWater
         bool drawable = water && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolWater.Drawable", Number2, $"PoolWater.Drawable: returns {drawable} (v={v})");
+            ModLog.Every("PoolWater.Drawable", LogSeconds, $"PoolWater.Drawable: returns {drawable} (v={v})");
         }
 
         return drawable;
@@ -129,7 +129,7 @@ internal static partial class PoolWater
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolWater.Tick:543", Number2, $"PoolWater.Tick: returns (line 543) - inputs (v={v})");
+                ModLog.Every("PoolWater.Tick:543", LogSeconds, $"PoolWater.Tick: returns (line 543) - inputs (v={v})");
             }
 
             return;
@@ -150,7 +150,7 @@ internal static partial class PoolWater
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolWater.Tick:562", Number2,
+            ModLog.Every("PoolWater.Tick:562", LogSeconds,
                 $"PoolWater.Tick: v={v}, fresh={fresh}, material={mat}");
         }
 
@@ -194,7 +194,7 @@ internal static partial class PoolWater
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolWater.ApplyMaterial", Number2,
+            ModLog.Every("PoolWater.ApplyMaterial", LogSeconds,
                 $"PoolWater.ApplyMaterial: pool {v.name} drawn with {mat.name}");
         }
     }

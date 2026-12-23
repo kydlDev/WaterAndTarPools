@@ -61,7 +61,7 @@ internal static partial class PoolShapeTests
             yield return new WaitForSeconds(3f);
             WallsPlace(w);
             float t0 = Time.time;
-            while (PoolDebug.BudgetFor(v).WallPasses == w.B0.WallPasses && Time.time < t0 + Number4 && !Cancel)
+            while (PoolDebug.BudgetFor(v).WallPasses == w.B0.WallPasses && Time.time < t0 + WallPassTimeout && !Cancel)
             {
                 yield return null;
             }
@@ -103,14 +103,14 @@ internal static partial class PoolShapeTests
 
         Synth[v] = tank;
         float t0 = Time.time;
-        while (!PoolDebug.Ready(v) && Time.time < t0 + Number15 && !Cancel)
+        while (!PoolDebug.Ready(v) && Time.time < t0 + ReadyTimeout && !Cancel)
         {
             yield return null;
         }
 
         bool ok = false;
         t0 = Time.time;
-        while (!ok && Time.time < t0 + Number6 && !Cancel)
+        while (!ok && Time.time < t0 + SettleTimeout && !Cancel)
         {
             yield return new WaitForSeconds(0.5f);
             ok = PoolDebug.Ready(v) && SyntheticApplied(v, tank);
@@ -125,7 +125,7 @@ internal static partial class PoolShapeTests
         Vector3 land;
         if (!Crosshair(out land))
         {
-            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * Number12;
+            land = Player.m_localPlayer.transform.position + Player.m_localPlayer.transform.forward * BuildDistance;
         }
 
         if (RuleLog.IsOn())
@@ -184,7 +184,7 @@ internal static partial class PoolShapeTests
                         continue;
                     }
 
-                    if (d[i] > Number0p02)
+                    if (d[i] > DepthTolerance)
                     {
                         sum += h[i] + d[i];
                         wet++;
@@ -204,7 +204,7 @@ internal static partial class PoolShapeTests
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolShapeTests.Copy", Number2, $"PoolShapeTests.Copy(b={b})");
+            ModLog.Every("PoolShapeTests.Copy", LogSeconds, $"PoolShapeTests.Copy(b={b})");
         }
 
         return b.Clone();

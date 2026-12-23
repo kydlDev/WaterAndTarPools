@@ -27,19 +27,19 @@ namespace WaterAndTarPools.Debug;
 /// </summary>
 internal static partial class PoolShapeTests
 {
-    private const double Number2 = 2d;
-    private const float Number0p02 = 0.02f;
-    private const float Number0p01 = 0.01f;
-    private const float Number6 = 6f;
-    private const float Number15 = 15f;
-    private const float Number12 = 12f;
-    private const float Number4 = 4f;
-    private const int Number42 = 4;
-    private const float Number0p15 = 0.15f;
-    private const float Number0p1 = 0.1f;
-    private const float Number0p8 = 0.8f;
-    private const float Number0p05 = 0.05f;
-    private const float Number0p5 = 0.5f;
+    private const double LogSeconds = 2d;
+    private const float DepthTolerance = 0.02f;
+    private const float HeightTolerance = 0.01f;
+    private const float SettleTimeout = 6f;
+    private const float ReadyTimeout = 15f;
+    private const float BuildDistance = 12f;
+    private const float WallPassTimeout = 4f;
+    private const int StraightNeighbours = 4;
+    private const float StrayShare = 0.15f;
+    private const float ThinShare = 0.1f;
+    private const float RimShare = 0.8f;
+    private const float LevelTolerance = 0.05f;
+    private const float MinVolumeTolerance = 0.5f;
 
     private const float ShapeHold = 15f, WallsWatch = 6f;
 

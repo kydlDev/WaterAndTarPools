@@ -21,12 +21,12 @@ namespace WaterAndTarPools.Debug;
 internal static class PoolProbe
 {
     private const int QuarterTurnDegrees = 90;
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
     private const int HalfDivisor = 2;
-    private const float Number0p01 = 0.01f;
+    private const float LevelTolerance = 0.01f;
     private const float Epsilon0p0005 = 0.0005f;
-    private const int Number8 = 8;
-    private const int Number80 = 80;
+    private const int Neighbours = 8;
+    private const int MaxProbeSteps = 80;
 
     // --- rim: where would the water escape?
     // ---------------------------------------------------------------------------------
@@ -129,7 +129,7 @@ internal static class PoolProbe
         int gx = Mathf.Clamp(Mathf.RoundToInt((at.x - (o.x - w * v.m_scale * 0.5f)) / v.m_scale), 1, w - 1);
         int gy = Mathf.Clamp(Mathf.RoundToInt((at.z - (o.z - w * v.m_scale * 0.5f)) / v.m_scale), 1, w - 1);
         int seed = gy * stride + gx;
-        for (int step = 0; step < Number80; step++)
+        for (int step = 0; step < MaxProbeSteps; step++)
         {
             int best = LowerGround(seed, w);
             if (best == seed)
@@ -151,7 +151,7 @@ internal static class PoolProbe
     private static int LowerGround(int seed, int w)
     {
         int stride = w + 1, cx = seed % stride, cy = seed / stride, best = seed;
-        for (int k = 0; k < Number8; k++)
+        for (int k = 0; k < Neighbours; k++)
         {
             int nx = cx + Ox[k], ny = cy + Oy[k];
             bool inside = nx >= 1 && ny >= 1 && nx <= w - 1 && ny <= w - 1;
@@ -164,7 +164,7 @@ internal static class PoolProbe
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolProbe.LowerGround", Number2, $"PoolProbe.LowerGround: returns {best} (seed={seed})");
+            ModLog.Every("PoolProbe.LowerGround", LogSeconds, $"PoolProbe.LowerGround: returns {best} (seed={seed})");
         }
 
         return best;
@@ -194,7 +194,7 @@ internal static class PoolProbe
         int w = v.m_width, stride = w + 1, pass4, pass8;
         float oy = v.transform.position.y;
         float s4 = SpillLevel(seed, w, stride, false, out pass4), s8 = SpillLevel(seed, w, stride, true, out pass8);
-        string closed = s4 >= MaxLevelProbe - Number0p01
+        string closed = s4 >= MaxLevelProbe - LevelTolerance
             ? ". The basin is closed up to the top of the grid's height range."
             : "";
         Say("RIM: basin around the crosshair has its floor at y " + F2(oy + _h[seed]) + ". Water overflows at y " +
@@ -270,7 +270,7 @@ internal static class PoolProbe
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolProbe.Dump", Number2, $"PoolProbe.Dump(t={t}, inst={inst})");
+            ModLog.Every("PoolProbe.Dump", LogSeconds, $"PoolProbe.Dump(t={t}, inst={inst})");
         }
 
         // AccessTools lists every declared member (public and not, static and instance): the dump needs them all.
@@ -333,7 +333,7 @@ internal static class PoolProbe
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolProbe.FieldText", Number2, $"PoolProbe.FieldText: returns {val} (field {f.Name})");
+            ModLog.Every("PoolProbe.FieldText", LogSeconds, $"PoolProbe.FieldText: returns {val} (field {f.Name})");
         }
 
         return val;

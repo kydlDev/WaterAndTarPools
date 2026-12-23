@@ -14,13 +14,13 @@ internal static partial class TarPool
     [HarmonyPatch(typeof(ZNetScene), "Awake")]
     internal static class Patch_ZNetSceneAwake
     {
-        private const double Number2Local = 2d;
+        private const double LogSeconds = 2d;
 
         internal static void Postfix(ZNetScene __instance)
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("Patch_ZNetSceneAwake.Postfix", Number2Local,
+                RuleLog.Every("Patch_ZNetSceneAwake.Postfix", LogSeconds,
                     $"Patch_ZNetSceneAwake.Postfix(__instance={__instance})");
             }
 

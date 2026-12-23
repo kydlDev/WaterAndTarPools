@@ -18,21 +18,19 @@ namespace WaterAndTarPools.Debug;
 /// known exactly (PoolTests).
 internal static partial class PoolTankTests
 {
-    private const float Number1002 = 100f;
-    private const float Number0p012 = 0.01f;
-    private const int Number3 = 3;
+    private const float Percent = 100f;
+    private const float HeightTolerance = 0.01f;
+    private const int MinTankRadius = 3;
 
     private const float Epsilon0p001 = 0.001f;
-    private const float Number0p01 = 0.01f;
-    private const float Number100 = 100f;
-    private const float Number6 = 6f;
-    private const float Number15 = 15f;
-    private const int Number2 = 2;
-    private const float Number10 = 10f;
-    private const int Number30 = 30;
-    private const float Number12 = 12f;
-    private const float Number0p5 = 0.5f;
-    private const double Number22 = 2d;
+    private const float SettleTimeout = 6f;
+    private const float ReadyTimeout = 15f;
+    private const int RadiusSides = 2;
+    private const float MaxWallHeight = 10f;
+    private const int MaxTankRadius = 30;
+    private const float BuildDistance = 12f;
+    private const float SwitchOnAbove = 0.5f;
+    private const double LogSeconds = 2d;
 
     private const float HoldAfterPour = 25f; // tank test: watch time after the last stroke
     internal static readonly Dictionary<LiquidVolume, Tank> Synth = new();
@@ -41,7 +39,7 @@ internal static partial class PoolTankTests
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Tank.IsSynthetic", Number22, $"Tank.IsSynthetic(v={v})");
+            ModLog.Every("Tank.IsSynthetic", LogSeconds, $"Tank.IsSynthetic(v={v})");
         }
 
         Tank t;
@@ -50,7 +48,7 @@ internal static partial class PoolTankTests
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Tank.IsSynthetic:41", Number22,
+                ModLog.Every("Tank.IsSynthetic:41", LogSeconds,
                     $"Tank.IsSynthetic: returns false (line 41) - inputs (v={v})");
             }
 
@@ -61,7 +59,7 @@ internal static partial class PoolTankTests
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("Tank.IsSynthetic:43", Number22,
+                ModLog.Every("Tank.IsSynthetic:43", LogSeconds,
                     $"Tank.IsSynthetic: returns true (line 43) - inputs (v={v})");
             }
 
@@ -75,7 +73,7 @@ internal static partial class PoolTankTests
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Tank.ApplySynthetic", Number22, $"Tank.ApplySynthetic(v={v})");
+            ModLog.Every("Tank.ApplySynthetic", LogSeconds, $"Tank.ApplySynthetic(v={v})");
         }
 
         Tank t = null;
@@ -90,7 +88,7 @@ internal static partial class PoolTankTests
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Tank.ApplySynthetic:52", Number22,
+            ModLog.Every("Tank.ApplySynthetic:52", LogSeconds,
                 $"Tank.ApplySynthetic: known={known}, ready={ready} (v={v})");
         }
     }

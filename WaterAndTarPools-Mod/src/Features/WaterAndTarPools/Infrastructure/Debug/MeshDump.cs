@@ -27,16 +27,14 @@ namespace WaterAndTarPools.Debug;
 /// </summary>
 internal static class MeshDump
 {
-    private const int Number9992 = 999;
-    private const float Number0p12 = 0.1f;
+    private const int MaxShownDelta = 999;
+    private const float WetDepth = 0.1f;
 
-    private const double Number2 = 2d;
-    private const int Number999 = 999;
+    private const double LogSeconds = 2d;
     private const int DeltaWidth = 5;
     private const float Epsilon0p001 = 0.001f;
-    private const float Number0p1 = 0.1f;
-    private const float Number80 = 80f;
-    private const int Number24 = 24;
+    private const float LookDistance = 80f;
+    private const int MaxRadius = 24;
 
     private const string FileName = "WaterAndTarPools.MeshDump.txt";
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -45,7 +43,7 @@ internal static class MeshDump
     /// Expected outcome: as many rows written as grid points in the window (the returned text says both numbers).
     internal static string Run(int radius)
     {
-        radius = Mathf.Clamp(radius, 1, Number24);
+        radius = Mathf.Clamp(radius, 1, MaxRadius);
         RaycastHit hit;
         string refusal = CrosshairHit(out hit);
         string result = refusal;
@@ -75,7 +73,7 @@ internal static class MeshDump
         {
             refusal = "meshdump: no camera";
         }
-        else if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, Number80, ~0,
+        else if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, LookDistance, ~0,
                      QueryTriggerInteraction.Ignore))
         {
             refusal = "meshdump: the crosshair points at nothing within 80 m";
@@ -196,7 +194,8 @@ internal static class MeshDump
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("MeshDump.Dump:67", Number2, $"MeshDump.LoadGrid: returns {ready} (pool {c.V.name}, n={n})");
+            ModLog.Every("MeshDump.Dump:67", LogSeconds, $"MeshDump.LoadGrid: returns {ready} (pool {c.V.name}, " +
+                $"n={n})");
         }
 
         return ready;
@@ -236,7 +235,7 @@ internal static class MeshDump
                          ") to " + path + (written == expected ? "" : " - ROWS MISSING");
         if (RuleLog.IsOn())
         {
-            ModLog.Every("MeshDump.WriteWindow", Number2, $"MeshDump.WriteWindow: returns {summary}");
+            ModLog.Every("MeshDump.WriteWindow", LogSeconds, $"MeshDump.WriteWindow: returns {summary}");
         }
 
         return summary;
@@ -252,7 +251,7 @@ internal static class MeshDump
             {
                 bool inGrid = x >= 0 && y >= 0 && x <= c.W && y <= c.W;
                 int i = y * c.Stride + x;
-                if (inGrid && c.D[i] >= Number0p1 && c.H[i] + c.D[i] > level)
+                if (inGrid && c.D[i] >= WetDepth && c.H[i] + c.D[i] > level)
                 {
                     level = c.H[i] + c.D[i];
                 }
@@ -308,12 +307,13 @@ internal static class MeshDump
                 .Append(',').Append(dc.ToString("0", Inv)).AppendLine();
             written = 1;
             c.Map.Append(MapChar(isWall, c.D[i]));
-            c.Delta.Append(Mathf.Clamp(Mathf.RoundToInt(dc), -Number999, Number9992).ToString(Inv).PadLeft(DeltaWidth));
+            c.Delta.Append(
+                Mathf.Clamp(Mathf.RoundToInt(dc), -MaxShownDelta, MaxShownDelta).ToString(Inv).PadLeft(DeltaWidth));
         }
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("MeshDump.WriteCell", Number2, $"MeshDump.WriteCell: returns {written} (x={x}, y={y})");
+            ModLog.Every("MeshDump.WriteCell", LogSeconds, $"MeshDump.WriteCell: returns {written} (x={x}, y={y})");
         }
 
         return written;
@@ -325,7 +325,7 @@ internal static class MeshDump
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("MeshDump.GameY", Number2, $"MeshDump.GameY(v={v}, x={x}, y={y})");
+            ModLog.Every("MeshDump.GameY", LogSeconds, $"MeshDump.GameY(v={v}, x={x}, y={y})");
         }
 
         if (MCalcVertex == null)
@@ -333,7 +333,7 @@ internal static class MeshDump
             const float gameYResult = float.NaN;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("MeshDump.GameY:122", Number2, $"MeshDump.GameY: returns {gameYResult} (line 122)");
+                ModLog.Every("MeshDump.GameY:122", LogSeconds, $"MeshDump.GameY: returns {gameYResult} (line 122)");
             }
 
             return gameYResult;
@@ -344,7 +344,7 @@ internal static class MeshDump
             float gameYValue = r is Vector3 p ? p.y : float.NaN;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("MeshDump.GameY:124", Number2, $"MeshDump.GameY: returns {gameYValue} (line 124)");
+                ModLog.Every("MeshDump.GameY:124", LogSeconds, $"MeshDump.GameY: returns {gameYValue} (line 124)");
             }
 
             return gameYValue;
@@ -369,7 +369,7 @@ internal static class MeshDump
             return mapChar;
         }
 
-        if (depth >= Number0p12)
+        if (depth >= WetDepth)
         {
             const char mapChar2 = '~';
             if (RuleLog.IsOn())
@@ -404,7 +404,7 @@ internal static class MeshDump
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("DumpCtx.DumpCtx", Number2, $"DumpCtx.DumpCtx: level={Level}");
+                ModLog.Every("DumpCtx.DumpCtx", LogSeconds, $"DumpCtx.DumpCtx: level={Level}");
             }
         }
     }

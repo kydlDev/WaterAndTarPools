@@ -12,7 +12,7 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static class RunoffMath
 {
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
 
     internal const float MaxRunoffDistance = 20f; // m, from the landing point of the player's stroke
 
@@ -28,7 +28,7 @@ internal static class RunoffMath
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("RunoffMath.Decide", Number2,
+            RuleLog.Every("RunoffMath.Decide", LogSeconds,
                 $"RunoffMath.Decide(farInto={farInto}, farPrev={farPrev}, reachedSea={reachedSea})");
         }
 
@@ -39,7 +39,7 @@ internal static class RunoffMath
             {
                 if (RuleLog.IsOn())
                 {
-                    RuleLog.Every("RunoffMath.Decide:22", Number2,
+                    RuleLog.Every("RunoffMath.Decide:22", LogSeconds,
                         $"RunoffMath.Decide: returns false (line 22) - inputs (farInto={farInto}, farPrev={farPrev}, " +
                         $"reachedSea={reachedSea})");
                 }
@@ -54,7 +54,7 @@ internal static class RunoffMath
             {
                 if (RuleLog.IsOn())
                 {
-                    RuleLog.Every("RunoffMath.Decide:23", Number2,
+                    RuleLog.Every("RunoffMath.Decide:23", LogSeconds,
                         $"RunoffMath.Decide: returns false (line 23) - inputs (farInto={farInto}, farPrev={farPrev}, " +
                         $"reachedSea={reachedSea})");
                 }
@@ -69,7 +69,7 @@ internal static class RunoffMath
             {
                 if (RuleLog.IsOn())
                 {
-                    RuleLog.Every("RunoffMath.Decide:24", Number2,
+                    RuleLog.Every("RunoffMath.Decide:24", LogSeconds,
                         $"RunoffMath.Decide: returns false (line 24) - inputs (farInto={farInto}, farPrev={farPrev}, " +
                         $"reachedSea={reachedSea})");
                 }
@@ -82,7 +82,7 @@ internal static class RunoffMath
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("RunoffMath.Decide:26", Number2,
+                RuleLog.Every("RunoffMath.Decide:26", LogSeconds,
                     $"RunoffMath.Decide: returns true (line 26) - inputs (farInto={farInto}, farPrev={farPrev}, " +
                     $"reachedSea={reachedSea})");
             }

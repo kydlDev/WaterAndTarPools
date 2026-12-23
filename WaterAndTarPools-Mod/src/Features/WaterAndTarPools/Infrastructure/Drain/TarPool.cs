@@ -37,14 +37,15 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static partial class TarPool
 {
-    private const float Number4 = 4f;
+    private const float EdgeInset = 4f;
 
-    private const double Number2 = 2d;
-    private const float Number3 = 3f;
-    private const float Number0p01 = 0.01f;
-    private const float Number0p05 = 0.05f;
-    private const int Number25 = 25;
-    private const float Number1000000 = 1000000f;
+    private const double LogSeconds = 2d;
+    private const float MinTargetDistance = 3f;
+    private const float MaxDelay = 3f;
+    private const float MinDirectionSquare = 0.01f;
+    private const float MinRunoffVolume = 0.05f;
+    private const int VolumesPerFrame = 25;
+    private const float NeverInterval = 1000000f;
 
     internal const string
         PrefabName = "DTP_TarPool3"; // like water: 0.25 m cells over 24 m (user, 2026-10-20: finer edge along walls)
@@ -95,7 +96,7 @@ internal static partial class TarPool
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPool.Get", Number2, $"TarPool.Get(liquid={liquid})");
+            ModLog.Every("TarPool.Get", LogSeconds, $"TarPool.Get(liquid={liquid})");
         }
 
         return liquid == PumpLiquid.Water ? _waterPrefab : _prefab;
@@ -317,7 +318,7 @@ internal static partial class TarPool
                 } // flow between cells grows with sqrt(viscosity)
             }
 
-            Set(lv, "m_randomEffectInterval", Number1000000); // the tar's random bubble effects
+            Set(lv, "m_randomEffectInterval", NeverInterval); // the tar's random bubble effects
             Set(lv, "m_castShadow", false);
         }
         catch (Exception e)

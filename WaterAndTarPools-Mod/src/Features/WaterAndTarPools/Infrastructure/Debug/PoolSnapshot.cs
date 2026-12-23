@@ -16,15 +16,16 @@ namespace WaterAndTarPools.Debug;
 /// its basin overflows (PoolTests).
 internal static partial class PoolSnapshot
 {
-    private const float Number0p03 = 0.03f;
-    private const int Number24 = 24;
-    private const int Number2 = 2;
-    private const float Number0p01 = 0.01f;
-    private const int Number4 = 4;
-    private const int Number8 = 8;
-    private const float Number0p02 = 0.02f;
+    private const double LogSeconds = 2d;
+    private const float BandMargin = 0.03f;
+    private const int LevelSearchSteps = 24;
+    private const int HalfDivisor = 2;
+    private const float SurfaceTolerance = 0.01f;
+    private const int StraightNeighbours = 4;
+    private const int AllNeighbours = 8;
+    private const float WetDepth = 0.02f;
     private const float Epsilon0p001 = 0.001f;
-    private const int Number512 = 512;
+    private const int MaxGridWidth = 512;
 
     internal const float MaxLevelProbe = 12.5f; // top of the height range a pool grid can hold (m_maxDepth 12 + margin)
     internal static readonly int[] Ox = { 1, -1, 0, 0, 1, 1, -1, -1 }, Oy = { 0, 0, 1, -1, 1, -1, 1, -1 };
@@ -140,7 +141,7 @@ internal static partial class PoolSnapshot
         int w = v.m_width;
         string reason = null;
         bool badScale = v.m_scale <= 0f || float.IsNaN(v.m_scale) || float.IsInfinity(v.m_scale);
-        if (w <= 0 || w > Number512 || badScale)
+        if (w <= 0 || w > MaxGridWidth || badScale)
         {
             reason = "invalid dimensions or cell scale (width=" + w + ", scale=" + v.m_scale +
                      "; allowed width 1..512)";
@@ -214,7 +215,7 @@ internal static partial class PoolSnapshot
         bool border = x <= 1 || y <= 1 || x >= w - 1 || y >= w - 1;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Snap.OnBorder", Number24, $"Snap.OnBorder: returns {border} (x={x}, y={y}, w={w})");
+            ModLog.Every("Snap.OnBorder", LogSeconds, $"Snap.OnBorder: returns {border} (x={x}, y={y}, w={w})");
         }
 
         return border;
@@ -287,7 +288,7 @@ internal static partial class PoolSnapshot
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Snap.AddCell", Number24, $"Snap.AddCell(cell={i}, depth={d}, total={sums.Total})");
+            ModLog.Every("Snap.AddCell", LogSeconds, $"Snap.AddCell(cell={i}, depth={d}, total={sums.Total})");
         }
     }
 
@@ -306,8 +307,8 @@ internal static partial class PoolSnapshot
         s.Spill4 = o.y + SpillLevel(deep, w, stride, false, out pass);
         s.Spill8 = o.y + SpillLevel(deep, w, stride, true, out pass);
         s.Pass = pass >= 0
-            ? "(" + F2(o.x + (pass % stride - w / Number2) * v.m_scale) + ", " + F2(o.y + _h[pass]) + ", " +
-              F2(o.z + (pass / stride - w / Number2) * v.m_scale) + ")"
+            ? "(" + F2(o.x + (pass % stride - w / HalfDivisor) * v.m_scale) + ", " + F2(o.y + _h[pass]) + ", " +
+              F2(o.z + (pass / stride - w / HalfDivisor) * v.m_scale) + ")"
             : "-";
         if (RuleLog.IsOn())
         {
@@ -330,7 +331,7 @@ internal static partial class PoolSnapshot
             int i = _q[head++];
             s.Region++;
             inside += _d[i];
-            if (_d[i] > Number0p02)
+            if (_d[i] > WetDepth)
             {
                 float sf = _h[i] + _d[i];
                 smin = Math.Min(smin, sf);
@@ -351,12 +352,12 @@ internal static partial class PoolSnapshot
     private static int EnqueueLower(int i, int w, float surf, int tail)
     {
         int stride = w + 1, x = i % stride, y = i / stride;
-        for (int k = 0; k < Number4; k++)
+        for (int k = 0; k < StraightNeighbours; k++)
         {
             int nx = x + Ox[k], ny = y + Oy[k];
             bool inside = nx >= 0 && ny >= 0 && nx <= w && ny <= w;
             int j = ny * stride + nx;
-            if (!inside || _seen[j] || _h[j] >= surf - Number0p01)
+            if (!inside || _seen[j] || _h[j] >= surf - SurfaceTolerance)
             {
                 continue;
             }
@@ -367,7 +368,7 @@ internal static partial class PoolSnapshot
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Snap.EnqueueLower", Number24, $"Snap.EnqueueLower: returns {tail} (cell={i}, surf={surf})");
+            ModLog.Every("Snap.EnqueueLower", LogSeconds, $"Snap.EnqueueLower: returns {tail} (cell={i}, surf={surf})");
         }
 
         return tail;
@@ -388,7 +389,7 @@ internal static partial class PoolSnapshot
         float lo = _h[seed], hi = MaxLevelProbe;
         if (Escapes(seed, w, stride, hi, diag, null))
         {
-            for (int it = 0; it < Number24; it++)
+            for (int it = 0; it < LevelSearchSteps; it++)
             {
                 float mid = (lo + hi) * 0.5f;
                 if (Escapes(seed, w, stride, mid, diag, null))

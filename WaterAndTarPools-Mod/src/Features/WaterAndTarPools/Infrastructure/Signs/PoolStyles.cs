@@ -20,7 +20,7 @@ namespace WaterAndTarPools.Signs;
 /// </summary>
 internal static class PoolStyles
 {
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
 
     private static readonly Dictionary<string, WaterStyleOption> Mine = new();
     private static string _loadedFor;
@@ -46,7 +46,7 @@ internal static class PoolStyles
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolStyles.World", Number2,
+            ModLog.Every("PoolStyles.World", LogSeconds,
                 $"PoolStyles.World: world state ready={ZoneSystem.instance != null}");
         }
 
@@ -58,7 +58,7 @@ internal static class PoolStyles
             WaterStyleOption worldResult = s;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.World:36", Number2, $"PoolStyles.World: returns {worldResult} (line 36)");
+                ModLog.Every("PoolStyles.World:36", LogSeconds, $"PoolStyles.World: returns {worldResult} (line 36)");
             }
 
             return worldResult;
@@ -67,7 +67,7 @@ internal static class PoolStyles
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.World:37", Number2,
+                ModLog.Every("PoolStyles.World:37", LogSeconds,
                     $"PoolStyles.World: returns null (line 37), world state ready={ZoneSystem.instance != null}");
             }
 
@@ -83,7 +83,7 @@ internal static class PoolStyles
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.Tick:53", Number2,
+                ModLog.Every("PoolStyles.Tick:53", LogSeconds,
                     $"PoolStyles.Tick: returns (line 53) - when Time.unscaledTime < _nextWorldCheck: " +
                     $"Time.unscaledTime={Time.unscaledTime}, _nextWorldCheck={_nextWorldCheck}");
             }
@@ -98,7 +98,7 @@ internal static class PoolStyles
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.Tick:57", Number2,
+                ModLog.Every("PoolStyles.Tick:57", LogSeconds,
                     $"PoolStyles.Tick: returns (line 57) - when key == _lastWorldKey: key={key}, " +
                     $"_lastWorldKey={_lastWorldKey}");
             }
@@ -118,7 +118,7 @@ internal static class PoolStyles
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolStyles.FileFor", Number2, $"PoolStyles.FileFor: world present={ZNet.World != null}");
+            ModLog.Every("PoolStyles.FileFor", LogSeconds, $"PoolStyles.FileFor: world present={ZNet.World != null}");
         }
 
         World w = ZNet.World;
@@ -133,7 +133,7 @@ internal static class PoolStyles
                 world + ".txt");
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.FileFor:70", Number2, $"PoolStyles.FileFor: returns {combine} (line 70)");
+                ModLog.Every("PoolStyles.FileFor:70", LogSeconds, $"PoolStyles.FileFor: returns {combine} (line 70)");
             }
 
             return combine;
@@ -147,7 +147,7 @@ internal static class PoolStyles
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.Load:76", Number2,
+                ModLog.Every("PoolStyles.Load:76", LogSeconds,
                     $"PoolStyles.Load: returns (line 76) - when _loadedFor == file: _loadedFor={_loadedFor}, " +
                     $"file={file}");
             }
@@ -190,7 +190,7 @@ internal static class PoolStyles
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolStyles.ReadLines", Number2,
+            ModLog.Every("PoolStyles.ReadLines", LogSeconds,
                 $"PoolStyles.ReadLines: lines={lines.Length}, mine={Mine.Count}");
         }
     }
@@ -200,7 +200,7 @@ internal static class PoolStyles
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolStyles.MineFor", Number2, $"PoolStyles.MineFor(signId={signId})");
+            ModLog.Every("PoolStyles.MineFor", LogSeconds, $"PoolStyles.MineFor(signId={signId})");
         }
 
         Load();
@@ -209,7 +209,7 @@ internal static class PoolStyles
             WaterStyleOption? mineFor = signId != null && Mine.TryGetValue(signId, out s) ? s : null;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.MineFor:100", Number2, $"PoolStyles.MineFor: returns {mineFor} (line 100)");
+                ModLog.Every("PoolStyles.MineFor:100", LogSeconds, $"PoolStyles.MineFor: returns {mineFor} (line 100)");
             }
 
             return mineFor;
@@ -258,7 +258,7 @@ internal static class PoolStyles
             int setMine = Mine.Count;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.SetMine:120", Number2, $"PoolStyles.SetMine: returns {setMine} (line 120)");
+                ModLog.Every("PoolStyles.SetMine:120", LogSeconds, $"PoolStyles.SetMine: returns {setMine} (line 120)");
             }
 
             return setMine;
@@ -272,7 +272,7 @@ internal static class PoolStyles
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolStyles.For", Number2, $"PoolStyles.For(v={v})");
+            ModLog.Every("PoolStyles.For", LogSeconds, $"PoolStyles.For(v={v})");
         }
 
         PoolSign sign = SignFor(v);
@@ -281,7 +281,7 @@ internal static class PoolStyles
             WaterStyleOption result = mine ?? Default;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.For:130", Number2, $"PoolStyles.For: returns {result} (line 130)");
+                ModLog.Every("PoolStyles.For:130", LogSeconds, $"PoolStyles.For: returns {result} (line 130)");
             }
 
             return result;
@@ -303,7 +303,7 @@ internal static class PoolStyles
             PoolSign signFor = found;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolStyles.SignFor:138", Number2, $"PoolStyles.SignFor: returns {signFor} (line 138)");
+                ModLog.Every("PoolStyles.SignFor:138", LogSeconds, $"PoolStyles.SignFor: returns {signFor} (line 138)");
             }
 
             return signFor;

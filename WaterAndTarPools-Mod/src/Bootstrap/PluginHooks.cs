@@ -17,7 +17,7 @@ namespace WaterAndTarPools;
 
 internal static class PluginHooks
 {
-    private const int Number6 = 6;
+    private const int DefaultDumpRadius = 6;
 
     internal static void HandSplashToDrainTarPit(AssetBundle bundle)
     {
@@ -53,7 +53,8 @@ internal static class PluginHooks
         PoolVolumeHooks.Install();
         PoolHooks.Commands["ptest"] = args => PoolTests.Run(args);
         PoolHooks.Commands["meshdump"] = args =>
-            DtpCommands.Print(MeshDump.Run(args.Length > 0 && int.TryParse(args[0], out int r) ? r : Number6));
+            DtpCommands.Print(
+                MeshDump.Run(args.Length > 0 && int.TryParse(args[0], out int r) ? r : DefaultDumpRadius));
         PoolHooks.Commands["cleanpools"] = CleanPools;
     }
 

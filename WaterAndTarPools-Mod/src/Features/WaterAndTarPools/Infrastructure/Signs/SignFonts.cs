@@ -16,7 +16,7 @@ namespace WaterAndTarPools.Signs;
 /// </summary>
 internal static class SignFonts
 {
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
 
     private static readonly Dictionary<string, TMP_FontAsset> ByName = new();
     private static readonly List<string> Names = new();
@@ -66,7 +66,7 @@ internal static class SignFonts
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignFonts.All", Number2, $"SignFonts.All: cached names={Names.Count}");
+            ModLog.Every("SignFonts.All", LogSeconds, $"SignFonts.All: cached names={Names.Count}");
         }
 
         if (Names.Count == 0)
@@ -78,7 +78,7 @@ internal static class SignFonts
             List<string> allResult = Names;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("SignFonts.All:29", Number2, $"SignFonts.All: returns {allResult} (line 29)");
+                ModLog.Every("SignFonts.All:29", LogSeconds, $"SignFonts.All: returns {allResult} (line 29)");
             }
 
             return allResult;
@@ -111,7 +111,7 @@ internal static class SignFonts
             int refresh = Names.Count;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("SignFonts.Refresh:43", Number2, $"SignFonts.Refresh: returns {refresh} (line 43)");
+                ModLog.Every("SignFonts.Refresh:43", LogSeconds, $"SignFonts.Refresh: returns {refresh} (line 43)");
             }
 
             return refresh;
@@ -138,7 +138,7 @@ internal static class SignFonts
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignFonts.Apply", Number2,
+            ModLog.Every("SignFonts.Apply", LogSeconds,
                 $"SignFonts.Apply(text={text}, style={style}, defFont={defFont}, defMin={defMin}, defMax={defMax})");
         }
 
@@ -157,7 +157,7 @@ internal static class SignFonts
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignFonts.Apply:82", Number2, $"SignFonts.Apply: returns {result} (text={text})");
+            ModLog.Every("SignFonts.Apply:82", LogSeconds, $"SignFonts.Apply: returns {result} (text={text})");
         }
 
         return result;
@@ -175,7 +175,8 @@ internal static class SignFonts
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignFonts.ResolveFont", Number2, $"SignFonts.ResolveFont: returns {f} (font={style.Font})");
+            ModLog.Every("SignFonts.ResolveFont", LogSeconds, $"SignFonts.ResolveFont: returns {f} " +
+                $"(font={style.Font})");
         }
 
         return f;
@@ -198,7 +199,7 @@ internal static class SignFonts
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignFonts.SetSize", Number2, $"SignFonts.SetSize: auto={auto}, size={style.Size}");
+            ModLog.Every("SignFonts.SetSize", LogSeconds, $"SignFonts.SetSize: auto={auto}, size={style.Size}");
         }
     }
 
@@ -232,7 +233,7 @@ internal static class SignFonts
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignFonts.NeutralFace", Number2, $"SignFonts.NeutralFace(text={text})");
+            ModLog.Every("SignFonts.NeutralFace", LogSeconds, $"SignFonts.NeutralFace(text={text})");
         }
 
         Material m = text.fontMaterial; // per-text instance (the shared font material is not touched)
@@ -255,7 +256,7 @@ internal static class SignFonts
                                  (m != null && m.shader != null ? m.shader.name : "?") + "')";
             if (RuleLog.IsOn())
             {
-                ModLog.Every("SignFonts.NeutralFace:114", Number2,
+                ModLog.Every("SignFonts.NeutralFace:114", LogSeconds,
                     $"SignFonts.NeutralFace: returns {neutralFace} (line 114)");
             }
 

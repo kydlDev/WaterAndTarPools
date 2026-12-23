@@ -38,12 +38,13 @@ namespace WaterAndTarPools.Debug;
 /// </summary>
 internal static class PoolTests
 {
-    private const int Number22 = 2;
+    private const int SecondArgument = 2;
 
-    private const float Number6 = 6f;
-    private const int Number2 = 2;
-    private const float Number10 = 10f;
-    private const float Number60 = 60f;
+    private const float DefaultWallHeight = 6f;
+    private const float DefaultSteps = 6f;
+    private const float DefaultPours = 10f;
+    private const float DefaultTankRadius = 10f;
+    private const float DefaultWatchSeconds = 60f;
 
     internal const float SampleSeconds = 0.25f;
     internal const float DefaultPourInterval = 0.5f;
@@ -173,10 +174,10 @@ internal static class PoolTests
         switch (sub)
         {
             case "watch":
-                Start(Watch(Arg(args, 1, Number60)));
+                Start(Watch(Arg(args, 1, DefaultWatchSeconds)));
                 break;
             case "pour":
-                Start(Pour((int)Arg(args, 1, Number10), Arg(args, Number22, DefaultPourInterval)));
+                Start(Pour((int)Arg(args, 1, DefaultPours), Arg(args, SecondArgument, DefaultPourInterval)));
                 break;
             case "tank":
                 StartTank(args);
@@ -203,7 +204,7 @@ internal static class PoolTests
         const int volumeArg = 3, injectArg = 4;
         const float volumeDefault = 8f;
         bool inject = args.Length > injectArg && args[injectArg].ToLowerInvariant() == "inject";
-        Start(TankTest((int)Arg(args, 1, Number10), Arg(args, Number22, Number6),
+        Start(TankTest((int)Arg(args, 1, DefaultTankRadius), Arg(args, SecondArgument, DefaultWallHeight),
             (int)Arg(args, volumeArg, volumeDefault), inject));
         if (RuleLog.IsOn())
         {
@@ -215,10 +216,10 @@ internal static class PoolTests
     {
         const int rimArg = 3, stepsArg = 4;
         string shape = args.Length > 1 ? args[1].ToLowerInvariant() : "closed";
-        bool tar = args.Length > Number2 && args[Number22].ToLowerInvariant() == "tar";
+        bool tar = args.Length > SecondArgument && args[SecondArgument].ToLowerInvariant() == "tar";
         bool rim1 = args.Length > rimArg && args[rimArg].ToLowerInvariant() == "rim1";
         Start(PoolShapeTests.ShapeTest(shape, tar ? PumpLiquid.Tar : PumpLiquid.Water, rim1,
-            (int)Arg(args, stepsArg, Number6)));
+            (int)Arg(args, stepsArg, DefaultSteps)));
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolTests.StartShape: shape={shape}, tar={tar}, rim1={rim1}");

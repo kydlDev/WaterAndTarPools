@@ -31,12 +31,12 @@ namespace WaterAndTarPools.Visuals;
 /// </summary>
 internal static partial class PoolWater
 {
-    private const double Number2 = 2d;
-    private const float Number22 = 2f;
-    private const int Number3000 = 3000;
-    private const float Number0p98 = 0.98f;
-    private const float Number0p15 = 0.15f;
-    private const float Number3 = 3f;
+    private const double LogSeconds = 2d;
+    private const float SearchSeconds = 2f;
+    private const int TransparentQueue = 3000;
+    private const float WaterGloss = 0.98f;
+    private const float CalmBump = 0.15f;
+    private const float TransparentMode = 3f;
 
     // T-012 step 1: no ocean surface loaded yet (inland, right after loading the world) - the game's water material is
     // usually in memory anyway (the ocean prefab); take it from there so the pools get their real look at once instead
@@ -94,7 +94,7 @@ internal static partial class PoolWater
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolWater.RequestRefresh", Number2,
+            ModLog.Every("PoolWater.RequestRefresh", LogSeconds,
                 $"PoolWater.RequestRefresh(): tick={Environment.TickCount}");
         }
 
@@ -127,7 +127,7 @@ internal static partial class PoolWater
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolWater.StyleLook", Number2, $"PoolWater.StyleLook(): tick={Environment.TickCount}");
+            ModLog.Every("PoolWater.StyleLook", LogSeconds, $"PoolWater.StyleLook(): tick={Environment.TickCount}");
         }
 
         return StyleLook(StyleInUse);
@@ -139,7 +139,7 @@ internal static partial class PoolWater
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolWater.StyleLook", Number2, $"PoolWater.StyleLook(s={s})");
+            ModLog.Every("PoolWater.StyleLook", LogSeconds, $"PoolWater.StyleLook(s={s})");
         }
 
         return s == WaterStyleOption.Game ? null : StyleMaterial(s);
@@ -188,7 +188,7 @@ internal static partial class PoolWater
             Material m = sh != null ? StandardClear(sh) : FromTar(tar);
             if (m != null)
             {
-                m.renderQueue = Number3000;
+                m.renderQueue = TransparentQueue;
                 m.name = "DTP_WaterClear";
                 m.color = new Color(0.20f, 0.50f, 0.62f, 0.38f);
                 Object.DontDestroyOnLoad(m);
@@ -209,14 +209,14 @@ internal static partial class PoolWater
     private static Material StandardClear(Shader sh)
     {
         var m = new Material(sh);
-        m.SetFloat("_Mode", Number3); // Transparent
+        m.SetFloat("_Mode", TransparentMode); // Transparent
         m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
         m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
         m.SetInt("_ZWrite", 0);
         m.DisableKeyword("_ALPHATEST_ON");
         m.EnableKeyword("_ALPHABLEND_ON");
         m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-        SetFloatIfPresent(m, "_Glossiness", Number0p98);
+        SetFloatIfPresent(m, "_Glossiness", WaterGloss);
         SetFloatIfPresent(m, "_Metallic", 0f);
         if (RuleLog.IsOn())
         {
@@ -233,9 +233,9 @@ internal static partial class PoolWater
         if (tar != null)
         {
             m = new Material(tar);
-            SetFloatIfPresent(m, "_BumpScale", Number0p15); // calm: the tar's ripple is toned down
-            SetFloatIfPresent(m, "_Glossiness", Number0p98);
-            SetFloatIfPresent(m, "_Smoothness", Number0p98);
+            SetFloatIfPresent(m, "_BumpScale", CalmBump); // calm: the tar's ripple is toned down
+            SetFloatIfPresent(m, "_Glossiness", WaterGloss);
+            SetFloatIfPresent(m, "_Smoothness", WaterGloss);
             SetFloatIfPresent(m, "_Metallic", 0f);
         }
 
@@ -273,7 +273,7 @@ internal static partial class PoolWater
                 Material buildVanilla = FromLoadedMaterials();
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolWater.BuildVanilla:141", Number2,
+                    ModLog.Every("PoolWater.BuildVanilla:141", LogSeconds,
                         $"PoolWater.BuildVanilla: returns {buildVanilla} (line 258)");
                 }
 
@@ -348,7 +348,7 @@ internal static partial class PoolWater
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolWater.Configure", Number2, $"PoolWater.Configure(m={m})");
+            ModLog.Every("PoolWater.Configure", LogSeconds, $"PoolWater.Configure(m={m})");
         }
 
         float d = Mathf.Clamp01(ModSettings.VisualsEnable.Value
@@ -390,7 +390,7 @@ internal static partial class PoolWater
             Material styleMaterial = m;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolWater.StyleMaterial:196", Number2,
+                ModLog.Every("PoolWater.StyleMaterial:196", LogSeconds,
                     $"PoolWater.StyleMaterial: returns {styleMaterial} (line 351)");
             }
 
@@ -401,7 +401,7 @@ internal static partial class PoolWater
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolWater.StyleMaterial:197", Number2,
+                ModLog.Every("PoolWater.StyleMaterial:197", LogSeconds,
                     $"PoolWater.StyleMaterial: returns null (line 362) - inputs (style={style})");
             }
 
@@ -442,7 +442,7 @@ internal static partial class PoolWater
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolWater.Current", Number2, $"PoolWater.Current(v={v})");
+            ModLog.Every("PoolWater.Current", LogSeconds, $"PoolWater.Current(v={v})");
         }
 
         WaterStyleOption style = v != null ? PoolStyles.For(v) : StyleInUse;
@@ -454,7 +454,8 @@ internal static partial class PoolWater
                 Material current = sm;
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("PoolWater.Current:419", Number2, $"PoolWater.Current: returns {current} (line 419)");
+                    ModLog.Every("PoolWater.Current:419", LogSeconds, $"PoolWater.Current: returns {current} (line " +
+                        $"419)");
                 }
 
                 return current;
@@ -465,7 +466,7 @@ internal static partial class PoolWater
             Material gameWater = GameWater();
             if (RuleLog.IsOn())
             {
-                ModLog.Every("PoolWater.Current:430", Number2, $"PoolWater.Current: returns {gameWater} (line 430)");
+                ModLog.Every("PoolWater.Current:430", LogSeconds, $"PoolWater.Current: returns {gameWater} (line 430)");
             }
 
             return gameWater;

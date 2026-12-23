@@ -11,8 +11,8 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static class HeightWalls
 {
-    private const double Number2 = 2d;
-    private const int Number4 = 4;
+    private const double LogSeconds = 2d;
+    private const int StraightNeighbours = 4;
 
     private static List<int> SeedNearest(bool[] isWall, List<int> walls, int w, int[] target)
     {
@@ -22,7 +22,7 @@ internal static class HeightWalls
         foreach (int i in walls)
         {
             int cx = i % stride, cy = i / stride;
-            for (int k = 0; k < Number4; k++)
+            for (int k = 0; k < StraightNeighbours; k++)
             {
                 // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
                 // visits the same cells in another order
@@ -53,7 +53,7 @@ internal static class HeightWalls
         while (head < queue.Count)
         {
             int i = queue[head++], cx = i % stride, cy = i / stride;
-            for (int k = 0; k < Number4; k++)
+            for (int k = 0; k < StraightNeighbours; k++)
             {
                 // Stryker disable once Arithmetic : the offsets are symmetric (+1 / -1 and -4..4), so a flipped sign
                 // visits the same cells in another order
@@ -113,7 +113,7 @@ internal static class HeightWalls
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("HeightWalls.Sum", Number2, $"HeightWalls.Sum(d={d}, n={n})");
+            RuleLog.Every("HeightWalls.Sum", LogSeconds, $"HeightWalls.Sum(d={d}, n={n})");
         }
 
         double s = 0d;
@@ -126,7 +126,7 @@ internal static class HeightWalls
             double sum = s;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("HeightWalls.Sum:432", Number2, $"HeightWalls.Sum: returns {sum} (line 432)");
+                RuleLog.Every("HeightWalls.Sum:432", LogSeconds, $"HeightWalls.Sum: returns {sum} (line 432)");
             }
 
             return sum;

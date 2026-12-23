@@ -18,9 +18,9 @@ namespace WaterAndTarPools.Debug;
 /// pool tests (PoolTests).
 internal static class PoolTestOut
 {
-    private const int Number512 = 512;
-    private const float Number80 = 80f;
-    private const double Number2 = 2d;
+    private const int MaxGridWidth = 512;
+    private const float LookDistance = 80f;
+    private const double LogSeconds = 2d;
 
     internal const string ReportFile = "WaterAndTarPools.PoolTests.txt";
     internal static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -38,7 +38,7 @@ internal static class PoolTestOut
                     string outDir = d;
                     if (RuleLog.IsOn())
                     {
-                        ModLog.Every("PoolTestOut.OutDir:35", Number2,
+                        ModLog.Every("PoolTestOut.OutDir:35", LogSeconds,
                             $"PoolTestOut.OutDir: returns {outDir} (line 35)");
                     }
 
@@ -90,7 +90,7 @@ internal static class PoolTestOut
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolTestOut.F", Number2, $"PoolTestOut.F(f={f})");
+            ModLog.Every("PoolTestOut.F", LogSeconds, $"PoolTestOut.F(f={f})");
         }
 
         return f.ToString("0.000", Inv);
@@ -219,7 +219,7 @@ internal static class PoolTestOut
         }
 
         RaycastHit hit;
-        if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, Number80, ~0,
+        if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), out hit, LookDistance, ~0,
                 QueryTriggerInteraction.Ignore))
         {
             if (RuleLog.IsOn())
@@ -247,7 +247,7 @@ internal static class PoolTestOut
     private static bool UsablePool(LiquidVolume v)
     {
         bool pump = v != null && v.m_liquidType == LiquidType.Water && TarPits.IsPumpPool(v);
-        bool usable = pump && v.m_width > 0 && v.m_width <= Number512 && ScaleIsValid(v.m_scale);
+        bool usable = pump && v.m_width > 0 && v.m_width <= MaxGridWidth && ScaleIsValid(v.m_scale);
         if (RuleLog.IsOn())
         {
             ModLog.Verbose($"PoolTestOut.UsablePool: returns {usable} (v={v}, pump={pump})");

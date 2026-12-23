@@ -19,9 +19,9 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static partial class PoolDebug
 {
-    private const int Number31 = 31;
-    private const double Number2 = 2d;
-    private const float Number0p05 = 0.05f;
+    private const int HashFactor = 31;
+    private const double LogSeconds = 2d;
+    private const float ShownVolume = 0.05f;
     private const double Epsilon0p001 = 0.001d;
 
     private static readonly Type TZdoVars = AccessTools.TypeByName("ZDOVars");
@@ -183,7 +183,7 @@ internal static partial class PoolDebug
             tally.RetainedUnsafe++;
             reason = "volume could not be safely measured";
         }
-        else if (volume > Number0p05)
+        else if (volume > ShownVolume)
         {
             tally.RetainedPopulated++;
             reason = "contains " + volume.ToString("0.000", CultureInfo.InvariantCulture) +
@@ -459,7 +459,7 @@ internal static partial class PoolDebug
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolDebug.MarkMeshDirty", Number2, $"PoolDebug.MarkMeshDirty(type={type})");
+            ModLog.Every("PoolDebug.MarkMeshDirty", LogSeconds, $"PoolDebug.MarkMeshDirty(type={type})");
         }
 
         foreach (LiquidVolume v in All)
@@ -479,7 +479,7 @@ internal static partial class PoolDebug
         {
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("CleanTally.CleanTally", Number31,
+                RuleLog.Every("CleanTally.CleanTally", LogSeconds,
                     $"CleanTally.CleanTally: waterCandidates={WaterCandidates}, requested={Requested}");
             }
         }

@@ -18,9 +18,10 @@ namespace WaterAndTarPools.Signs;
 /// </summary>
 internal static class PoolSignPlacement
 {
-    private const int Number2 = 2;
+    private const double LogSeconds = 2d;
+    private const int BlockedTaken = 2;
     private const int ReasonNoPool = 1, ReasonTaken = 2; // RefusalReason: 0 = it can be built
-    private const float Number0p01 = 0.01f;
+    private const float MovedSquare = 0.01f;
 
     private const int StatusValid = 0, StatusInvalid = 1; // Player.PlacementStatus.Valid / Invalid
     private static readonly FieldInfo FGhost = AccessTools.Field(typeof(Player), "m_placementGhost");
@@ -66,7 +67,7 @@ internal static class PoolSignPlacement
     /// Looks for a pool near the ghost when it moved; logs when the verdict changes.
     private static void TrackGhost(Vector3 at)
     {
-        if ((at - _lastAt).sqrMagnitude > Number0p01)
+        if ((at - _lastAt).sqrMagnitude > MovedSquare)
         {
             _lastAt = at;
             float before = _lastDist;
@@ -81,7 +82,7 @@ internal static class PoolSignPlacement
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSignPlacement.TrackGhost", Number2,
+            ModLog.Every("PoolSignPlacement.TrackGhost", LogSeconds,
                 $"PoolSignPlacement.TrackGhost: at={at}, distance={_lastDist}");
         }
     }
@@ -96,7 +97,7 @@ internal static class PoolSignPlacement
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSignPlacement.Refuse", Number2, $"PoolSignPlacement.Refuse: p={p}");
+            ModLog.Every("PoolSignPlacement.Refuse", LogSeconds, $"PoolSignPlacement.Refuse: p={p}");
         }
     }
 
@@ -169,10 +170,11 @@ internal static class PoolSignPlacement
         }
 
         p.Message(MessageHud.MessageType.TopLeft,
-            _blocked == Number2
+            _blocked == BlockedTaken
                 ? Loc.T("wtp_sign_pool_taken")
                 : Loc.T("wtp_sign_need_pool", PoolFinder.Reach.ToString("0")));
-        ModLog.Verbose("PoolSignPlacement: pool sign not placed at " + _lastAt.ToString("0.0") + (_blocked == Number2
+        ModLog.Verbose("PoolSignPlacement: pool sign not placed at " + _lastAt.ToString("0." +
+            "0") + (_blocked == BlockedTaken
             ? ", the pool has a sign already"
             : ", no pool within " + PoolFinder.Reach + " m"));
         return 1;
@@ -191,7 +193,7 @@ internal static class PoolSignPlacement
         string text = target != null ? "found" : "MISSING";
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PoolSignPlacement.Found", Number2, $"PoolSignPlacement.Found: returns {text}");
+            ModLog.Every("PoolSignPlacement.Found", LogSeconds, $"PoolSignPlacement.Found: returns {text}");
         }
 
         return text;

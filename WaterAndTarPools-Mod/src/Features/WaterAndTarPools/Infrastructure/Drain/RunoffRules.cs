@@ -17,7 +17,7 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static class RunoffRules
 {
-    private const double Number2 = 2d;
+    private const double LogSeconds = 2d;
 
     internal const float
         MaxRunoffDistance =
@@ -29,7 +29,7 @@ internal static class RunoffRules
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffRules.Flat", Number2, $"RunoffRules.Flat(v={v})");
+            ModLog.Every("RunoffRules.Flat", LogSeconds, $"RunoffRules.Flat(v={v})");
         }
 
         return new Vector2(v.x, v.z).magnitude;
@@ -39,7 +39,7 @@ internal static class RunoffRules
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffRules.SeaLevel", Number2,
+            ModLog.Every("RunoffRules.SeaLevel", LogSeconds,
                 $"RunoffRules.SeaLevel: world ready={ZoneSystem.instance != null}");
         }
 
@@ -50,7 +50,8 @@ internal static class RunoffRules
             float seaLevel = o is float f ? f : 30f;
             if (RuleLog.IsOn())
             {
-                ModLog.Every("RunoffRules.SeaLevel:45", Number2, $"RunoffRules.SeaLevel: returns {seaLevel} (line 45)");
+                ModLog.Every("RunoffRules.SeaLevel:45", LogSeconds, $"RunoffRules.SeaLevel: returns {seaLevel} (line " +
+                    $"45)");
             }
 
             return seaLevel;
@@ -63,7 +64,7 @@ internal static class RunoffRules
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("RunoffRules.Allowed", Number2,
+            ModLog.Every("RunoffRules.Allowed", LogSeconds,
                 $"RunoffRules.Allowed(into={into}, origin={origin}, prevAt={prevAt})");
         }
 

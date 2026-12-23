@@ -35,18 +35,18 @@ public interface ISignMenuHost
 /// </summary>
 public sealed partial class SignMenuView
 {
-    private const float Number20 = 20f;
+    private const float MaxTighter = 20f;
 
-    private const double Number2 = 2d;
-    private const float Number0p85 = 0.85f;
-    private const int Number22 = 2;
-    private const int Number4 = 4;
-    private const int Number40 = 40;
-    private const int Number36 = 36;
-    private const int Number200 = 200;
-    private const int Number12 = 12;
-    private const float Number50 = 50f;
-    private const float Number42 = 4f;
+    private const double LogSeconds = 2d;
+    private const float RainbowSaturation = 0.85f;
+    private const int UnitsPerLetter = 2;
+    private const int ChipGap = 4;
+    private const int ChipHeight = 40;
+    private const int ChipWidth = 36;
+    private const int FieldWidth = 200;
+    private const int BottomGap = 12;
+    private const float MaxWider = 50f;
+    private const float DefaultSize = 4f;
 
     private static readonly string[] Emoji =
     {
@@ -117,7 +117,7 @@ public sealed partial class SignMenuView
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.Build", Number2, $"SignMenuView.Build: letter colours={Style.Letters.Count}");
+            ModLog.Every("SignMenuView.Build", LogSeconds, $"SignMenuView.Build: letter colours={Style.Letters.Count}");
         }
 
         _content.Clear();
@@ -132,7 +132,7 @@ public sealed partial class SignMenuView
     private void AddNameSection()
     {
         _content.Add(UiControls.Heading(_host.T("wtp_ui_name")));
-        _content.Add(UiControls.TextField(Name, _host.MaxLetters * Number22, v =>
+        _content.Add(UiControls.TextField(Name, _host.MaxLetters * UnitsPerLetter, v =>
         {
             Name = v;
             RebuildLetters();
@@ -152,7 +152,7 @@ public sealed partial class SignMenuView
         _content.Add(UiControls.Note(_host.T("wtp_ui_emoji_note")));
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.AddNameSection", Number2,
+            ModLog.Every("SignMenuView.AddNameSection", LogSeconds,
                 $"SignMenuView.AddNameSection: content has {_content.childCount} element(s)");
         }
     }
@@ -171,10 +171,10 @@ public sealed partial class SignMenuView
         _content.Add(UiControls.Row(_host.T("wtp_ui_size"), UiControls.Line(
             UiControls.Toggle(_host.T("wtp_ui_auto"), Style.Size <= 0f, on =>
             {
-                Style.Size = on ? 0f : Number42;
+                Style.Size = on ? 0f : DefaultSize;
                 Changed("auto size " + on);
             }),
-            Grow(UiControls.Slider(SignStyle.MinSize, SignStyle.MaxSize, Style.Size <= 0f ? Number42 : Style.Size,
+            Grow(UiControls.Slider(SignStyle.MinSize, SignStyle.MaxSize, Style.Size <= 0f ? DefaultSize : Style.Size,
                 "0.0", v =>
                 {
                     Style.Size = v;
@@ -213,7 +213,7 @@ public sealed partial class SignMenuView
                 Style.Align = a[0];
                 Changed("align");
             })));
-        _content.Add(UiControls.Row(_host.T("wtp_ui_spacing"), UiControls.Slider(-Number20, Number50, Style.Spacing,
+        _content.Add(UiControls.Row(_host.T("wtp_ui_spacing"), UiControls.Slider(-MaxTighter, MaxWider, Style.Spacing,
             "0",
             v =>
             {
@@ -222,7 +222,7 @@ public sealed partial class SignMenuView
             })));
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.AddTextSection", Number2,
+            ModLog.Every("SignMenuView.AddTextSection", LogSeconds,
                 $"SignMenuView.AddTextSection: content has {_content.childCount} element(s)");
         }
     }
@@ -233,7 +233,7 @@ public sealed partial class SignMenuView
         _content.Add(UiControls.ColorPicker(Style.Color, BaseColour).Root);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.AddColourSection", Number2,
+            ModLog.Every("SignMenuView.AddColourSection", LogSeconds,
                 $"SignMenuView.AddColourSection: content has {_content.childCount} element(s)");
         }
     }
@@ -262,7 +262,7 @@ public sealed partial class SignMenuView
         _content.Add(UiControls.ColorPicker(_letterColour, LetterColour).Root);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.AddLettersSection", Number2,
+            ModLog.Every("SignMenuView.AddLettersSection", LogSeconds,
                 $"SignMenuView.AddLettersSection: content has {_content.childCount} element(s)");
         }
     }
@@ -280,7 +280,7 @@ public sealed partial class SignMenuView
             UiControls.Button(_host.T("wtp_ui_reset"), ResetStyle)));
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.AddPrefSection", Number2,
+            ModLog.Every("SignMenuView.AddPrefSection", LogSeconds,
                 $"SignMenuView.AddPrefSection: content has {_content.childCount} element(s)");
         }
     }
@@ -293,11 +293,11 @@ public sealed partial class SignMenuView
             UiControls.Button(_host.T("wtp_ui_save"), () => _host.Save(Name, Style), true),
             UiControls.Button(_host.T("wtp_ui_cancel"), () => _host.Close("Cancel")));
         bottom.style.justifyContent = Justify.FlexEnd;
-        bottom.style.marginTop = Number12;
+        bottom.style.marginTop = BottomGap;
         _content.Add(bottom);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.AddBottomSection", Number2,
+            ModLog.Every("SignMenuView.AddBottomSection", LogSeconds,
                 $"SignMenuView.AddBottomSection: content has {_content.childCount} element(s)");
         }
     }
@@ -306,14 +306,14 @@ public sealed partial class SignMenuView
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.Grow", Number2, $"SignMenuView.Grow(e={e})");
+            ModLog.Every("SignMenuView.Grow", LogSeconds, $"SignMenuView.Grow(e={e})");
         }
 
         e.style.flexGrow = 1;
-        e.style.minWidth = Number200;
+        e.style.minWidth = FieldWidth;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.Grow:239", Number2,
+            ModLog.Every("SignMenuView.Grow:239", LogSeconds,
                 $"SignMenuView.Grow: returns {e} (line 239) - inputs (e={e})");
         }
 
@@ -353,7 +353,7 @@ public sealed partial class SignMenuView
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("SignMenuView.RebuildLetters:136", Number2,
+                ModLog.Every("SignMenuView.RebuildLetters:136", LogSeconds,
                     $"SignMenuView.RebuildLetters: returns (line 252) - when _letters == null: _letters={_letters}");
             }
 
@@ -381,17 +381,17 @@ public sealed partial class SignMenuView
         Color c;
         ColorUtility.TryParseHtmlString(hex, out c);
         var chip = new Label(letter);
-        chip.style.minWidth = Number36;
-        chip.style.height = Number40;
+        chip.style.minWidth = ChipWidth;
+        chip.style.height = ChipHeight;
         chip.style.unityTextAlign = TextAnchor.MiddleCenter;
         UiKit.ColourChip(chip, c);
-        chip.style.marginRight = Number4;
-        chip.style.marginTop = Number4;
+        chip.style.marginRight = ChipGap;
+        chip.style.marginTop = ChipGap;
         chip.style.flexShrink = 0;
         bool sel = _selected.Contains(idx);
         chip.style.backgroundColor = UiKit.Track;
-        UiKit.Radius(chip, Number4);
-        UiKit.Borders(chip, sel ? Number22 : 1, sel ? UiKit.Gold : UiKit.Border);
+        UiKit.Radius(chip, ChipGap);
+        UiKit.Borders(chip, sel ? UnitsPerLetter : 1, sel ? UiKit.Gold : UiKit.Border);
         chip.RegisterCallback<PointerDownEvent>(e =>
         {
             if (!_selected.Remove(idx))
@@ -404,7 +404,7 @@ public sealed partial class SignMenuView
         });
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.MakeChip", Number2,
+            ModLog.Every("SignMenuView.MakeChip", LogSeconds,
                 $"SignMenuView.MakeChip: letter {letter} at {idx}, hex={hex}");
         }
 
@@ -439,7 +439,7 @@ public sealed partial class SignMenuView
         l.Sort();
         if (RuleLog.IsOn())
         {
-            ModLog.Every("SignMenuView.Sel:322", Number2, $"SignMenuView.Sel: returns {l} (line 322)");
+            ModLog.Every("SignMenuView.Sel:322", LogSeconds, $"SignMenuView.Sel: returns {l} (line 322)");
         }
 
         return l;

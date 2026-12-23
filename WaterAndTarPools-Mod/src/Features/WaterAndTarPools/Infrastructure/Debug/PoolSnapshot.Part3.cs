@@ -23,7 +23,8 @@ internal static partial class PoolSnapshot
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Snap.NextToSeen", Number24, $"Snap.NextToSeen: returns {found} (cell={i}, lo={lo}, hi={hi})");
+            ModLog.Every("Snap.NextToSeen", LogSeconds, $"Snap.NextToSeen: returns {found} (cell={i}, lo={lo}, " +
+                $"hi={hi})");
         }
 
         return found;
@@ -31,10 +32,11 @@ internal static partial class PoolSnapshot
 
     private static bool InBand(float height, float lo, float hi)
     {
-        bool inBand = height >= lo && height <= hi + Number0p03;
+        bool inBand = height >= lo && height <= hi + BandMargin;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("Snap.InBand", Number24, $"Snap.InBand: returns {inBand} (height={height}, lo={lo}, hi={hi})");
+            ModLog.Every("Snap.InBand", LogSeconds, $"Snap.InBand: returns {inBand} (height={height}, lo={lo}, " +
+                $"hi={hi})");
         }
 
         return inBand;

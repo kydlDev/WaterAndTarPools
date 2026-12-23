@@ -42,7 +42,7 @@ internal static partial class PoolSnapshot
         int head = 0, tail = 0;
         q[tail++] = seed;
         _seen[seed] = true;
-        int kk = diag ? Number8 : Number4;
+        int kk = diag ? AllNeighbours : StraightNeighbours;
         bool reached = false;
         bool wantAll = keep != null;
         while (head < tail && (wantAll || !reached))

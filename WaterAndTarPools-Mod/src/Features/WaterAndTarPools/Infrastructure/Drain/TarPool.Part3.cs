@@ -46,7 +46,7 @@ internal static partial class TarPool
                 continue;
             }
 
-            if (++n > Number25)
+            if (++n > VolumesPerFrame)
             {
                 ModLog.Info($"TarPool: ... more candidates not listed (the first 25 of at least {n} were shown)");
                 break;

@@ -16,9 +16,9 @@ namespace WaterAndTarPools;
 
 internal static class PluginBoot
 {
-    private const double Number2 = 2d;
-    private const int Number200 = 200;
-    private const int Number50 = 50;
+    private const double LogSeconds = 2d;
+    private const int MaxDeferredLines = 200;
+    private const int DeferredLinesPerFrame = 50;
 
     private static bool _signRegistered;
     private static int _mainThread;
@@ -64,7 +64,7 @@ internal static class PluginBoot
     {
         string queued;
         int drained = 0;
-        while (drained < Number50 && Deferred.TryDequeue(out queued))
+        while (drained < DeferredLinesPerFrame && Deferred.TryDequeue(out queued))
         {
             ModLog.Verbose("(worker thread) " + queued);
             drained++;
@@ -72,7 +72,8 @@ internal static class PluginBoot
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("PluginBoot.DrainDeferred", Number2, $"PluginBoot.DrainDeferred: returns {drained} line(s)");
+            ModLog.Every("PluginBoot.DrainDeferred", LogSeconds, $"PluginBoot.DrainDeferred: returns {drained} " +
+                $"line(s)");
         }
     }
 
@@ -87,7 +88,7 @@ internal static class PluginBoot
             return;
         }
 
-        if (Deferred.Count < Number200)
+        if (Deferred.Count < MaxDeferredLines)
         {
             Deferred.Enqueue(message);
         }

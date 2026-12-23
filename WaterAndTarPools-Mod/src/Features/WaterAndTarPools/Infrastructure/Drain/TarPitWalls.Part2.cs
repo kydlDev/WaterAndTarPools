@@ -16,7 +16,7 @@ internal static partial class TarPitWalls
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallGrid.FindWalls", Number22,
+            ModLog.Every("WallGrid.FindWalls", LogSeconds,
                 $"WallGrid.FindWalls(h={h}, grid={grid}, cnt={cnt}, live={live})");
         }
 
@@ -37,7 +37,7 @@ internal static partial class TarPitWalls
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallGrid.FindWalls:220", Number22,
+                ModLog.Every("WallGrid.FindWalls:220", LogSeconds,
                     $"WallGrid.FindWalls: returns, no collider near the grid (cnt={cnt}, n={n})");
             }
 
@@ -54,7 +54,7 @@ internal static partial class TarPitWalls
 
             var p = new Vector3(x0 + i % stride * sc, startY, z0 + i / stride * sc);
             float nh = WallTopAt(p, r, new KeyValuePair<float, float>(o.y + h[i], o.y), maxDepth);
-            if (!float.IsNaN(nh) && nh > h[i] + Number0p02)
+            if (!float.IsNaN(nh) && nh > h[i] + MinWallRise)
             {
                 live[i] = nh;
             }
@@ -62,7 +62,7 @@ internal static partial class TarPitWalls
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallGrid.FindWalls:221", Number22, $"WallGrid.FindWalls: {live.Count} wall cell(s) found");
+            ModLog.Every("WallGrid.FindWalls:221", LogSeconds, $"WallGrid.FindWalls: {live.Count} wall cell(s) found");
         }
     }
 
@@ -97,7 +97,7 @@ internal static partial class TarPitWalls
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallGrid.MarkCandidates", Number22, $"WallGrid.MarkCandidates: returns {any} (cnt={cnt})");
+            ModLog.Every("WallGrid.MarkCandidates", LogSeconds, $"WallGrid.MarkCandidates: returns {any} (cnt={cnt})");
         }
 
         return any;
@@ -118,7 +118,7 @@ internal static partial class TarPitWalls
             for (int j = 0; j < hc; j++)
             {
                 Collider col = WallHits[j].collider;
-                bool usable = col != null && IsWallCollider(col) && col.bounds.min.y <= support + Number0p6;
+                bool usable = col != null && IsWallCollider(col) && col.bounds.min.y <= support + MaxGapUnderWall;
                 float y = usable ? WallHits[j].point.y : float.NegativeInfinity; // else it floats above: not a wall
                 if (y > support)
                 {
@@ -135,7 +135,7 @@ internal static partial class TarPitWalls
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallGrid.WallTopAt", Number22, $"WallGrid.WallTopAt: returns {result} (p={p}, hits={hc})");
+            ModLog.Every("WallGrid.WallTopAt", LogSeconds, $"WallGrid.WallTopAt: returns {result} (p={p}, hits={hc})");
         }
 
         return result;
@@ -148,7 +148,7 @@ internal static partial class TarPitWalls
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallGrid.ApplyWallCells", Number22, $"WallGrid.ApplyWallCells(v={v}, live={live})");
+            ModLog.Every("WallGrid.ApplyWallCells", LogSeconds, $"WallGrid.ApplyWallCells(v={v}, live={live})");
         }
 
         List<float> h = Heights(v);
@@ -158,7 +158,7 @@ internal static partial class TarPitWalls
         {
             if (RuleLog.IsOn())
             {
-                ModLog.Every("WallGrid.ApplyWallCells:255", Number22,
+                ModLog.Every("WallGrid.ApplyWallCells:255", LogSeconds,
                     $"WallGrid.ApplyWallCells: returns (line 516) - inputs (v={v}, live={live})");
             }
 
@@ -185,7 +185,7 @@ internal static partial class TarPitWalls
 
         if (RuleLog.IsOn())
         {
-            ModLog.Every("WallGrid.MergeGrace", Number22, $"WallGrid.MergeGrace: returns {live.Count} wall cell(s)");
+            ModLog.Every("WallGrid.MergeGrace", LogSeconds, $"WallGrid.MergeGrace: returns {live.Count} wall cell(s)");
         }
 
         return live;
@@ -236,7 +236,7 @@ internal static partial class TarPitWalls
             {
                 if (RuleLog.IsOn())
                 {
-                    ModLog.Every("WallGrid.ApplyWallHeights:285", Number22,
+                    ModLog.Every("WallGrid.ApplyWallHeights:285", LogSeconds,
                         $"WallGrid.ApplyWallHeights: returns (line 583) - inputs (v={v}, h={h}, d={d}, w={w}, " +
                         $"stride={stride}, n={n}, live={live})");
                 }

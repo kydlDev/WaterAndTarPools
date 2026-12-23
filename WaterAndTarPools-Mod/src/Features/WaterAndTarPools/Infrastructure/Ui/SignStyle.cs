@@ -16,15 +16,14 @@ namespace WaterAndTarPools.Signs;
 /// </summary>
 public sealed partial class SignStyle
 {
-    private const int Number23 = 2;
-    private const float Number20 = 20f;
+    private const int HexDigits = 2;
+    private const float MaxTighter = 20f;
 
-    private const double Number2 = 2d;
-    private const float Number100 = 100f;
-    private const int Number3 = 3;
+    private const double LogSeconds = 2d;
+    private const float SpacingUnits = 100f;
+    private const int ColourParts = 3;
     private const int HexLength = 6; // "RRGGBB"
-    private const int Number22 = 2;
-    private const float Number50 = 50f;
+    private const float MaxWider = 50f;
 
     internal const int Version = 1;
     internal const float MinSize = 0.5f;
@@ -87,7 +86,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Serialize", Number2, $"SignStyle.Serialize: font '{Font}', size {Size}");
+            RuleLog.Every("SignStyle.Serialize", LogSeconds, $"SignStyle.Serialize: font '{Font}', size {Size}");
         }
 
         var sb = new StringBuilder("v" + Version);
@@ -117,7 +116,7 @@ public sealed partial class SignStyle
             string serialize = sb.ToString();
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Serialize:104", Number2,
+                RuleLog.Every("SignStyle.Serialize:104", LogSeconds,
                     $"SignStyle.Serialize: returns {serialize} (line 104)");
             }
 
@@ -129,7 +128,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Add", Number2, $"SignStyle.Add(sb={sb}, key={key}, value={value})");
+            RuleLog.Every("SignStyle.Add", LogSeconds, $"SignStyle.Add(sb={sb}, key={key}, value={value})");
         }
 
         sb.Append('|').Append(key).Append('=').Append(Uri.EscapeDataString(value ?? ""));
@@ -140,7 +139,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Parse1", Number2, $"SignStyle.Parse(text={text})");
+            RuleLog.Every("SignStyle.Parse1", LogSeconds, $"SignStyle.Parse(text={text})");
         }
 
         SignStyle parse = Parse(text, null);
@@ -158,7 +157,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Parse", Number2, $"SignStyle.Parse(text={text}, problems={problems})");
+            RuleLog.Every("SignStyle.Parse", LogSeconds, $"SignStyle.Parse(text={text}, problems={problems})");
         }
 
         var s = new SignStyle();
@@ -191,7 +190,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.ReadPart", Number2, $"SignStyle.ReadPart(part={part})");
+            RuleLog.Every("SignStyle.ReadPart", LogSeconds, $"SignStyle.ReadPart(part={part})");
         }
 
         int eq = part.IndexOf('=');
@@ -222,7 +221,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.ApplyKey", Number2, $"SignStyle.ApplyKey(key={key}, val={val})");
+            RuleLog.Every("SignStyle.ApplyKey", LogSeconds, $"SignStyle.ApplyKey(key={key}, val={val})");
         }
 
         switch (key)
@@ -255,7 +254,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.ApplyFlag", Number2, $"SignStyle.ApplyFlag(key={key}, val={val})");
+            RuleLog.Every("SignStyle.ApplyFlag", LogSeconds, $"SignStyle.ApplyFlag(key={key}, val={val})");
         }
 
         bool on = val == "1";
@@ -286,7 +285,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.ApplyColour", Number2, $"SignStyle.ApplyColour(val={val})");
+            RuleLog.Every("SignStyle.ApplyColour", LogSeconds, $"SignStyle.ApplyColour(val={val})");
         }
 
         string hex = Hex(val);
@@ -304,7 +303,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.ReadLetters", Number2,
+            RuleLog.Every("SignStyle.ReadLetters", LogSeconds,
                 $"SignStyle.ReadLetters(s={s}, val={val}, problems={problems})");
         }
 
@@ -334,7 +333,7 @@ public sealed partial class SignStyle
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.ReadLetter", Number2, $"SignStyle.ReadLetter: good={good} (item={item})");
+            RuleLog.Every("SignStyle.ReadLetter", LogSeconds, $"SignStyle.ReadLetter: good={good} (item={item})");
         }
     }
 
@@ -342,7 +341,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Num", Number2,
+            RuleLog.Every("SignStyle.Num", LogSeconds,
                 $"SignStyle.Num(v={v}, fallback={fallback}, problems={problems}, key={key})");
         }
 
@@ -352,7 +351,7 @@ public sealed partial class SignStyle
             float num = f;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Num:266", Number2, $"SignStyle.Num: returns {num} (line 266)");
+                RuleLog.Every("SignStyle.Num:266", LogSeconds, $"SignStyle.Num: returns {num} (line 266)");
             }
 
             return num;
@@ -363,7 +362,7 @@ public sealed partial class SignStyle
             float numResult = fallback;
             if (RuleLog.IsOn())
             {
-                RuleLog.Every("SignStyle.Num:277", Number2, $"SignStyle.Num: returns {numResult} (line 277)");
+                RuleLog.Every("SignStyle.Num:277", LogSeconds, $"SignStyle.Num: returns {numResult} (line 277)");
             }
 
             return numResult;
@@ -375,19 +374,19 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Hex", Number2, $"SignStyle.Hex(v={v})");
+            RuleLog.Every("SignStyle.Hex", LogSeconds, $"SignStyle.Hex(v={v})");
         }
 
         string t = v?.Trim().TrimStart('#');
         if (t != null && t.Length == 3)
         {
-            t = new string(new[] { t[0], t[0], t[1], t[1], t[Number22], t[Number23] });
+            t = new string(new[] { t[0], t[0], t[1], t[1], t[HexDigits], t[HexDigits] });
         }
 
         string hexResult = t != null && t.Length == HexLength && AllHexDigits(t) ? "#" + t.ToUpperInvariant() : null;
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Hex:335", Number2, $"SignStyle.Hex: returns {hexResult} (v={v})");
+            RuleLog.Every("SignStyle.Hex:335", LogSeconds, $"SignStyle.Hex: returns {hexResult} (v={v})");
         }
 
         return hexResult;
@@ -403,7 +402,7 @@ public sealed partial class SignStyle
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.AllHexDigits", Number2, $"SignStyle.AllHexDigits: returns {all} (t={t})");
+            RuleLog.Every("SignStyle.AllHexDigits", LogSeconds, $"SignStyle.AllHexDigits: returns {all} (t={t})");
         }
 
         return all;
@@ -414,7 +413,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.Clamp", Number2,
+            RuleLog.Every("SignStyle.Clamp", LogSeconds,
                 $"SignStyle.Clamp: size {Size}, spacing {Spacing}, align {Align}");
         }
 
@@ -423,7 +422,7 @@ public sealed partial class SignStyle
             Size = Math.Max(MinSize, Math.Min(MaxSize, Size));
         }
 
-        Spacing = Math.Max(-Number20, Math.Min(Number50, Spacing));
+        Spacing = Math.Max(-MaxTighter, Math.Min(MaxWider, Spacing));
         if (Align != 'l' && Align != 'r')
         {
             Align = 'c';

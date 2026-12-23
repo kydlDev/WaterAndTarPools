@@ -15,8 +15,8 @@ namespace WaterAndTarPools.Drain;
 /// </summary>
 internal static class TarPitFlood
 {
-    private const double Number2 = 2d;
-    private const int Number3 = 3;
+    private const double LogSeconds = 2d;
+    private const int MinGridWidth = 3;
 
     internal static string Diag { get; set; } = "";
 
@@ -27,17 +27,18 @@ internal static class TarPitFlood
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitFlood.FillBasin", Number2, $"TarPitFlood.FillBasin(v={v}, at={at}, volume={volume})");
+            ModLog.Every("TarPitFlood.FillBasin", LogSeconds, $"TarPitFlood.FillBasin(v={v}, at={at}, " +
+                $"volume={volume})");
         }
 
         List<float> d = Depths(v);
         List<float> h = Heights(v);
         int w = v.m_width, stride = w + 1, n = stride * stride;
         bool incomplete = d == null || h == null || d.Count < n || h.Count < n;
-        HeightField.FillResult result = incomplete || w < Number3 ? null : FillIn(v, at, volume, d, h);
+        HeightField.FillResult result = incomplete || w < MinGridWidth ? null : FillIn(v, at, volume, d, h);
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitFlood.FillBasin:46", Number2,
+            ModLog.Every("TarPitFlood.FillBasin:46", LogSeconds,
                 $"TarPitFlood.FillBasin: returns {result} (v={v}, at={at}, volume={volume})");
         }
 
@@ -72,7 +73,7 @@ internal static class TarPitFlood
                r.Path;
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitFlood.FillIn", Number2, $"TarPitFlood.FillIn: returns {r} (cur={cur})");
+            ModLog.Every("TarPitFlood.FillIn", LogSeconds, $"TarPitFlood.FillIn: returns {r} (cur={cur})");
         }
 
         return r;
@@ -83,7 +84,7 @@ internal static class TarPitFlood
     {
         if (RuleLog.IsOn())
         {
-            ModLog.Every("TarPitFlood.CellWorld", Number2, $"TarPitFlood.CellWorld(v={v}, cell={cell})");
+            ModLog.Every("TarPitFlood.CellWorld", LogSeconds, $"TarPitFlood.CellWorld(v={v}, cell={cell})");
         }
 
         int stride = v.m_width + 1;
@@ -96,7 +97,7 @@ internal static class TarPitFlood
                 o.z + half + cell / stride * v.m_scale);
             if (RuleLog.IsOn())
             {
-                ModLog.Every("TarPitFlood.CellWorld:57", Number2,
+                ModLog.Every("TarPitFlood.CellWorld:57", LogSeconds,
                     $"TarPitFlood.CellWorld: returns {cellWorld} (line 57)");
             }
 

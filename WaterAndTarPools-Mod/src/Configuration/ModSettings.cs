@@ -21,15 +21,15 @@ namespace WaterAndTarPools;
 /// </summary>
 internal static class ModSettings
 {
-    private const float Number0p15 = 0.15f;
-    private const float Number4 = 4f;
-    private const float Number0p25 = 0.25f;
-    private const float Number24 = 24f;
-    private const float Number2 = 2f;
-    private const int Number3 = 3;
-    private const float Number0p3 = 0.3f;
-    private const float Number0p6 = 0.6f;
-    private const int Number22 = 2;
+    private const float DefaultDepthLook = 0.15f;
+    private const float DefaultWaterFlow = 4f;
+    private const float DefaultCellSize = 0.25f;
+    private const float DefaultPoolSize = 24f;
+    private const float DefaultJumpHeight = 2f;
+    private const int DefaultJumpPresses = 3;
+    private const float DefaultMinWaterDepth = 0.3f;
+    private const float DefaultEffectsVolume = 0.6f;
+    private const int SectionKeyPair = 2;
 
     // --- fixed values (Tunables)
     // -------------------------------------------------------------------------------------------------
@@ -109,7 +109,7 @@ internal static class ModSettings
         // way)
         PropertyInfo orphans = AccessTools.Property(typeof(ConfigFile), "OrphanedEntries");
         IDictionary dict = orphans != null ? orphans.GetValue(c, null) as IDictionary : null;
-        for (int i = 0; dict != null && i + 1 < sectionAndKey.Length; i += Number22)
+        for (int i = 0; dict != null && i + 1 < sectionAndKey.Length; i += SectionKeyPair)
         {
             var def = new ConfigDefinition(sectionAndKey[i], sectionAndKey[i + 1]);
             bool b;
@@ -186,7 +186,7 @@ internal static class ModSettings
         EffectsEnable = c.Bind("General", "Enable Effects", Old(c, "Effects", "Enable"),
             "Sounds and moving water effects of this mod (the water splash, the water slug in the hoses). Off = " +
             "water pours silently and no slug is shown.");
-        EffectsVolume = c.Bind("Effects", "EffectsVolume", Number0p6,
+        EffectsVolume = c.Bind("Effects", "EffectsVolume", DefaultEffectsVolume,
             new ConfigDescription(
                 "Volume of the water splash (0 = silent). The pump sounds have their own volume in DrainTarPit.",
                 new AcceptableValueRange<float>(0f, 1f)));
@@ -207,7 +207,7 @@ internal static class ModSettings
         PoolsEnable = c.Bind("General", "Enable Pools", Old(c, "Pools", "Enable"),
             "The pools: pumped liquid is poured into real pools, the pool sign menu, fish that stay in a water pool, " +
             "the jump out of a pool. Off = none of these; pools already in the world stay as they are.");
-        MinWaterDepth = c.Bind("Pools", "MinWaterDepth", Number0p3,
+        MinWaterDepth = c.Bind("Pools", "MinWaterDepth", DefaultMinWaterDepth,
             new ConfigDescription("Minimum water depth (m) at the strainer tip for it to count as 'in water'.",
                 new AcceptableValueRange<float>(0.05f, 3f)));
         PoolWalls = c.Bind("Pools", "PoolWalls", true,
@@ -237,25 +237,25 @@ internal static class ModSettings
         PoolJumpBoost = c.Bind("Pools", "PoolJumpBoost", true,
             "Getting out of a pool (water or tar): close to its edge (within 2 m), pressing Jump PoolJumpPresses " +
             "times within 3 seconds lifts you PoolJumpHeight m up and towards the edge.");
-        PoolJumpPresses = c.Bind("Pools", "PoolJumpPresses", Number3,
+        PoolJumpPresses = c.Bind("Pools", "PoolJumpPresses", DefaultJumpPresses,
             new ConfigDescription(
                 "Jump presses within 3 seconds at the edge of a pool that give the lift (PoolJumpBoost).",
                 new AcceptableValueRange<int>(1, 6)));
-        PoolJumpHeight = c.Bind("Pools", "PoolJumpHeight", Number2,
+        PoolJumpHeight = c.Bind("Pools", "PoolJumpHeight", DefaultJumpHeight,
             new ConfigDescription("How high (m) the lift out of a pool takes your feet (PoolJumpBoost).",
                 new AcceptableValueRange<float>(0.5f, 5f)));
-        WaterPoolSize = c.Bind("Pools", "WaterPoolSize", Number24,
+        WaterPoolSize = c.Bind("Pools", "WaterPoolSize", DefaultPoolSize,
             new ConfigDescription(
                 "Side length (m) of one pool grid. Bigger pools hold longer moats in one piece but cost more " +
                 "simulation time. Read when the world loads; pools that already exist keep their size.",
                 new AcceptableValueRange<float>(8f, 48f)));
-        LiquidCellSize = c.Bind("Pools", "LiquidCellSize", Number0p25,
+        LiquidCellSize = c.Bind("Pools", "LiquidCellSize", DefaultCellSize,
             new ConfigDescription(
                 "Size (m) of one grid cell of a pool (tar and water). The liquid surface ends at a grid point, so " +
                 "smaller = it reaches the walls more closely, at more simulation time. Read when the world loads; " +
                 "pools that already exist keep their size.",
                 new AcceptableValueRange<float>(0.15f, 0.5f)));
-        WaterFlow = c.Bind("Pools", "WaterFlow", Number4,
+        WaterFlow = c.Bind("Pools", "WaterFlow", DefaultWaterFlow,
             new ConfigDescription(
                 "How freely water runs compared with tar: 1 = as thick as tar, 4 = about twice as fast, 16 = about " +
                 "four times.",
@@ -271,7 +271,7 @@ internal static class ModSettings
 
         VisualsEnable = c.Bind("General", "Enable Visuals", Old(c, "Visuals", "Enable"),
             "How pool water looks: uses the WaterDepthLook below. Off = pool water uses the built-in default look.");
-        WaterDepthLook = c.Bind("Visuals", "WaterDepthLook", Number0p15,
+        WaterDepthLook = c.Bind("Visuals", "WaterDepthLook", DefaultDepthLook,
             new ConfigDescription(
                 "Game water style only: how deep the water looks (0 = shallow, calm and clear like the shore, 1 = " +
                 "open sea). Applies live.",

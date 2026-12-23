@@ -15,7 +15,7 @@ public sealed partial class SignStyle
     {
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.SplitLetters", Number2, $"SignStyle.SplitLetters(name={name})");
+            RuleLog.Every("SignStyle.SplitLetters", LogSeconds, $"SignStyle.SplitLetters(name={name})");
         }
 
         var list = new List<string>();
@@ -30,7 +30,7 @@ public sealed partial class SignStyle
 
         if (RuleLog.IsOn())
         {
-            RuleLog.Every("SignStyle.SplitLetters:151", Number2,
+            RuleLog.Every("SignStyle.SplitLetters:151", LogSeconds,
                 $"SignStyle.SplitLetters: returns {list.Count} letter(s) (name={name})");
         }
 

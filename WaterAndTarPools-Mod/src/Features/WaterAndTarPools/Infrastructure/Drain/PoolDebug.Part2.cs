@@ -66,7 +66,7 @@ internal static partial class PoolDebug
         int h = 17;
         for (int i = 0; i < bytes.Length; i++)
         {
-            h = h * Number31 + bytes[i];
+            h = h * HashFactor + bytes[i];
         }
 
         if (RuleLog.IsOn())
