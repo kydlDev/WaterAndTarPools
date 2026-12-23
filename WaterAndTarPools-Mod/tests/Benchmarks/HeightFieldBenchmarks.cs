@@ -5,17 +5,19 @@ using WaterAndTarPools.Drain;
 namespace WaterAndTarPools.Benchmarks;
 
 /// <summary>
-///     The pour / flood fill on a water volume's height grid (runs when a pool is filled or drained; comparison axis:
-///     grid width). Ground is a round bowl.
+///     The pour / flood fill on a water volume's height grid: once per pump stroke. Ground is a round bowl. Grid widths
+///     from the settings: 96 cells = the default pool (24 m, cells of 0.25 m), 320 = the biggest one (48 m, 0.15 m).
 /// </summary>
+// Runs: key press
 [MemoryDiagnoser]
 public class HeightFieldBenchmarks
 {
+    private const float BiggestStroke = 30f / (0.15f * 0.15f);
     private float[] _h, _d;
     private HeightField.FillOptions _opts;
     private int _start, _stride;
 
-    [Params(16, 64)] public int W { get; set; }
+    [Params(96, 320)] public int W { get; set; }
 
     [GlobalSetup]
     public void Setup()
@@ -44,6 +46,14 @@ public class HeightFieldBenchmarks
         // Fill writes the water depth into d: start every call from an empty basin (the clear is part of the cost)
         Array.Clear(_d, 0, _d.Length);
         return HeightField.Fill(_d, _h, W, _start, 1f, _opts).Poured;
+    }
+
+    [Benchmark]
+    public float FillBiggestStroke()
+    {
+        // 30 m3 (the most one stroke moves) in cells of 0.15 m x 0.15 m
+        Array.Clear(_d, 0, _d.Length);
+        return HeightField.Fill(_d, _h, W, _start, BiggestStroke, _opts).Poured;
     }
 
     [Benchmark]
