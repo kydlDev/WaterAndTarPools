@@ -3,7 +3,7 @@
 ## 2.0.3
 
 ### Changed
-- Needs KydlCore 1.3.0 or newer. KydlCore 1.2.4 writes `config/WaterAndTarPools/translation/English.json` when the game starts; to translate the mod, copy it to `German.json`, `French.json` and so on and translate the right-hand side of each line.
+- Needs KydlCore 1.3.0 or newer. KydlCore writes `config/WaterAndTarPools/translation/English.json` when the game starts; to translate the mod, copy it to `German.json`, `French.json` and so on and translate the right-hand side of each line.
 - Needs DrainTarPit 2.0.3 or newer.
 - Controller: the mod has no keys of its own (the pool sign is used with the game's normal use button), so nothing needed a new controller path.
 - The F6 menu had two tabs called Pools. The list of pools with a sign is now called **Named pools**; Pools holds the settings.
@@ -17,12 +17,12 @@
 - A stroke that lands in a big pool leaves about a fifth of the garbage it did (the grids are used again), so the game has less to clean up.
 
 ### Testing
-- Unit tests: 145 passed.
-- Integration tests: 63 passed.
-- TestLab tests (in game with DrakesTestLab): the full suite of 6 tests per run, run 3 times on the release build, all green.
+- Unit tests: 219 passed.
+- Integration tests: 72 passed.
+- TestLab tests (in game with DrakesTestLab): the full suite of 8 tests per run, run 3 times on the release build, all green.
 - Visual tests: 1 (screenshots of the pieces / icons, looked at in the test run).
 - F6 pictures test (TestLab): every settings page of the mod is opened and photographed in game, once on the release build, green; the pictures were looked at.
-- Coverage of the testable code: 99.3%. Mutation testing (Stryker): 86.0% of the mutants are caught by the tests.
+- Coverage of the testable code: 99.2%. Mutation testing (Stryker): 91.1% of the mutants are caught by the tests.
 - Static analysis (SonarQube): no Medium or High issues.
 
 ## 2.0.2
