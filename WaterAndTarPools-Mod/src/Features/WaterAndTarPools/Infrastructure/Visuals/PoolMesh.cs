@@ -258,9 +258,9 @@ internal static partial class PoolMesh
             dst[y * stride + x] = WindowMin(src, stride, new KeyValuePair<int, int>(from, to), rows ? y : x, rows);
         }
 
-        if (RuleLog.IsOn())
+        if (RuleLog.IsDue("PoolMesh.MinLine", LogSeconds))
         {
-            ModLog.Every("PoolMesh.MinLine", LogSeconds, $"PoolMesh.MinLine: y={y}, w={wr.Key}, r={wr.Value}");
+            ModLog.Verbose($"PoolMesh.MinLine: y={y}, w={wr.Key}, r={wr.Value}");
         }
     }
 
@@ -277,10 +277,9 @@ internal static partial class PoolMesh
             }
         }
 
-        if (RuleLog.IsOn())
+        if (RuleLog.IsDue("PoolMesh.WindowMin", LogSeconds))
         {
-            ModLog.Every("PoolMesh.WindowMin", LogSeconds, $"PoolMesh.WindowMin: returns {m} (line={line}, " +
-                $"rows={rows})");
+            ModLog.Verbose($"PoolMesh.WindowMin: returns {m} (line={line}, rows={rows})");
         }
 
         return m;
@@ -369,10 +368,9 @@ internal static partial class PoolMesh
             }
         }
 
-        if (RuleLog.IsOn())
+        if (RuleLog.IsDue("PoolMesh.LowestSunkAround", LogSeconds))
         {
-            ModLog.Every("PoolMesh.LowestSunkAround", LogSeconds,
-                $"PoolMesh.LowestSunkAround: returns {low} (x={x}, y={y})");
+            ModLog.Verbose($"PoolMesh.LowestSunkAround: returns {low} (x={x}, y={y})");
         }
 
         return low;
@@ -425,10 +423,9 @@ internal static partial class PoolMesh
             }
         }
 
-        if (RuleLog.IsOn())
+        if (RuleLog.IsDue("PoolMesh.EdgeCell", LogSeconds))
         {
-            ModLog.Every("PoolMesh.EdgeCell", LogSeconds,
-                $"PoolMesh.EdgeCell: {outcome} (x={x}, y={y}, level={level})");
+            ModLog.Verbose($"PoolMesh.EdgeCell: {outcome} (x={x}, y={y}, level={level})");
         }
     }
 
@@ -449,10 +446,9 @@ internal static partial class PoolMesh
             }
         }
 
-        if (RuleLog.IsOn())
+        if (RuleLog.IsDue("PoolMesh.DeepLevelAround", LogSeconds))
         {
-            ModLog.Every("PoolMesh.DeepLevelAround", LogSeconds,
-                $"PoolMesh.DeepLevelAround: returns {level} (x={x}, y={y})");
+            ModLog.Verbose($"PoolMesh.DeepLevelAround: returns {level} (x={x}, y={y})");
         }
 
         return level;
@@ -472,10 +468,9 @@ internal static partial class PoolMesh
             }
         }
 
-        if (RuleLog.IsOn())
+        if (RuleLog.IsDue("PoolMesh.TouchesLowerDry", LogSeconds))
         {
-            ModLog.Every("PoolMesh.TouchesLowerDry", LogSeconds,
-                $"PoolMesh.TouchesLowerDry: returns {touches} (x={x}, y={y}, level={level})");
+            ModLog.Verbose($"PoolMesh.TouchesLowerDry: returns {touches} (x={x}, y={y}, level={level})");
         }
 
         return touches;

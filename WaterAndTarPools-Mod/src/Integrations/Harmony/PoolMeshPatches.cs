@@ -96,10 +96,9 @@ internal static partial class PoolMesh
                 }
             }
 
-            if (RuleLog.IsOn())
+            if (RuleLog.IsDue("Patch_PrebuildMesh.NextToLiquid", LogSeconds))
             {
-                RuleLog.Every("Patch_PrebuildMesh.NextToLiquid", LogSeconds,
-                    $"Patch_PrebuildMesh.NextToLiquid: returns {near} (x={x}, y={y})");
+                RuleLog.Verbose($"Patch_PrebuildMesh.NextToLiquid: returns {near} (x={x}, y={y})");
             }
 
             return near;
@@ -177,20 +176,18 @@ internal static partial class PoolMesh
 
         internal static void Postfix(LiquidVolume __instance, int __0, int __1, bool __2, ref Vector3 __result)
         {
-            if (RuleLog.IsOn())
+            if (RuleLog.IsDue("Patch_CalcVertex.Postfix", LogSeconds))
             {
-                ModLog.Every("Patch_CalcVertex.Postfix", LogSeconds,
-                    $"Patch_CalcVertex.Postfix(__instance={__instance}, __0={__0}, __1={__1}, __2={__2}, " +
+                ModLog.Verbose($"Patch_CalcVertex.Postfix(__instance={__instance}, __0={__0}, __1={__1}, __2={__2}, " +
                     $"__result={__result})");
             }
 
             if (__2 || !ReferenceEquals(_fixFor, __instance))
             {
-                if (RuleLog.IsOn())
+                if (RuleLog.IsDue("Patch_CalcVertex.Postfix:69", LogSeconds))
                 {
-                    ModLog.Every("Patch_CalcVertex.Postfix:69", LogSeconds,
-                        $"Patch_CalcVertex.Postfix: returns (line 173) - inputs (__instance={__instance}, __0={__0}, " +
-                        $"__1={__1}, __2={__2}, __result={__result})");
+                    ModLog.Verbose($"Patch_CalcVertex.Postfix: returns (line 173) - inputs (__instance={__instance}, " +
+                        $"__0={__0}, __1={__1}, __2={__2}, __result={__result})");
                 }
 
                 return;
@@ -200,11 +197,10 @@ internal static partial class PoolMesh
             int i = __1 * (__instance.m_width + 1) + __0;
             if (f == null || i < 0 || i >= f.Length)
             {
-                if (RuleLog.IsOn())
+                if (RuleLog.IsDue("Patch_CalcVertex.Postfix:72", LogSeconds))
                 {
-                    ModLog.Every("Patch_CalcVertex.Postfix:72", LogSeconds,
-                        $"Patch_CalcVertex.Postfix: returns (line 187) - inputs (__instance={__instance}, __0={__0}, " +
-                        $"__1={__1}, __2={__2}, __result={__result})");
+                    ModLog.Verbose($"Patch_CalcVertex.Postfix: returns (line 187) - inputs (__instance={__instance}, " +
+                        $"__0={__0}, __1={__1}, __2={__2}, __result={__result})");
                 }
 
                 return;

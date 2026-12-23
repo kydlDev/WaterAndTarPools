@@ -50,10 +50,11 @@ public static class RuleLog
     }
 
     /// <summary>
-    ///     Writes the line at most once per <paramref name="seconds" /> for this key (code that runs every frame).
-    ///     Expected outcome: true when written.
+    ///     Takes the turn of this key: true when debug logging is on and the key had no turn for
+    ///     <paramref name="seconds" />. For code inside a loop over thousands of points: ask this before the text is
+    ///     built, the text is what costs time.
     /// </summary>
-    public static bool Every(string key, double seconds, string message)
+    public static bool IsDue(string key, double seconds)
     {
         if (!On)
         {
@@ -69,6 +70,20 @@ public static class RuleLog
             }
 
             LastWritten[key] = now;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Writes the line at most once per <paramref name="seconds" /> for this key (code that runs every frame).
+    ///     Expected outcome: true when written.
+    /// </summary>
+    public static bool Every(string key, double seconds, string message)
+    {
+        if (!IsDue(key, seconds))
+        {
+            return false;
         }
 
         Sink(message);
