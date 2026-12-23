@@ -28,7 +28,6 @@ internal static class ModSettings
     private const int DefaultJumpPresses = 3;
     private const float DefaultMinWaterDepth = 0.3f;
     private const float DefaultEffectsVolume = 0.6f;
-    private const int SectionKeyPair = 2;
 
     // --- fixed values (Tunables)
     // -------------------------------------------------------------------------------------------------
