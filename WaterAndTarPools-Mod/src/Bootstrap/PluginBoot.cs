@@ -35,8 +35,8 @@ internal static class PluginBoot
         ModLog.Info(Plugin.ModName + " " + Plugin.ModVersion + " loaded (dll built " +
                     File.GetLastWriteTime(typeof(Plugin).Assembly.Location).ToString("yyyy-MM-dd HH:mm:ss") + ")");
         _mainThread = Thread.CurrentThread.ManagedThreadId;
-        RuleLog.Sink = LogFromAnyThread; // the pure code logs through ModLog (PROJECT_RULES 8, KydlCore D-103)
-        RuleLog.DebugOn = () => ModSettings.DebugLog != null && ModSettings.DebugLog.Value;
+        // the pure code logs through ModLog (PROJECT_RULES 8)
+        RuleLog.Connect(LogFromAnyThread, () => ModSettings.DebugLog != null && ModSettings.DebugLog.Value);
         Loc.Register(WtpText.En); // the texts of the pool tab, the sign menu and the sign piece (English only)
         ModSettings.Bind(plugin.Config);
         KyNetwork.ShareAdminOnly(ModSync.Sync,

@@ -13,37 +13,23 @@ namespace WaterAndTarPools.Presentation.Hub.Registration;
 /// </summary>
 internal static class HubTabs
 {
-    internal const string SettingsId = "settings";
-
-    internal static bool RegisterModPage(ConfigFile config)
+    /// <summary>The Pools tab (described page, refreshed while open). Expected outcome: true when it is
+    /// there.</summary>
+    internal static bool AddPoolsTab()
     {
-        KyHub.SetModTitle(Plugin.ModGuid, "Water And Tar Pools");
-        PoolMenu.Register(); // the Pools tab (described page, refreshed while open)
-        KyConfigText.RegisterTabs("Settings"); // the tab title is translatable through English.json (1.3.0)
-        KyTab tab = KyHub.AddTab(Plugin.ModGuid, SettingsId, "Settings", () => KyHub.ConfigEntries(config), 1);
-        ModLog.Verbose("HubTabs: settings tab " + (tab != null ? "registered" : "FAILED"));
-        return tab != null && KyHub.HasTab(Plugin.ModGuid, PoolMenu.TabId);
+        PoolMenu.Register();
+        bool added = KyHub.HasTab(Plugin.ModGuid, PoolMenu.TabId);
+        ModLog.Verbose($"HubTabs.AddPoolsTab: returns {added}");
+        return added;
     }
 
-    internal static bool UnregisterModPage()
+    /// <summary>Removes the Pools tab. Expected outcome: true when it is gone.</summary>
+    internal static bool RemovePoolsTab()
     {
-        if (RuleLog.IsOn())
-        {
-            ModLog.Verbose($"HubTabs.UnregisterModPage: settings tab {SettingsId}, pools tab {PoolMenu.TabId}");
-        }
-
-        KyHub.RemoveTab(Plugin.ModGuid, SettingsId);
         KyHub.RemoveTab(Plugin.ModGuid, PoolMenu.TabId);
         PoolMenu.Unregister();
-        {
-            bool unregisterModPage = !KyHub.HasTab(Plugin.ModGuid, SettingsId) &&
-                                     !KyHub.HasTab(Plugin.ModGuid, PoolMenu.TabId);
-            if (RuleLog.IsOn())
-            {
-                ModLog.Verbose($"HubTabs.UnregisterModPage: returns {unregisterModPage} (line 29)");
-            }
-
-            return unregisterModPage;
-        }
+        bool gone = !KyHub.HasTab(Plugin.ModGuid, PoolMenu.TabId);
+        ModLog.Verbose($"HubTabs.RemovePoolsTab: returns {gone}");
+        return gone;
     }
 }

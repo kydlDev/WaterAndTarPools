@@ -14,12 +14,17 @@ namespace WaterAndTarPools.Bootstrap;
 /// </summary>
 internal sealed class ModInstaller : KyModInstaller
 {
+    private const int SettingsPlace = 1;
+
     internal ModInstaller(ConfigFile config) : base(Plugin.ModGuid, "Water And Tar Pools", config)
     {
         ModLog.Verbose($"ModInstaller: made for {Title}");
     }
 
     internal static ModInstaller Current => Find<ModInstaller>();
+
+    /// <inheritdoc />
+    protected override int SettingsOrder => SettingsPlace;
 
     /// <inheritdoc />
     protected override IEnumerable<IFeature> CreateFeatures()
@@ -32,7 +37,7 @@ internal sealed class ModInstaller : KyModInstaller
     /// <inheritdoc />
     protected override bool RegisterPage()
     {
-        bool added = HubTabs.RegisterModPage(Config);
+        bool added = base.RegisterPage() & HubTabs.AddPoolsTab();
         ModLog.Verbose($"ModInstaller.RegisterPage: returns {added}");
         return added;
     }
@@ -40,7 +45,7 @@ internal sealed class ModInstaller : KyModInstaller
     /// <inheritdoc />
     protected override bool UnregisterPage()
     {
-        bool gone = HubTabs.UnregisterModPage();
+        bool gone = base.UnregisterPage() & HubTabs.RemovePoolsTab();
         ModLog.Verbose($"ModInstaller.UnregisterPage: returns {gone}");
         return gone;
     }

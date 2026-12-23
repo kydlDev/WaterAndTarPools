@@ -33,7 +33,7 @@ internal sealed class WaterAndTarPoolsFeature : IFeature
         bool visuals = ModSettings.VisualsEnable != null && ModSettings.VisualsEnable.Value;
         bool any = pools || effects || visuals;
         {
-            bool isEnabled = Functions.IsOn(all, any);
+            bool isEnabled = FeatureRules.IsOn(all, any);
             if (RuleLog.IsOn())
             {
                 ModLog.Verbose($"WaterAndTarPoolsFeature.IsEnabled: returns {isEnabled} (line 27)");

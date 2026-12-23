@@ -13,7 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <!-- the liquid rules: a pure file (no Unity / game types) compiled into the tests as well as into the mod -->
-    <Compile Include="..\..\src\Core\Functions.cs" Link="Mod\Functions.cs" Condition="'$(KydlQuality)' != 'true'" />
     <Compile Include="..\..\src\Features\WaterAndTarPools\Domain\HeightField.cs" Link="Mod\HeightField.cs" Condition="'$(KydlQuality)' != 'true'" />
     <Compile Include="..\..\src\Features\WaterAndTarPools\Domain\HeightField.Part2.cs" Link="Mod\HeightField.Part2.cs" Condition="'$(KydlQuality)' != 'true'" />
     <Compile Include="..\..\src\Features\WaterAndTarPools\Domain\HeightField.Part3.cs" Link="Mod\HeightField.Part3.cs" Condition="'$(KydlQuality)' != 'true'" />
