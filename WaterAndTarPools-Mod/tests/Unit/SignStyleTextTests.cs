@@ -1,7 +1,6 @@
 // SignStyleTextTests.cs - The exact texts of a pool sign's style: stored form, problems, rich text for sign and menu
 
 using System.Collections.Generic;
-using NUnit.Framework;
 using WaterAndTarPools.Signs;
 
 namespace WaterAndTarPools.Tests.Unit;
