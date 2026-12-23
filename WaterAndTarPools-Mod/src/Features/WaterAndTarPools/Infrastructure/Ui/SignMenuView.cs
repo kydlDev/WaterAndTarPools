@@ -16,7 +16,7 @@ namespace WaterAndTarPools.Ui;
 /// </summary>
 public interface ISignMenuHost
 {
-    IList<string> Fonts { get; } // every font that can be chosen ("" = default is added by the view)
+    IList<string> Fonts(); // every font that can be chosen ("" = default is added by the view)
     int MaxLetters { get; }
     string T(string key, params string[] args); // localized text
     void Preview(string name, SignStyle style); // show the not-yet-saved look on the sign
@@ -70,11 +70,11 @@ public sealed partial class SignMenuView
         Window = window;
         _content = body.Content;
         Build();
-        UiLog.Verbose("SignMenuView: built for '" + Name + "' (" + _host.Fonts.Count + " font(s), style " + Style +
+        UiLog.Verbose("SignMenuView: built for '" + Name + "' (" + _host.Fonts().Count + " font(s), style " + Style +
                       ")");
         if (RuleLog.IsOn())
         {
-            RuleLog.Verbose($"SignMenuView..ctor: built for '{Name}' ({_host.Fonts.Count} font(s))");
+            RuleLog.Verbose($"SignMenuView..ctor: built for '{Name}' ({_host.Fonts().Count} font(s))");
         }
     }
 
@@ -160,7 +160,7 @@ public sealed partial class SignMenuView
     {
         _content.Add(UiControls.Heading(_host.T("wtp_ui_text")));
         var fonts = new List<string> { "" };
-        fonts.AddRange(_host.Fonts);
+        fonts.AddRange(_host.Fonts());
         _content.Add(UiControls.Row(_host.T("wtp_ui_font"), UiControls.Dropdown(fonts, Style.Font,
             f => f.Length == 0 ? _host.T("wtp_ui_font_default") : f, f =>
             {

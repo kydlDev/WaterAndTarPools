@@ -52,7 +52,12 @@ internal sealed class PoolSignMenu : ISignMenuHost
         return Loc.T(key, args);
     }
 
-    public IList<string> Fonts => KyFonts.Names().ToList();
+    public IList<string> Fonts()
+    {
+        var names = KyFonts.Names().ToList();
+        ModLog.Verbose($"Fonts: returns {names.Count}");
+        return names;
+    }
     public int MaxLetters => PoolSign.MaxName;
 
     public void Preview(string name, SignStyle style)
