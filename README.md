@@ -25,6 +25,8 @@ Press **F6** and pick Water And Tar Pools, or edit `BepInEx/config/com.kydldev.W
 
 What would run over a rim disappears there. Turn off `PoolRimDisappear` to let it run into the next basin.
 
+The FAQ on the mod page explains every setting and answers the how-to and troubleshooting questions.
+
 ## Multiplayer
 Every player and the server need WaterAndTarPools, DrainTarPit and KydlCore, in exactly the same versions.
 
