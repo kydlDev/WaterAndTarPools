@@ -45,13 +45,15 @@
       "label": "the numbers"
     },
     {
-      "do": "hook",
+      "do": "check",
+      "check": "hook",
       "name": "waterandtarpools.tarload.pools",
       "min": 1,
       "label": "every tank made a pool"
     },
     {
-      "do": "hook",
+      "do": "check",
+      "check": "hook",
       "name": "waterandtarpools.tarload.extraMicroseconds",
       "max": 3000,
       "label": "a frame takes at most 3 ms longer"
