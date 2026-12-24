@@ -17,6 +17,14 @@
       "label": "as a player has it"
     },
     {
+      "do": "setConfig",
+      "guid": "com.kydldev.DrainTarPit",
+      "values": {
+        "DebugLog/Enable": "false"
+      },
+      "label": "DrainTarPit as well: its debug lines cost 11 ms per frame with nine pools"
+    },
+    {
       "do": "wait",
       "seconds": 1
     },
