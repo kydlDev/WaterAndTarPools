@@ -2,29 +2,27 @@
 
 ## 2.0.3
 
-### Changed
-- The code that starts the mod, adds its F6 page and reads the settings of older versions comes from KydlCore 1.3.0 instead of an own copy. Nothing changes while you play.
-- Needs KydlCore 1.3.0 or newer. KydlCore writes `config/WaterAndTarPools/translation/English.json` when the game starts; to translate the mod, copy it to `German.json`, `French.json` and so on and translate the right-hand side of each line.
-- Needs DrainTarPit 2.0.3 or newer.
-- Controller: the mod has no keys of its own (the pool sign is used with the game's normal use button), so nothing needed a new controller path.
-- The F6 menu had two tabs called Pools. The list of pools with a sign is now called **Named pools**; Pools holds the settings.
-- Code quality pass: no class is longer than 500 lines any more, magic numbers are named, and every message the mod shows comes from the translation table.
-- The settings page (F6) shows every section name, setting name and description in your language too: they are in `English.json` next to the other texts, and the `.cfg` file itself stays English.
-- Every caught error is written to the log with its exact error.
-- The pool sign has recipe settings on the F6 page: crafting station, station level, amount and resources (for example `Wood:10, Stone:5`). Changes apply to the open build menu without a restart. The default recipe is unchanged. Only an admin can change them; other players get the admin's values.
+### New
+- **Your own recipe** for the pool sign: station, station level, amount and resources are settings. Only an admin can change them; the other players get the admin's values.
+- **Play it in your language:** every text, the settings page included, can be translated. Copy `config/WaterAndTarPools/translation/English.json` to `German.json`, `French.json` and so on and translate the right-hand side of each line.
 
 ### Fixed
-- With the debug log on, the game stuttered while tar flowed: a log text was built for every point of the tar surface, also of the game's own tar pits. One pump stroke took about 28 ms; now it takes about 0.2 ms.
-- A stroke that lands in a big pool leaves about a fifth of the garbage it did (the grids are used again), so the game has less to clean up.
+- With the debug log on, the game stuttered while tar flowed. One pump stroke took about 28 ms; now it takes about 0.2 ms.
+- A stroke into a big pool leaves about a fifth of the garbage it did, so the game has less to clean up.
+
+### Changed
+- Needs KydlCore 1.3.0 or newer. It now does the start-up, the F6 page and the settings for every KydlDev mod; nothing changes while you play.
+- Needs DrainTarPit 2.0.3 or newer.
+- The F6 menu had two tabs called Pools. The list of pools with a sign is now called **Named pools**; Pools holds the settings.
+- README: shorter, without a link to a chapter that did not exist.
 
 ### Testing
-- Unit tests: 219 passed.
-- Integration tests: 72 passed.
-- TestLab tests (in game with DrakesTestLab): the full suite of 8 tests per run, run 3 times on the release build, all green.
-- Visual tests: 1 (screenshots of the pieces / icons, looked at in the test run).
-- F6 pictures test (TestLab): every settings page of the mod is opened and photographed in game, once on the release build, green; the pictures were looked at.
-- Coverage of the testable code: 99.2%. Mutation testing (Stryker): 91.1% of the mutants are caught by the tests.
-- Static analysis (SonarQube): no Medium or High issues.
+- Unit tests: 215 (1 of them check a rule with random values, FsCheck)
+- Integration tests: 72
+- Coverage of the testable code: 99.3%. Mutation testing (Stryker): 91% of the changes to the code are noticed by the tests, in every file at least 85%
+- Benchmarks: 8, all inside their time limits
+- TestLab tests: 8 in the suite; the runs in the game on this build are still to come
+- Visual tests: 1 (the F6 pages)
 
 ## 2.0.2
 
